@@ -181,6 +181,11 @@ def validate_deck(raw: dict[str, Any]) -> ValidationResult:
                     f"{prefix}.frames[{f_idx}].grouping: invalid value {grouping!r} "
                     "(expected 'auto', 'grouped' or 'split')."
                 )
+            if grouping in ("grouped", "split") and not grouped_members:
+                warnings.append(
+                    f"{prefix}.frames[{f_idx}].grouping: no object in this scene declares 'parent', "
+                    f"so grouping='{grouping}' has no effect."
+                )
             if f.get("grouping") == "grouped":
                 visible_now = {str(x) for x in (f.get("visible_objects") or [])}
                 for pid, members in grouped_members.items():

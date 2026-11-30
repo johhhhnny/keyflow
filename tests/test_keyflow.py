@@ -1724,6 +1724,31 @@ def test_parent_validation_rejects_bad_relationships() -> None:
 
 
 
+
+def test_fields_that_only_one_kind_honours_are_flagged_not_dropped() -> None:
+    base_obj = {"id": "c", "kind": "card", "step": 1, "label": "标题",
+                "geometry": {"x": 0.1, "y": 0.2, "width": 0.3, "height": 0.2}}
+
+    runs_deck = {
+        "title": "r", "theme": "slate_dark",
+        "scenes": [{"id": "s", "title": "r", "layout": "canvas", "show_title": False,
+                    "objects": [{**base_obj, "runs": [{"text": "x"}]}],
+                    "frames": [{"visible_objects": ["c"], "notes": "x"}]}],
+    }
+    res = validate_deck(runs_deck)
+    assert res.valid is True
+    assert any("runs only apply to kind='textbox'" in w for w in res.warnings)
+
+    grouping_deck = {
+        "title": "g", "theme": "slate_dark",
+        "scenes": [{"id": "s", "title": "g", "layout": "canvas", "show_title": False,
+                    "objects": [base_obj],
+                    "frames": [{"visible_objects": ["c"], "notes": "x", "grouping": "grouped"}]}],
+    }
+    res = validate_deck(grouping_deck)
+    assert res.valid is True
+    assert any("grouping='grouped' has no effect" in w for w in res.warnings)
+
 def test_caption_stacked_on_image_is_not_a_collision() -> None:
     def deck(caption: dict[str, float]) -> dict:
         return {

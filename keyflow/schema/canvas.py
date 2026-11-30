@@ -519,7 +519,16 @@ def _validate_canvas_scene(
                                     errors.append(
                                         f"{prefix}.objects['{oid}'].table.{hl_key}: index {idx_val!r} out of range [0, {max(0, limit - 1)}]."
                                     )
-    # Validate parent containers (a shape/card that visually owns child objects)
+    # Fields that only one object kind honours; flag the rest instead of dropping them.
+    for oid, obj in object_map.items():
+        k = obj.get("kind")
+        if obj.get("runs") is not None and k != "textbox":
+            warnings.append(
+                f"{prefix}.objects['{oid}'].runs: rich-text runs only apply to kind='textbox'; "
+                f"they are ignored on '{k}'."
+            )
+
+    # Validate parent containers (a drawable object that visually owns child objects)
     for oid, obj in object_map.items():
         parent = obj.get("parent")
         if parent is None:
