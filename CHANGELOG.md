@@ -8,6 +8,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Removed: code left behind by the deleted layouts, and a field nothing read
+
+Deleting the preset layouts removed their callers but not what sat underneath:
+`compute_dag_layers` (50 lines) survived through an unused import, the textured
+background generator (43 lines) outlived the `bg_noise_amp` key it fed, the audit
+imported two helpers it never called, and five type aliases, three tokens, six
+`layout:*` idiom keys and a duplicated `_step_counts` still described a model
+that can no longer be authored. 292 lines are gone; vulture at 60% confidence
+drops from 33 findings to 6, all decorator-registered pacers.
+
+`story_model.claims[].confidence` was required-adjacent, documented, and never
+read -- `type` already carries the same information. It is gone. The `claim`
+sentence is now quoted in `unsourced_fact` / `dropped_story_claim` findings so a
+reviewer sees which argument lacks a source.
+
+The field-coverage guard no longer accepts "the name appears somewhere": a field
+must be *read* -- attribute access or key lookup outside the schema package --
+for the build to pass.
+
 ### Fixed: fields that accepted a value and then ignored it
 
 Six mechanisms quietly pushed authors away from the richer primitives:
