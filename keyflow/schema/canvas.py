@@ -1,4 +1,4 @@
-"""Freeform canvas scene validator (grid, regions, objects, charts, tables, inline diagrams)."""
+"""Freeform canvas scene validator (grid, regions, objects, charts, tables, connectors)."""
 
 from __future__ import annotations
 
@@ -26,8 +26,6 @@ def _validate_canvas_scene(
     warnings: list[str],
 ) -> tuple[set[str], dict[str, dict[str, Any]]]:
     """Validate grid, regions, freeform .keyx objects, and cross-object connectors."""
-    from keyflow.schema.validation import _validate_nodes_and_edges
-
     grid_cols = 12
     grid_rows: int | None = None
     if s.get("grid") is not None:
@@ -115,7 +113,7 @@ def _validate_canvas_scene(
                         else:
                             occupied_cells[(rr, cc)] = rid
 
-    valid_kinds = {"chart", "table", "card", "textbox", "shape", "callout", "diagram"}
+    valid_kinds = {"chart", "table", "card", "textbox", "shape", "callout"}
     valid_variants = {"primary", "accent", "muted", "success", "warn"}
     valid_surfaces = {"filled", "ghost", "borderless", "accent_bar"}
     valid_chart_types = {"column", "bar", "pie", "donut", "line", "area", "stacked_column", "stacked_bar", "scatter", "waterfall", "football_field", "radar", "progress_bars"}
@@ -123,7 +121,6 @@ def _validate_canvas_scene(
     valid_chart_render_modes = {"auto", "vector", "native"}
     valid_table_reveals = {"whole", "by_row", "by_column"}
     valid_shape_types = {"rounded_rect", "rect", "ellipse", "pill", "custom"}
-    valid_diagram_layouts = {"horizontal", "vertical", "dag", "hub_spoke", "sequence"}
 
     object_map: dict[str, dict[str, Any]] = {}
     raw_objects = s.get("objects")
@@ -346,25 +343,6 @@ def _validate_canvas_scene(
                                     errors.append(
                                         f"{prefix}.objects['{oid}'].table.{hl_key}: index {idx_val!r} out of range [0, {max(0, limit - 1)}]."
                                     )
-        elif kind == "diagram":
-            dg = obj.get("diagram")
-            if not isinstance(dg, dict):
-                errors.append(f"{prefix}.objects['{oid}']: kind='diagram' requires 'diagram' object.")
-            else:
-                _check_allowed_keys(dg, "diagram", f"{prefix}.objects['{oid}'].diagram", errors)
-                dl = dg.get("diagram_layout", "horizontal")
-                if not _is_in(dl, valid_diagram_layouts):
-                    errors.append(f"{prefix}.objects['{oid}'].diagram: invalid diagram_layout '{dl}'.")
-                _validate_nodes_and_edges(
-                    dg.get("nodes", []),
-                    dg.get("edges", []),
-                    prefix=f"{prefix}.objects['{oid}'].diagram",
-                    layout_kind=dl,
-                    claim_ids=claim_ids,
-                    errors=errors,
-                    warnings=warnings,
-                )
-
     # Validate anchor targets & detect anchor cycles
     for oid, obj in object_map.items():
         anc = obj.get("anchor")

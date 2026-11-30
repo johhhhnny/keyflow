@@ -25,11 +25,10 @@ def audit_deck(
     deck_or_raw: DeckSpec | dict[str, Any],
     *,
     strict: bool = False,
-    use_templates: bool | None = None,
 ) -> AuditReport:
     """Run Tier 1 deterministic geometry, stability, contrast, and consistency audit on a deck."""
     if isinstance(deck_or_raw, dict):
-        validation = validate_deck(deck_or_raw, use_templates=use_templates)
+        validation = validate_deck(deck_or_raw)
         if not validation.valid:
             findings = [
                 AuditFinding(

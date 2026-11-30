@@ -290,7 +290,6 @@ def parse_deck(raw: dict[str, Any]) -> DeckSpec:
     slide_size = raw.get("slide_size", {})
     return DeckSpec(
         title=str(raw.get("title", "Untitled Deck")),
-        use_templates=bool(raw.get("use_templates", False)),
         theme=str(raw.get("theme", "slate_dark")),
         palette=dict(raw["palette"]) if isinstance(raw.get("palette"), dict) else None,
         slide_width=int(slide_size.get("width", 1920)),

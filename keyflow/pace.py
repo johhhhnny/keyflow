@@ -70,7 +70,7 @@ def _step_counts(total: int, max_steps: int = 4) -> list[int]:
 
 
 def _pace_canvas(scene: dict[str, Any], density: DensityMode) -> list[dict[str, Any]]:
-    """Expand a freeform canvas scene deterministically by object step and chart/table/diagram reveal rules."""
+    """Expand a freeform canvas scene deterministically by object step and chart/table reveal rules."""
     objects: list[dict[str, Any]] = scene.get("objects", [])
     if not objects:
         return [{"visible_objects": [], "notes": str(scene.get("intro_note") or scene.get("title", ""))}]

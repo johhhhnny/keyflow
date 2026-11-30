@@ -68,7 +68,7 @@ Translate the Stage 0 brief into clean Stage 1 scenes. Do **not** hand-write `fr
 
 1. **No Default Visual Primitive**: Explicitly choose `layout` and, for every visible canvas primitive, `kind`. Canvas may be inferred only from explicit canvas fields; a `nodes` list never implies a card layout. Do not turn headings, claims, or entities into cards by default. Begin with the argument and choose among typography (`textbox`), spatial geometry (`shape`), data displays (`chart`/`table`), diagrams, or a card only when a bounded information unit genuinely benefits from a container. A card is an opt-in choice, not a generic node renderer. If a composition is not yet justified, leave `objects` empty in the Stage 1 seed rather than inventing cards.
    When a card is intentionally selected, keep it to **one short `label` line** (1–4 words / ≤ 12 CJK chars). Do **not** pack `badge + label + sublabel` onto cards, and do **not** add epistemic badges (`"FACT"`, `"INFERENCE"`, `"THESIS"`, `"COUNTER"`)—express the author's intent through visual hierarchy, contrast, and spatial relationships, and move all explanations into `note` (Presenter Notes). Add extra layers only when they serve an explicit visual purpose:
-   - `children` in-place unpack (total -> parts decomposition across frames);
+   - object `step` pacing for total -> parts decomposition across frames;
    - `metric`: hero number/stat for KPI or single-thesis centerpiece blocks (e.g., `"75%"`, `"10×"`, `"0 依赖"`);
    - `variant`: `"primary"` | `"accent"` (yellow highlight) | `"success"` (teal-green) | `"warn"` (amber) | `"muted"`
    - `surface`: `"filled"` (solid container) | `"ghost"` (border-only lightweight frame) | `"borderless"` (no fill/border; prefer open editorial typography for hero stats and core thesis statements instead of wrapping them in cards)
@@ -81,13 +81,11 @@ Translate the Stage 0 brief into clean Stage 1 scenes. Do **not** hand-write `fr
    Include optional `story_model` at the deck root (`core_question`, `claims`: `id`, `type`, `claim`, `source_quote`, `metric_scope`, `confidence`), set per-scene `claim` & `metric_scope`, and link elements via `evidence_refs: [...]`. `keyflow audit` automatically enforces epistemic alignment (e.g., rejects `badge: "FACT"` pointing to an `inference` claim), flags `scope_mixing` across incompatible denominators, warns on `unsourced_fact`, and catches dropped `thesis` / `counter_evidence` claims.
 3. **Optional Cover Slide (`cover`)**:
    Set root `"cover": true` or `"cover": {"kicker": "...", "title": "...", "subtitle": "...", "meta": "...", "align": "left" | "center", "accent_bar": true}` to generate an editorial cover slide as Slide 1 (omitted by default).
-4. **Freeform vs. Template Mode (`use_templates`)**:
-   Every scene is `layout: "canvas"` with `palette`, native/vector `chart`, and native `table`.
 4. **Optional Structural Seed for Long Articles**:
    Run `uv run keyflow outline -i article.md --stage1 -o starter.json` (or MCP `extract_outline`) only as a mechanical starting skeleton — replace generic chapter summaries with your Stage 0 narrative plan.
 5. **Optional Reference Snippets (`keyflow snippets`)**:
    `uv run keyflow snippets` (or `--show <id>` / MCP `list_snippets`) provides **optional structural reference examples only** (`chart_with_takeaway`, `two_column_counter`, `kpi_waterfall_breakdown`, `architecture_with_table`, `thesis_evidence_matrix`)—do **not** reuse them as a default skeleton across slides.
-   - **In-Place Unpack (`children`)**: When decomposing a concept into 2–4 sub-capabilities ("whole -> parts"), use `node.children` only when an explicit node-based diagram/layout is the best fit; otherwise compose the parent and parts as independently typed canvas objects rather than defaulting to nested cards.
+   - **Whole -> Parts**: When decomposing a concept into 2–4 sub-capabilities, compose the parent and the parts as independently typed canvas objects (`card`, `callout`, `shape` + `connectors`) rather than defaulting to nested cards or node trees.
    - **Nonlinear Flows**: Sequence/retry semantics must be expressed with explicit `connectors` plus `card` objects (the inline `diagram` primitive was removed).
 
 ---

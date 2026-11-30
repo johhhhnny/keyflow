@@ -253,7 +253,7 @@ class StyleConfigSpec:
 
 @dataclass(slots=True)
 class SceneSpec:
-    """One conceptual diagram or freeform canvas sequence (rendered as 1..N progressive slides)."""
+    """One canvas scene (rendered as 1..N progressive slides)."""
 
     id: str
     title: str
@@ -294,7 +294,6 @@ class DeckSpec:
     """Complete presentation specification compiled into a .keyx bundle."""
 
     title: str
-    use_templates: bool = False
     theme: str = "slate_dark"
     palette: dict[str, Any] | None = None
     slide_width: int = 1920

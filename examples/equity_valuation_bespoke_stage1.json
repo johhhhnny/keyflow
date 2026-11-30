@@ -1,7 +1,6 @@
 {
   "title": "NVDA 深度研报：估值落差、盈利瀑布与边界",
   "theme": "slate_dark",
-  "use_templates": false,
   "story_model": {
     "core_question": "NVDA 在管理层变动与情绪承压下，基本面与 DCF 估值是否仍支撑买入评级？",
     "claims": [

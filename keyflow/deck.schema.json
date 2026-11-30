@@ -14,10 +14,6 @@
       "type": "string",
       "minLength": 1
     },
-    "use_templates": {
-      "type": "boolean",
-      "default": false
-    },
     "theme": {
       "type": "string",
       "default": "slate_dark"
@@ -856,38 +852,6 @@
                       "col_count": {
                         "type": "integer",
                         "minimum": 1
-                      },
-                      "visible_nodes": {
-                        "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
-                      },
-                      "expanded_nodes": {
-                        "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
-                      },
-                      "visible_edges": {
-                        "oneOf": [
-                          {
-                            "type": "string",
-                            "const": "auto"
-                          },
-                          {
-                            "type": "array",
-                            "items": {
-                              "type": "string"
-                            }
-                          }
-                        ]
-                      },
-                      "focus_nodes": {
-                        "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
                       }
                     }
                   }

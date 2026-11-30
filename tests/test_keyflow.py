@@ -126,7 +126,7 @@ def test_export_slide_pngs_clear_errors(tmp_path: Path, monkeypatch: pytest.Monk
 
 
 def test_lines_emit_open_shape_paths_not_connection_lines(tmp_path: Path) -> None:
-    """Ensure edges, dividers, proportion axes, and pinned flows emit open Shape lines for Magic Move."""
+    """Ensure chart axes, gridlines and connectors emit open Shape paths rather than connection lines."""
     from creator_studio_doc_format.core import KeyxDocument
 
     for sample in ("examples/freeform_canvas_stage1.json", "examples/equity_valuation_bespoke_stage1.json"):
@@ -282,7 +282,7 @@ def test_schema_rejects_unknown_properties_and_matches_deck_schema_json() -> Non
                 "title": "S1",
                 "typo_scene": 1,
                 "nodes": [{"id": "n1", "label": "Node", "typo_node": "x"}],
-                "frames": [{"visible_nodes": ["n1"], "notes": "ok", "typo_frame": 1}],
+                "frames": [{"visible_objects": ["n1"], "notes": "ok", "typo_frame": 1}],
             }
         ],
     }
@@ -403,8 +403,8 @@ def _freeform_canvas_stage1() -> dict:
                 ],
             },
             {
-                "id": "pie_and_diagram",
-                "title": "Share & Inline Flow",
+                "id": "pie_and_cards",
+                "title": "Share & Cards",
                 "grid": {"columns": 12, "rows": 1, "gap": 24},
                 "regions": [
                     {"id": "pie_zone", "col": 1, "row": 1, "col_span": 5, "row_span": 1},
@@ -624,23 +624,17 @@ def test_freeform_audit_catches_contrast_bad_pie_and_example_as_fact() -> None:
     assert any("overlaps grid cell" in err for err in val.errors)
 
 
-def test_cli_and_mcp_use_templates_switch_and_freeform_compile(tmp_path: Path) -> None:
+def test_cli_and_mcp_freeform_compile(tmp_path: Path) -> None:
     raw = _freeform_canvas_stage1()
     stage1_path = tmp_path / "freeform.json"
     out_keyx = tmp_path / "freeform.keyx"
     stage1_path.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
 
-    # Default CLI validate allows freeform
     assert cli_main(["validate", "-i", str(stage1_path)]) == 0
-    # Strict --use-templates rejects freeform
-    assert cli_main(["validate", "-i", str(stage1_path), "--use-templates"]) == 1
-    # Default CLI compile succeeds with audit gate
     assert cli_main(["compile", "-i", str(stage1_path), "-o", str(out_keyx), "--fail-on-audit"]) == 0
     assert out_keyx.exists()
 
-    # MCP dispatch supports use_templates switch
-    mcp_locked = dispatch_tool("validate_storyboard", {"storyboard": raw, "use_templates": True})
-    assert mcp_locked["valid"] is False
+    assert dispatch_tool("validate_storyboard", {"storyboard": raw})["valid"] is True
     mcp_out = tmp_path / "mcp_freeform.keyx"
     mcp_ok = dispatch_tool("compile_keyx", {"storyboard": raw, "output_path": str(mcp_out), "fail_on_audit": True})
     assert mcp_ok["compiled"] is True

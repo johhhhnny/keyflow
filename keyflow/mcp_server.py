@@ -59,7 +59,6 @@ TOOLS: list[dict[str, Any]] = [
                 "output_path": {"type": "string", "description": "Optional path to save the paced storyboard JSON."},
                 "density": {"type": "string", "enum": ["standard", "compact"], "default": "standard"},
                 "overwrite": {"type": "boolean", "default": False},
-                "use_templates": {"type": "boolean", "description": "Optional override: true enforces preset template-only mode; false (default) enables freeform canvas."},
             },
         },
     },
@@ -71,7 +70,6 @@ TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "storyboard": {"type": "object", "description": "Inline storyboard JSON object."},
                 "input_path": {"type": "string", "description": "Path to a storyboard JSON file."},
-                "use_templates": {"type": "boolean", "description": "Optional override: true enforces preset template-only mode; false (default) enables freeform canvas."},
             },
         },
     },
@@ -84,7 +82,6 @@ TOOLS: list[dict[str, Any]] = [
                 "storyboard": {"type": "object", "description": "Inline storyboard JSON object."},
                 "input_path": {"type": "string", "description": "Path to a storyboard JSON file."},
                 "strict": {"type": "boolean", "default": False, "description": "Treat visual warnings as errors."},
-                "use_templates": {"type": "boolean", "description": "Optional override: true enforces preset template-only mode; false (default) enables freeform canvas."},
             },
         },
     },
@@ -103,7 +100,6 @@ TOOLS: list[dict[str, Any]] = [
                     "oneOf": [{"type": "object"}, {"type": "string"}],
                     "description": "Optional per-object override patch dict or workspace .json path.",
                 },
-                "use_templates": {"type": "boolean", "description": "Optional override: true enforces preset template-only mode; false (default) enables freeform canvas."},
                 "preview_dir": {"type": "string", "description": "Optional directory to export PNG previews via Keynote."},
                 "fail_on_audit": {
                     "type": "boolean",
@@ -260,8 +256,7 @@ def dispatch_tool(
 
     if name == "pace_storyboard":
         raw = _load_storyboard(args, root)
-        use_templates = args.get("use_templates")
-        val = validate_deck(raw, use_templates=use_templates)
+        val = validate_deck(raw)
         if not val.valid:
             return {"paced": False, **val.to_dict()}
         paced = pace_deck(
@@ -269,7 +264,7 @@ def dispatch_tool(
             density=args.get("density", "standard"),
             overwrite_existing=bool(args.get("overwrite", False)),
         )
-        paced_val = validate_deck(paced, use_templates=use_templates)
+        paced_val = validate_deck(paced)
         if not paced_val.valid:
             return {
                 "paced": False,
@@ -289,25 +284,23 @@ def dispatch_tool(
 
     if name == "validate_storyboard":
         raw = _load_storyboard(args, root)
-        return validate_deck(raw, use_templates=args.get("use_templates")).to_dict()
+        return validate_deck(raw).to_dict()
 
     if name == "audit_storyboard":
         raw = _load_storyboard(args, root)
         return audit_deck(
             raw,
             strict=bool(args.get("strict", False)),
-            use_templates=args.get("use_templates"),
         ).to_dict()
 
     if name == "compile_keyx":
         raw = _load_storyboard(args, root)
-        use_templates = args.get("use_templates")
-        val = validate_deck(raw, use_templates=use_templates)
+        val = validate_deck(raw)
         if not val.valid:
             return {"compiled": False, **val.to_dict()}
         strict = bool(args.get("strict", False))
         fail_on_audit = bool(args.get("fail_on_audit", False)) or strict
-        report = audit_deck(raw, strict=strict, use_templates=use_templates)
+        report = audit_deck(raw, strict=strict)
         if fail_on_audit and not report.passed:
             return {
                 "compiled": False,
@@ -328,7 +321,6 @@ def dispatch_tool(
             raw,
             out_dest,
             theme_override=theme_override,
-            use_templates=use_templates,
             overrides=eff_overrides,
         )
         pngs: list[Path] | None = None

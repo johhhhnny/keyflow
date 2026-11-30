@@ -24,7 +24,7 @@ def _audit_intent_form_alignment(
             continue
         first_slide = scene_frames[sc_idx][1] if sc_idx < len(scene_frames) else 1
         chart_types = {o.chart.chart_type for o in sc.objects if o.kind == "chart" and o.chart is not None}
-        diag_layouts = {o.diagram.diagram_layout for o in sc.objects if o.kind == "diagram" and o.diagram is not None}
+        has_connectors = bool(getattr(sc, "connectors", None))
         has_table = any(o.kind == "table" for o in sc.objects)
         has_hero_tb = any(o.kind == "textbox" and (o.font_size or 0.0) >= 60.0 for o in sc.objects)
         has_borderless_metric = any(o.kind in ("card", "callout") and o.surface == "borderless" and o.metric for o in sc.objects)
@@ -37,20 +37,20 @@ def _audit_intent_form_alignment(
         elif intent == "decay_trajectory" and not ({"line", "area"} & chart_types):
             mismatch_msg = f"Scene '{sc.id}' declares legacy visual_intent='decay_trajectory' without a 'line' or 'area' chart."
             suggestion = "Verify whether your chosen visual form shows multi-period trajectory clearly, or switch to an open-ended visual_intent object."
-        elif intent == "price_value_gap" and not (has_hero_tb or has_borderless_metric or sc.layout == "proportion_bar"):
-            mismatch_msg = f"Scene '{sc.id}' declares legacy visual_intent='price_value_gap' without hero typography or range scale."
-            suggestion = "Consider hero typography (>=60pt), borderless metric, football_field, or proportion_bar if it sharpens the contrast."
-        elif intent == "methodology_tradeoff" and sc.layout not in ("comparison_matrix", "comparison") and not has_table:
-            mismatch_msg = f"Scene '{sc.id}' declares legacy visual_intent='methodology_tradeoff' without a matrix, comparison, or table."
-            suggestion = "Consider whether a comparison structure or custom spatial composition makes the trade-off easier to scan."
-        elif intent == "tension_radiation" and sc.layout != "hub_spoke" and "hub_spoke" not in diag_layouts:
-            mismatch_msg = f"Scene '{sc.id}' declares legacy visual_intent='tension_radiation' without a hub_spoke topology."
-            suggestion = "Verify whether your composition visually conveys opposing forces around the core thesis."
-        elif intent == "nonlinear_loop" and sc.layout != "sequence_timeline" and "sequence" not in diag_layouts:
-            mismatch_msg = f"Scene '{sc.id}' declares legacy visual_intent='nonlinear_loop' without a sequence_timeline/sequence diagram."
-            suggestion = "Verify whether your chosen visual form makes feedback/retry loops explicit."
-        elif intent == "proportion_share" and sc.layout != "proportion_bar" and not ({"pie", "donut", "stacked_bar", "stacked_column", "progress_bars"} & chart_types):
-            mismatch_msg = f"Scene '{sc.id}' declares legacy visual_intent='proportion_share' without a proportion_bar or share chart."
+        elif intent == "price_value_gap" and not (has_hero_tb or has_borderless_metric or "football_field" in chart_types):
+            mismatch_msg = f"Scene '{sc.id}' declares legacy visual_intent='price_value_gap' without hero typography or a range scale."
+            suggestion = "Consider hero typography (>=60pt), a borderless metric, or a football_field chart if it sharpens the contrast."
+        elif intent == "methodology_tradeoff" and not has_table:
+            mismatch_msg = f"Scene '{sc.id}' declares legacy visual_intent='methodology_tradeoff' without a table of dimensions."
+            suggestion = "Consider whether a table plus column cards makes the trade-off easier to scan."
+        elif intent == "tension_radiation" and not has_connectors:
+            mismatch_msg = f"Scene '{sc.id}' declares legacy visual_intent='tension_radiation' without connectors between objects."
+            suggestion = "Add connectors from the core object to the surrounding cards to convey forces around the thesis."
+        elif intent == "nonlinear_loop" and not has_connectors:
+            mismatch_msg = f"Scene '{sc.id}' declares legacy visual_intent='nonlinear_loop' without connectors expressing the loop."
+            suggestion = "Express feedback/retry paths with explicit connectors between cards."
+        elif intent == "proportion_share" and not ({"pie", "donut", "stacked_bar", "stacked_column", "progress_bars"} & chart_types):
+            mismatch_msg = f"Scene '{sc.id}' declares legacy visual_intent='proportion_share' without a share chart."
             suggestion = "Verify whether part-to-whole proportions are immediately visible."
 
         if mismatch_msg:

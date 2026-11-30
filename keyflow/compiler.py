@@ -664,12 +664,11 @@ def compile_deck(
     output_path: str | Path,
     *,
     theme_override: str | None = None,
-    use_templates: bool | None = None,
     overrides: Mapping[str, Any] | str | Path | None = None,
 ) -> Path:
     """Validate, pace if needed, lay out, and compile a KeyFlow deck specification into a .keyx file."""
     if isinstance(deck_or_raw, dict):
-        validation = validate_deck(deck_or_raw, use_templates=use_templates)
+        validation = validate_deck(deck_or_raw)
         if not validation.valid:
             raise ValueError("Invalid storyboard:\n- " + "\n- ".join(validation.errors))
         materialized = pace_deck(deck_or_raw, overwrite_existing=False)

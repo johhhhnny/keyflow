@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Preset layouts**: the ten scene layouts (`horizontal_flow`, `vertical_flow`, `comparison`, `hub_spoke`, `flow_dag`, `architecture_evolution`, `sequence_timeline`, `metrics_cards`, `proportion_bar`, `comparison_matrix`) and the scene-level `nodes` / `edges` / `pinned_flow` / `proportion_bar` / `matrix` fields are gone. Every scene is a freeform `canvas`: place typed objects (`card`, `callout`, `textbox`, `shape`, `chart`, `table`) in `regions` or by explicit geometry, and drive progressive reveals with object `step` plus chart/table `reveal` rules.
 - **Inline `diagram` object**: removed together with the solvers it reused; compose flows from `card` + `connectors` instead.
 - `audit/stability.py`, the eight preset pacers, five preset examples, the benchmark suite and the `unpack_breakdown` snippet were deleted with the layouts.
+- **`use_templates` switch**: the deck field, `--use-templates` / `--no-templates` CLI flags and the MCP `use_templates` argument are gone. They only existed to force preset-only mode, which no longer exists.
 
 ### Changed (Breaking)
 - **Object-First Scene Generation**: `SceneSpec.layout` is now required unless explicit non-null canvas keys (`objects`, `grid`, `regions`, `connectors`) are present; scenes no longer implicitly default to `horizontal_flow`.
