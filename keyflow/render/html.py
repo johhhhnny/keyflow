@@ -185,6 +185,12 @@ def _text_box(tb: Mapping[str, Any]) -> str:
         f"font-size:{_fmt(font_size)}px;font-weight:{weight};font-family:{family};"
         f"opacity:{_fmt(opacity)}"
     )
+    shadow = _shadow_css(tb)
+    if shadow:
+        style += f";filter:{shadow}"
+    reflect = _reflection_css(tb)
+    if reflect:
+        style += f";{reflect}"
     runs = text_payload.get("text_runs")
     if isinstance(runs, list) and runs:
         body: list[str] = []
@@ -213,14 +219,48 @@ def _shape(shape: Mapping[str, Any]) -> str:
     color, stroke_width, dash = _stroke_line(shape.get("stroke"))
     stroke = color or "none"
     opacity = _num(shape.get("opacity"), 1.0)
-    svg = (
-        f'<g transform="translate({_fmt(x)},{_fmt(y)}) scale({_fmt(width)},{_fmt(height)})" '
-        f'opacity="{_fmt(opacity)}">'
+    shadow = _shadow_css(shape)
+    # The path lives in unit space and is scaled by the wrapper <g>, so the filter
+    # has to sit on an untransformed wrapper or the blur radius gets scaled too.
+    inner = (
+        f'<g transform="translate({_fmt(x)},{_fmt(y)}) scale({_fmt(width)},{_fmt(height)})">'
         f'<path d="{escape(str(path))}" fill="{fill}" stroke="{stroke}" '
         f'stroke-width="{_fmt(stroke_width)}" vector-effect="non-scaling-stroke" '
         f'stroke-linecap="round" stroke-linejoin="round"{dash}/></g>'
     )
-    return svg
+    opacity_attr = f' opacity="{_fmt(opacity)}"'
+    body = (
+        f'<g filter="{shadow}"{opacity_attr}>{inner}</g>'
+        if shadow
+        else f'<g{opacity_attr}>{inner}</g>'
+    )
+
+    reflect = shape.get("reflection")
+    if not isinstance(reflect, dict):
+        return body
+
+    # Mirror the silhouette below the object, fading away from the object. The fill
+    # gradient replaces the original fill so the copy fades instead of ending hard.
+    rid = "".join(ch if ch.isalnum() else "_" for ch in str(shape.get("identifier") or "shape"))
+    alpha = _num(reflect.get("opacity"), 1.0)
+    band = min(120.0, max(1.0, height * 0.4))
+    grad = (
+        f'<defs><linearGradient id="rf_{rid}" x1="0" y1="0" x2="0" y2="1">'
+        f'<stop offset="0" stop-color="{fill}" stop-opacity="0"/>'
+        f'<stop offset="1" stop-color="{fill}" stop-opacity="{_fmt(alpha)}"/></linearGradient></defs>'
+    )
+    mirror = (
+        f'<g clip-path="url(#rc_{rid})" transform="translate(0,{_fmt(2 * (y + height))}) scale(1,-1)" '
+        f'opacity="{_fmt(alpha)}">'
+        f'<g transform="translate({_fmt(x)},{_fmt(y)}) scale({_fmt(width)},{_fmt(height)})">'
+        f'<path d="{escape(str(path))}" fill="url(#rf_{rid})" stroke="none"/></g></g>'
+    )
+    clip = (
+        f'<clipPath id="rc_{rid}" clipPathUnits="userSpaceOnUse">'
+        f'<rect x="{_fmt(x)}" y="{_fmt(y + height)}" width="{_fmt(width)}" height="{_fmt(band)}"/>'
+        f'</clipPath>'
+    )
+    return grad + clip + body + mirror
 
 
 def _polar(cx: float, cy: float, radius: float, angle: float) -> tuple[float, float]:
@@ -355,6 +395,12 @@ def _image(payload: Mapping[str, Any]) -> str:
         f"left:{_fmt(mx)}px;top:{_fmt(my)}px;width:{_fmt(mw)}px;height:{_fmt(mh)}px;"
         f"overflow:hidden;{'opacity:' + _fmt(opacity) + ';' if opacity < 1 else ''}{border}"
     )
+    shadow = _shadow_css(payload)
+    if shadow:
+        wrapper_style += f"filter:{shadow};"
+    reflect = _reflection_css(payload)
+    if reflect:
+        wrapper_style += reflect
     if uri is None:
         return (
             f'<div class="img" style="{wrapper_style}"></div>'
@@ -369,6 +415,37 @@ def _image(payload: Mapping[str, Any]) -> str:
         f'<div class="img" style="{wrapper_style}">'
         f'<img src="{uri}" alt="{alt}" style="{img_style}"></div>'
     )
+
+
+def _shadow_css(obj: Mapping[str, Any]) -> str:
+    """CSS drop shadow for an object, following Shadow.dropShadow semantics."""
+    shadow = obj.get("shadow")
+    if not isinstance(shadow, dict):
+        return ""
+    drop = shadow.get("dropShadow")
+    if not isinstance(drop, dict):
+        return ""
+    import math
+
+    offset = _num(drop.get("offset"), 2.0)
+    angle = _num(drop.get("angle"), 270.0)
+    radius = _num(drop.get("radius"), 5.0)
+    opacity = _num(drop.get("opacity"), 1.0)
+    dx = offset * math.cos(math.radians(angle))
+    dy = -offset * math.sin(math.radians(angle))
+    color = _color_of(drop.get("color")) or "rgba(0,0,0,1)"
+    if color.startswith("rgba("):
+        rgb = color[5:].rsplit(",", 1)[0]
+        color = f"rgba({rgb},{_fmt(opacity)})"
+    return f"drop-shadow({_fmt(dx)}px {_fmt(dy)}px {_fmt(radius)}px {color})"
+
+
+def _reflection_css(obj: Mapping[str, Any]) -> str:
+    reflection = obj.get("reflection")
+    if not isinstance(reflection, dict):
+        return ""
+    opacity = _num(reflection.get("opacity"), 1.0)
+    return f"-webkit-box-reflect:below 0 linear-gradient(transparent,rgba(255,255,255,{_fmt(opacity)}));"
 
 
 def _table_cell_text(cell: Mapping[str, Any], x: float, y: float, width: float, height: float) -> str:

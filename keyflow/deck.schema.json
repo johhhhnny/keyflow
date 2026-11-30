@@ -895,6 +895,77 @@
                       }
                     }
                   }
+                },
+                "shadow": {
+                  "oneOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "enabled": {
+                          "type": "boolean",
+                          "default": true
+                        },
+                        "radius": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "default": 16
+                        },
+                        "offset": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 50,
+                          "default": 6
+                        },
+                        "opacity": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1,
+                          "default": 0.35
+                        },
+                        "angle": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 360,
+                          "default": 270
+                        },
+                        "color_hex": {
+                          "type": "string",
+                          "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+                        }
+                      }
+                    }
+                  ],
+                  "description": "Drop shadow. true uses the defaults (or the theme's elevation_shadow), false disables a theme default, an object tunes radius/offset/opacity/angle/color."
+                },
+                "reflection": {
+                  "oneOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "opacity": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1,
+                          "default": 0.45
+                        },
+                        "fade": {
+                          "type": "number",
+                          "minimum": 1,
+                          "default": 1.6
+                        }
+                      }
+                    }
+                  ],
+                  "description": "Mirrored copy under the object (fades down 40% of its height, at most 120pt)."
                 }
               }
             }

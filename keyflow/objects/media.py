@@ -31,6 +31,7 @@ from creator_studio_doc_format.core import (
 )
 
 from keyflow.layouts.types import BoxRect, PlacedImage
+from keyflow.objects.decoration import reflection_model, shadow_model
 from keyflow.themes import ThemePreset
 
 _DATA_URI = re.compile(r"^data:(image/[\w.+-]+);base64,(?P<payload>.+)$", re.DOTALL | re.IGNORECASE)
@@ -182,4 +183,10 @@ def make_image_objects(
         description=image.alt or None,
         aspect_ratio_locked=False,
     )
+    shadow = shadow_model(getattr(image, "shadow", None))
+    if shadow is not None:
+        payload["shadow"] = shadow
+    reflection = reflection_model(getattr(image, "reflection", None))
+    if reflection is not None:
+        payload["reflection"] = reflection
     return [SlideObject(object=CanvasObject(image=Image(**payload)))]

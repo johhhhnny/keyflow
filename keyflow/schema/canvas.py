@@ -18,6 +18,57 @@ from keyflow.schema.references import (
 from keyflow.themes import is_valid_hex_color
 
 
+_SHADOW_KINDS = {"shape", "card", "callout", "textbox", "image"}
+
+
+def _validate_shadow(
+    obj: dict[str, Any],
+    path: str,
+    kind: str,
+    errors: list[str],
+    warnings: list[str],
+) -> None:
+    """Validate the optional shadow / reflection decorations."""
+    shadow = obj.get("shadow")
+    if shadow is not None:
+        if isinstance(shadow, dict):
+            _check_allowed_keys(shadow, "shadow", f"{path}.shadow", errors)
+            for key, lo, hi in (("radius", 0.0, 100.0), ("offset", 0.0, 50.0), ("opacity", 0.0, 1.0), ("angle", 0.0, 360.0)):
+                if shadow.get(key) is not None:
+                    val = _as_float(shadow[key])
+                    if val is None or val < lo or val > hi:
+                        errors.append(f"{path}.shadow.{key} must be a number in [{lo:g}, {hi:g}].")
+            if shadow.get("color_hex") is not None and not is_valid_hex_color(str(shadow["color_hex"])):
+                errors.append(f"{path}.shadow.color_hex: invalid hex color '{shadow['color_hex']}'.")
+            if shadow.get("enabled") is not None and not isinstance(shadow["enabled"], bool):
+                errors.append(f"{path}.shadow.enabled must be a boolean.")
+        elif not isinstance(shadow, bool):
+            errors.append(f"{path}.shadow: must be a boolean or an object.")
+        if kind not in _SHADOW_KINDS:
+            warnings.append(
+                f"{path}.shadow: {kind} objects have no shadow in the .keyx format; the setting is ignored."
+            )
+
+    reflection = obj.get("reflection")
+    if reflection is not None:
+        if isinstance(reflection, dict):
+            _check_allowed_keys(reflection, "reflection", f"{path}.reflection", errors)
+            if reflection.get("opacity") is not None:
+                val = _as_float(reflection["opacity"])
+                if val is None or val < 0.0 or val > 1.0:
+                    errors.append(f"{path}.reflection.opacity must be a number in [0, 1].")
+            if reflection.get("fade") is not None:
+                val = _as_float(reflection["fade"])
+                if val is None or val < 1.0:
+                    errors.append(f"{path}.reflection.fade must be a number >= 1.")
+        elif not isinstance(reflection, bool):
+            errors.append(f"{path}.reflection: must be a boolean or an object.")
+        if kind not in _SHADOW_KINDS:
+            warnings.append(
+                f"{path}.reflection: {kind} objects have no reflection in the .keyx format; the setting is ignored."
+            )
+
+
 def _validate_table_merges(
     table: dict[str, Any],
     path: str,
@@ -313,6 +364,8 @@ def _validate_canvas_scene(
         for hex_field in ("fill_hex", "border_hex", "color_hex"):
             if obj.get(hex_field) is not None and not is_valid_hex_color(str(obj[hex_field])):
                 errors.append(f"{prefix}.objects['{oid}'].{hex_field}: invalid hex color '{obj[hex_field]}'.")
+
+        _validate_shadow(obj, f"{prefix}.objects['{oid}']", kind, errors, warnings)
 
         if kind == "image":
             img = obj.get("image")

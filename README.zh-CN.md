@@ -196,6 +196,9 @@ KeyFlow 的版式与分页规则围绕以下几个实际体验问题而定：
   `3.5×`、产品名、警示语——而不打断整行排布。
 - **用 `parent` 表达嵌套**：对象可写 `parent: "<shape id>"` 表示画在容器内部。子对象自动比父容器高一层，
   虚线容器与内部药丸不会再被判重叠。
+- **阴影与倒影**：`card`、`callout`、`shape`、`textbox`、`image` 都支持 `shadow: true` /
+  `{radius, offset, opacity, angle, color_hex}` 与 `reflection: true` / `{opacity, fade}`。`shadow: false` 关闭主题的
+  `elevation_shadow`，不写则继承。表格与图表在 `.keyx` 格式里没有阴影字段，写在这两者上会给出警告而不是静默忽略。
 - **是否成组由帧决定（`grouping`）**：`parent` 只表达结构关系；这一帧要不要合成一个原生 `Group` 由帧上的
   `grouping` 控制。`"auto"`（默认）在**全部成员**都可见时合成组，之前保持平铺；`"grouped"` 强制成组，缺成员
   直接校验失败；`"split"` 强制平铺——用于需要把组合拆开、让某个子对象单独出现或移动的帧。

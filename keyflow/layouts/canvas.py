@@ -12,8 +12,10 @@ from keyflow.layouts.types import (
     PlacedChartSeries,
     PlacedEdge,
     PlacedImage,
+    PlacedReflection,
     PlacedRegionFrame,
     PlacedRun,
+    PlacedShadow,
     PlacedShape,
     PlacedTable,
     PlacedTextbox,
@@ -78,6 +80,26 @@ def _compute_chart_axis_bounds(chart: ChartSpec) -> tuple[float | None, float | 
         else:
             ax_max = raw_top
     return ax_min, ax_max
+
+
+def _placed_shadow(obj: Any) -> PlacedShadow | None:
+    spec = getattr(obj, "shadow", None)
+    if spec is None or not spec.enabled:
+        return None
+    return PlacedShadow(
+        radius=float(spec.radius),
+        offset=float(spec.offset),
+        opacity=float(spec.opacity),
+        angle=float(spec.angle),
+        color_hex=spec.color_hex,
+    )
+
+
+def _placed_reflection(obj: Any) -> PlacedReflection | None:
+    spec = getattr(obj, "reflection", None)
+    if spec is None:
+        return None
+    return PlacedReflection(opacity=float(spec.opacity), fade=float(spec.fade))
 
 
 def _partition_region_slots(
@@ -350,6 +372,8 @@ def _resolve_canvas_scene(
                         gauge=obj.gauge,
                         z_index=_stack_z(obj),
                         group=obj.group,
+                        shadow=_placed_shadow(obj),
+                        reflection=_placed_reflection(obj),
                         rotation=rot,
                     )
                 )
@@ -393,6 +417,8 @@ def _resolve_canvas_scene(
                             opacity=opacity,
                             z_index=_stack_z(obj),
                             group=obj.group,
+                            shadow=_placed_shadow(obj),
+                            reflection=_placed_reflection(obj),
                             rotation=rot,
                         )
                     )
@@ -412,6 +438,8 @@ def _resolve_canvas_scene(
                         opacity=opacity,
                         z_index=_stack_z(obj),
                         group=obj.group,
+                        shadow=_placed_shadow(obj),
+                        reflection=_placed_reflection(obj),
                         rotation=rot,
                     )
                 )

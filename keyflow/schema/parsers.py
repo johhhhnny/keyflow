@@ -22,6 +22,8 @@ from keyflow.schema.models import (
     resolve_scene_layout,
     StoryModelSpec,
     StyleConfigSpec,
+    ReflectionSpec,
+    ShadowSpec,
     TableMergeSpec,
     TableSpec,
     TextRunSpec,
@@ -41,6 +43,36 @@ def _parse_style_config(raw: Any) -> StyleConfigSpec | None:
     )
 
 
+
+
+def _parse_shadow(raw: Any) -> ShadowSpec | None:
+    if raw is None:
+        return None
+    if isinstance(raw, bool):
+        return ShadowSpec(enabled=raw)
+    if not isinstance(raw, dict):
+        return None
+    return ShadowSpec(
+        enabled=bool(raw.get("enabled", True)),
+        radius=float(raw.get("radius", 16.0)),
+        offset=float(raw.get("offset", 6.0)),
+        opacity=float(raw.get("opacity", 0.35)),
+        angle=float(raw.get("angle", 270.0)),
+        color_hex=str(raw["color_hex"]) if raw.get("color_hex") else None,
+    )
+
+
+def _parse_reflection(raw: Any) -> ReflectionSpec | None:
+    if raw is None:
+        return None
+    if isinstance(raw, bool):
+        return ReflectionSpec() if raw else None
+    if not isinstance(raw, dict):
+        return None
+    return ReflectionSpec(
+        opacity=float(raw.get("opacity", 0.45)),
+        fade=float(raw.get("fade", 1.6)),
+    )
 
 
 def parse_deck(raw: dict[str, Any]) -> DeckSpec:
@@ -226,6 +258,8 @@ def parse_deck(raw: dict[str, Any]) -> DeckSpec:
                         if isinstance(obj_raw.get("geometry"), dict)
                         else None
                     ),
+                    shadow=_parse_shadow(obj_raw.get("shadow")),
+                    reflection=_parse_reflection(obj_raw.get("reflection")),
                     runs=[
                         TextRunSpec(
                             text=str(r.get("text", "")),

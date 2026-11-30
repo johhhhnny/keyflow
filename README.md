@@ -196,6 +196,10 @@ Every scene is a canvas. Declare `grid` (12 columns by default), split it into n
   string. Use it to emphasise one clause — `3.5×`, a product name, a warning — without breaking the line.
 - **Nesting with `parent`**: set `parent: "<shape id>"` on an object to place it inside that container. Children
   stack one layer above their parent automatically, so a dashed panel and its pills never trip the overlap audit.
+- **Shadow & reflection**: any `card`, `callout`, `shape`, `textbox` or `image` accepts `shadow: true` /
+  `{radius, offset, opacity, angle, color_hex}` and `reflection: true` / `{opacity, fade}`. `shadow: false` opts out
+  of the theme's `elevation_shadow`; leaving it unset inherits it. Tables and charts have no shadow in the `.keyx`
+  format, so those settings warn instead of silently doing nothing.
 - **Grouping is per frame (`grouping`)**: `parent` is the structural relationship; whether the cluster becomes one
   native `.keyx` `Group` is decided frame by frame. `"auto"` (default) groups a cluster once **every** member is
   visible and leaves it flat before that; `"grouped"` insists on grouping and fails validation if the frame is

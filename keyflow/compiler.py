@@ -119,6 +119,7 @@ from keyflow.objects.charts import (  # noqa: F401
     _make_chart_objects,
     _make_vector_chart_objects,
 )
+from keyflow.objects.decoration import shadow_model, reflection_model
 from keyflow.objects.media import make_image_objects
 from keyflow.objects.helpers import (  # noqa: F401
     _ALIGN_MAP,
@@ -263,6 +264,10 @@ def _make_shape_object(slide_prefix: str, shape: PlacedShape, theme: ThemePreset
         ),
         text=Text(string=shape.label) if shape.label else None,
     )
+    if shape.shadow is not None:
+        sh.shadow = shadow_model(shape.shadow)
+    if shape.reflection is not None:
+        sh.reflection = reflection_model(shape.reflection)
     return SlideObject(object=CanvasObject(shape=sh))
 
 
@@ -520,6 +525,10 @@ def _render_slide(
             fill=t_fill,
             alignment=_ALIGN_MAP.get(tb.align, AlignmentType.CENTER),
         )
+        if getattr(tb, "shadow", None) is not None and tb_obj.object.textbox is not None:
+            tb_obj.object.textbox.shadow = shadow_model(tb.shadow)
+        if getattr(tb, "reflection", None) is not None and tb_obj.object.textbox is not None:
+            tb_obj.object.textbox.reflection = reflection_model(tb.reflection)
         runs = getattr(tb, "runs", ())
         if runs and tb_obj.object.textbox is not None:
             tb_obj.object.textbox.text = Text(

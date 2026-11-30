@@ -1938,6 +1938,98 @@ def test_invalid_frame_grouping_value_is_rejected() -> None:
     assert res.valid is False
     assert any("grouping" in err for err in res.errors)
 
+
+def _decor_deck(shadow: Any = None, reflection: Any = None, **extra: Any) -> dict[str, Any]:
+    obj: dict[str, Any] = {
+        "id": "panel",
+        "kind": "card",
+        "step": 1,
+        "label": "投影",
+        "geometry": {"x": 0.1, "y": 0.2, "width": 0.3, "height": 0.2},
+        **extra,
+    }
+    if shadow is not None:
+        obj["shadow"] = shadow
+    if reflection is not None:
+        obj["reflection"] = reflection
+    return {
+        "title": "Decor",
+        "theme": "slate_dark",
+        "scenes": [{
+            "id": "s", "title": "Decor", "layout": "canvas", "show_title": False,
+            "objects": [obj],
+            "frames": [{"visible_objects": ["panel"], "notes": "装饰"}],
+        }],
+    }
+
+
+def _compiled_panel(deck: dict[str, Any], tmp_path: Path, **kwargs: Any) -> dict[str, Any]:
+    out = tmp_path / "d.keyx"
+    compile_deck(deck, out, **kwargs)
+    with zipfile.ZipFile(out) as bundle:
+        main = json.loads(bundle.read("main.json"))
+    return next(c["object"]["shape"] for c in main["slides"][0]["contents"] if "shape" in c["object"])
+
+
+def test_shadow_compiles_to_drop_shadow(tmp_path: Path) -> None:
+    deck = _decor_deck({"radius": 24, "offset": 10, "opacity": 0.4, "color_hex": "#101010"})
+    assert validate_deck(deck).valid is True
+    shape = _compiled_panel(deck, tmp_path)
+
+    drop = shape["shadow"]["dropShadow"]
+    assert (drop["radius"], drop["offset"], drop["opacity"]) == (24.0, 10.0, 0.4)
+    color = drop["color"]["rgba"]
+    assert round(color["red"], 3) == round(16 / 255, 3)
+
+    flat = _compiled_panel(_decor_deck(False), tmp_path)
+    assert not flat.get("shadow"), "shadow=false 必须显式关掉"
+
+
+def test_theme_elevation_shadow_applies_when_object_is_silent(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import dataclasses
+
+    from keyflow.themes import get_theme
+
+    boosted = dataclasses.replace(get_theme("slate_dark"), elevation_shadow=True)
+    monkeypatch.setattr("keyflow.compiler.get_theme", lambda name: boosted)
+    shape = _compiled_panel(_decor_deck(), tmp_path)
+    assert shape["shadow"]["dropShadow"]["radius"] > 0
+
+    monkeypatch.undo()
+    plain = _compiled_panel(_decor_deck(), tmp_path)
+    assert not plain.get("shadow"), "默认主题不带 elevation_shadow"
+
+
+def test_reflection_compiles_to_format_fields(tmp_path: Path) -> None:
+    shape = _compiled_panel(_decor_deck(reflection={"opacity": 0.6, "fade": 2.0}), tmp_path)
+    refl = shape["reflection"]
+    assert refl["opacity"] == 0.6 and refl["fade_acceleration"] == 2.0
+
+
+def test_shadow_and_reflection_validation() -> None:
+    cases = {
+        "[0, 1]": _decor_deck({"opacity": 1.6}),
+        "[0, 100]": _decor_deck({"radius": 400}),
+        "invalid hex color": _decor_deck({"color_hex": "black"}),
+        "must be a boolean or an object": _decor_deck("yes"),
+    }
+    for needle, deck in cases.items():
+        res = validate_deck(deck)
+        assert res.valid is False, needle
+        assert any(needle in err for err in res.errors), (needle, res.errors)
+
+    bad_fade = _decor_deck(reflection={"fade": 0.5})
+    res = validate_deck(bad_fade)
+    assert res.valid is False and any("fade" in e for e in res.errors)
+
+    table_deck = _decor_deck(shadow=True)
+    table_deck["scenes"][0]["objects"][0]["kind"] = "table"
+    table_deck["scenes"][0]["objects"][0]["table"] = {"headers": ["A"], "rows": [["1"]]}
+    del table_deck["scenes"][0]["objects"][0]["label"]
+    res = validate_deck(table_deck)
+    assert res.valid is True
+    assert any("no shadow in the .keyx format" in w for w in res.warnings)
+
 def test_table_merges_compile_to_cell_ranges_and_blank_covered_cells(tmp_path: Path) -> None:
     raw = _merge_deck()
     assert validate_deck(raw).valid is True

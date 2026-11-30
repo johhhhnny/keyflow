@@ -206,6 +206,26 @@ class ImageSpec:
 
 
 @dataclass(slots=True)
+class ShadowSpec:
+    """A drop shadow. ``enabled=False`` is how you opt out of a theme default."""
+
+    enabled: bool = True
+    radius: float = 16.0
+    offset: float = 6.0
+    opacity: float = 0.35
+    angle: float = 270.0
+    color_hex: str | None = None
+
+
+@dataclass(slots=True)
+class ReflectionSpec:
+    """A mirrored copy drawn under the object, fading downward."""
+
+    opacity: float = 0.45
+    fade: float = 1.6
+
+
+@dataclass(slots=True)
 class TableMergeSpec:
     """A rectangular cell range merged into one cell. row 0 is the header row."""
 
@@ -261,6 +281,8 @@ class CanvasObjectSpec:
     chart: ChartSpec | None = None
     image: ImageSpec | None = None
     runs: list[TextRunSpec] = field(default_factory=list)
+    shadow: ShadowSpec | None = None
+    reflection: ReflectionSpec | None = None
     table: TableSpec | None = None
 
 

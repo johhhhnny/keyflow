@@ -80,6 +80,7 @@ from creator_studio_doc_format.core import (
 )
 from creator_studio_doc_format.core import Path as ShapePath
 
+from keyflow.objects.decoration import reflection_model, shadow_model
 from keyflow.layouts.types import (
     BoxRect,
     PlacedBox,
@@ -710,6 +711,15 @@ def _make_box_objects(
             stroke=stroke,
             opacity=box.opacity,
         )
+        shadow = shadow_model(
+            getattr(box, "shadow", None),
+            theme_default=bool(getattr(theme, "elevation_shadow", False)),
+        )
+        if shadow is not None:
+            sh.shadow = shadow
+        reflection = reflection_model(getattr(box, "reflection", None))
+        if reflection is not None:
+            sh.reflection = reflection
         objs.append(SlideObject(object=CanvasObject(shape=sh)))
         if surface == "accent_bar":
             bar_color_map = {

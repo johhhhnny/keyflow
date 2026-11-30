@@ -125,6 +125,8 @@ def _schema_key_sets() -> dict[str, frozenset[str]]:
     frame_props = sc_props.get("frames", {}).get("items", {}).get("properties", {})
     obj_props = sc_props.get("objects", {}).get("items", {}).get("properties", {})
     chart_props = obj_props.get("chart", {}).get("properties", {})
+    shadow_props = obj_props.get("shadow", {}).get("properties", {}) or {}
+    reflection_props = obj_props.get("reflection", {}).get("properties", {}) or {}
     table_props = obj_props.get("table", {}).get("properties", {})
     return {
         "deck": frozenset(props),
@@ -139,6 +141,8 @@ def _schema_key_sets() -> dict[str, frozenset[str]]:
         "canvas_object": frozenset(obj_props),
         "edge": frozenset(defs.get("edge", {}).get("properties", {})),
         "image": frozenset(obj_props.get("image", {}).get("properties", {})),
+        "shadow": frozenset(shadow_props),
+        "reflection": frozenset(reflection_props),
         "text_run": frozenset(obj_props.get("runs", {}).get("items", {}).get("properties", {})),
         "chart": frozenset(chart_props),
         "chart_series": frozenset(chart_props.get("series", {}).get("items", {}).get("properties", {})),

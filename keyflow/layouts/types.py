@@ -49,6 +49,8 @@ class PlacedBox:
     gauge: dict[str, Any] | None = None
     z_index: int = 0
     group: str | None = None
+    shadow: PlacedShadow | None = None
+    reflection: PlacedReflection | None = None
     rotation: float = 0.0
 
 
@@ -133,6 +135,25 @@ class PlacedTable:
 
 
 @dataclass(frozen=True, slots=True)
+class PlacedShadow:
+    """A drop shadow attached to a placed object."""
+
+    radius: float = 16.0
+    offset: float = 6.0
+    opacity: float = 0.35
+    angle: float = 270.0
+    color_hex: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class PlacedReflection:
+    """A mirrored copy drawn under a placed object."""
+
+    opacity: float = 0.45
+    fade: float = 1.6
+
+
+@dataclass(frozen=True, slots=True)
 class PlacedRun:
     """One styled span inside a placed textbox."""
 
@@ -156,6 +177,8 @@ class PlacedTextbox:
     opacity: float = 1.0
     z_index: int = 0
     group: str | None = None
+    shadow: PlacedShadow | None = None
+    reflection: PlacedReflection | None = None
     rotation: float = 0.0
 
 
@@ -172,6 +195,8 @@ class PlacedImage:
     opacity: float = 1.0
     z_index: int = 0
     group: str | None = None
+    shadow: PlacedShadow | None = None
+    reflection: PlacedReflection | None = None
     rotation: float = 0.0
 
 
@@ -194,6 +219,8 @@ class PlacedShape:
     opacity: float = 1.0
     z_index: int = 0
     group: str | None = None
+    shadow: PlacedShadow | None = None
+    reflection: PlacedReflection | None = None
     rotation: float = 0.0
 
 

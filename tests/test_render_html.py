@@ -382,3 +382,26 @@ def test_render_table_merge_draws_one_wide_cell(tmp_path: Path) -> None:
     # 合并后的单元格宽 200（两列），且被覆盖的 "B" 不再单独绘制
     assert 'width="200.0" height="100.0" fill="rgba(51.0,51.0,51.0,1.0)"' in html or 'width="200" height="100"' in html
     assert ">C<" in html and ">D<" in html
+
+
+def test_render_shape_shadow_and_reflection(tmp_path: Path) -> None:
+    def shape(ident: str, *, shadow: bool, reflection: bool) -> dict:
+        payload = {
+            "identifier": ident,
+            "geometry": {"position": {"x": 100.0, "y": 100.0}, "size": {"width": 200.0, "height": 120.0}},
+            "path": {"bezier": {"path": "M 0,0 H 1 V 1 H 0 Z"}},
+            "fill": {"color": {"rgba": {"red": 0.2, "green": 0.3, "blue": 0.4, "alpha": 1.0}}},
+            "opacity": 1.0,
+        }
+        if shadow:
+            payload["shadow"] = {"dropShadow": {"angle": 270.0, "offset": 8.0, "radius": 16.0, "opacity": 0.5}}
+        if reflection:
+            payload["reflection"] = {"opacity": 0.4, "fade_acceleration": 1.5}
+        return {"shape": payload}
+
+    keyx = _write_keyx(tmp_path / "decor.keyx", [shape("s1_a", shadow=True, reflection=False),
+                                                shape("s1_b", shadow=False, reflection=True)])
+    html = render_keyx_html(keyx, tmp_path / "p.html").html_path.read_text(encoding="utf-8")
+    assert 'filter="drop-shadow(-0px 8px 16px rgba(0,0,0,0.5))"' in html
+    assert 'id="rc_s1_b"' in html and 'clip-path="url(#rc_s1_b)"' in html
+    assert 'id="rf_s1_b"' in html
