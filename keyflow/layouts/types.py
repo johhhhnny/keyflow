@@ -125,6 +125,7 @@ class PlacedTable:
     highlight_rows: tuple[int, ...] = ()
     target_rows: tuple[int, ...] = ()
     cell_tones: tuple[tuple[str | None, ...], ...] = ()
+    merges: tuple[tuple[int, int, int, int], ...] = ()
     opacity: float = 1.0
     z_index: int = 0
     group: str | None = None

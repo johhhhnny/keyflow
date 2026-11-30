@@ -166,6 +166,7 @@ class TableSpec:
     highlight_rows: list[int] = field(default_factory=list)
     target_rows: list[int] = field(default_factory=list)
     cell_tones: list[list[str | None]] = field(default_factory=list)
+    merges: list[TableMergeSpec] = field(default_factory=list)
     reveal: TableReveal = "whole"
 
 
@@ -201,6 +202,16 @@ class ImageSpec:
     src: str
     fit: ImageFit = "fill"
     alt: str = ""
+
+
+@dataclass(slots=True)
+class TableMergeSpec:
+    """A rectangular cell range merged into one cell. row 0 is the header row."""
+
+    row: int
+    col: int
+    row_span: int = 1
+    col_span: int = 1
 
 
 @dataclass(slots=True)

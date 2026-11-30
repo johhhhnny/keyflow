@@ -799,6 +799,38 @@
                         "by_column"
                       ],
                       "default": "whole"
+                    },
+                    "merges": {
+                      "type": "array",
+                      "description": "Cell ranges merged into one cell. row 0 is the header row; the merged cell keeps the content of its top-left cell.",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "row",
+                          "col"
+                        ],
+                        "properties": {
+                          "row": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "col": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "row_span": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "default": 1
+                          },
+                          "col_span": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "default": 1
+                          }
+                        }
+                      }
                     }
                   }
                 },

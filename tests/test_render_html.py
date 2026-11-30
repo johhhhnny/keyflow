@@ -341,3 +341,44 @@ def test_render_text_runs_emits_styled_spans(tmp_path: Path) -> None:
     assert "重点" in html and "普通 " in html
     assert "font-size:48px;font-weight:700" in html
     assert "rgba(245,196,79,1.0)" in html or "rgba(244.8,196.35,79.05,1.0)" in html or "244.8" in html
+
+
+def test_render_table_merge_draws_one_wide_cell(tmp_path: Path) -> None:
+    def cell(value: str, index: int) -> dict:
+        return {"value": value, "column_index": index,
+                "cell_properties": {"fill": {"color": {"rgba": {"red": 0.2, "green": 0.2, "blue": 0.2, "alpha": 1.0}}}},
+                "text_properties": {"alignment": "center",
+                                    "character_properties": {"font_size": 18.0, "bold": False,
+                                                             "character_fill": {"color": {"rgba": {"red": 1.0, "green": 1.0, "blue": 1.0, "alpha": 1.0}}}}}}
+
+    obj = {
+        "table": {
+            "identifier": "s1_grid",
+            "geometry": {"position": {"x": 0.0, "y": 0.0}, "size": {"width": 300.0, "height": 200.0}},
+            "number_of_columns": 3,
+            "number_of_rows": 2,
+            "default_column_width": 100.0,
+            "default_row_height": 100.0,
+            "column_headers": [
+                {"column_identifier": "c0", "title": "A", "column_width": 100.0},
+                {"column_identifier": "c1", "title": "B", "column_width": 100.0},
+                {"column_identifier": "c2", "title": "C", "column_width": 100.0},
+            ],
+            "content": [
+                {"row_identifier": "r0", "row_height": 100.0,
+                 "cells": [cell("A", 0), cell("B", 1), cell("C", 2)]},
+                {"row_identifier": "r1", "row_height": 100.0,
+                 "cells": [cell("D", 0), cell("E", 1), cell("F", 2)]},
+            ],
+            "merges": [{"row_column_id_range": {
+                "top_left_row_identifier": "r0", "top_left_column_identifier": "c0",
+                "bottom_right_row_identifier": "r0", "bottom_right_column_identifier": "c1",
+            }}],
+            "visual_properties": {},
+        }
+    }
+    keyx = _write_keyx(tmp_path / "merge.keyx", [obj])
+    html = render_keyx_html(keyx, tmp_path / "p.html").html_path.read_text(encoding="utf-8")
+    # 合并后的单元格宽 200（两列），且被覆盖的 "B" 不再单独绘制
+    assert 'width="200.0" height="100.0" fill="rgba(51.0,51.0,51.0,1.0)"' in html or 'width="200" height="100"' in html
+    assert ">C<" in html and ">D<" in html

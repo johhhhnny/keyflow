@@ -7,6 +7,8 @@ from creator_studio_doc_format.core import (
     BodyStrokeProperties,
     CanvasObject,
     Cell,
+    CellRange,
+    RowColumnIdRange,
     CellProperties,
     CharacterProperties,
     Color,
@@ -134,8 +136,20 @@ def _make_table_objects(slide_prefix: str, table: PlacedTable, theme: ThemePrese
         ),
     }
 
+    col_ids = [f"{table.id}_c{c_idx}" for c_idx in range(n_cols)]
+    row_ids = [f"{table.id}_r{r_idx}" for r_idx in range(n_rows)]
+
+    # Only the top-left cell of a merged range keeps its content; the rest must be blank.
+    covered: set[tuple[int, int]] = set()
+    for row, col, row_span, col_span in table.merges:
+        for rr in range(row, min(row + row_span, n_rows)):
+            for cc in range(col, min(col + col_span, n_cols)):
+                if (rr, cc) != (row, col):
+                    covered.add((rr, cc))
+
     col_headers = [
         ColumnHeader(
+            column_identifier=col_ids[c_idx],
             title=hdr if c_idx < table.visible_cols else "",
             column_width=col_w,
             visibility_state=TableColumnHeaderVisibilityState.VISIBLE,
@@ -147,12 +161,17 @@ def _make_table_objects(slide_prefix: str, table: PlacedTable, theme: ThemePrese
     content_rows: list[Row] = [
         Row(
             row_index=0,
+            row_identifier=row_ids[0],
             row_height=row_h,
             visibility_state=TableRowVisibilityState.VISIBLE,
             kind=TableRowKind(body=True),
             cells=[
                 Cell(
-                    value=hdr if c_idx < table.visible_cols else "",
+                    value=(
+                        ""
+                        if (0, c_idx) in covered
+                        else (hdr if c_idx < table.visible_cols else "")
+                    ),
                     column_index=c_idx,
                     cell_properties=CellProperties(
                         fill=highlight_fill if c_idx in table.highlight_cols else header_fill,
@@ -172,6 +191,8 @@ def _make_table_objects(slide_prefix: str, table: PlacedTable, theme: ThemePrese
         cells: list[Cell] = []
         for c_idx in range(n_cols):
             val = raw_row[c_idx] if (row_visible and c_idx < table.visible_cols and c_idx < len(raw_row)) else ""
+            if (r_idx + 1, c_idx) in covered:
+                val = ""
             is_hl = is_hl_row or (c_idx in table.highlight_cols)
             hl_cell_fill = highlight_fill_alt if (r_idx % 2 == 1) else highlight_fill
             tone = row_tones[c_idx] if (row_visible and c_idx < len(row_tones)) else None
@@ -195,6 +216,7 @@ def _make_table_objects(slide_prefix: str, table: PlacedTable, theme: ThemePrese
         content_rows.append(
             Row(
                 row_index=r_idx + 1,
+                row_identifier=row_ids[r_idx + 1],
                 row_height=row_h,
                 visibility_state=TableRowVisibilityState.VISIBLE,
                 kind=TableRowKind(body=True),
@@ -239,6 +261,18 @@ def _make_table_objects(slide_prefix: str, table: PlacedTable, theme: ThemePrese
         ),
         column_headers=col_headers,
         content=content_rows,
+        merges=[
+            CellRange(
+                row_column_id_range=RowColumnIdRange(
+                    top_left_row_identifier=row_ids[row],
+                    top_left_column_identifier=col_ids[col],
+                    bottom_right_row_identifier=row_ids[min(row + row_span, n_rows) - 1],
+                    bottom_right_column_identifier=col_ids[min(col + col_span, n_cols) - 1],
+                )
+            )
+            for row, col, row_span, col_span in table.merges
+        ]
+        or None,
     )
     objs.append(SlideObject(object=CanvasObject(table=tbl)))
     for r_idx in table.target_rows:

@@ -486,6 +486,9 @@ def _resolve_canvas_scene(
                         highlight_rows=tuple(tb.highlight_rows),
                         target_rows=tuple(tb.target_rows),
                         cell_tones=tuple(tuple(r) for r in tb.cell_tones),
+                        merges=tuple(
+                            (m.row, m.col, m.row_span, m.col_span) for m in tb.merges
+                        ),
                         opacity=opacity,
                         z_index=_stack_z(obj),
                         group=obj.group,

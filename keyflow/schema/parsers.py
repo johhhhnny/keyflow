@@ -22,6 +22,7 @@ from keyflow.schema.models import (
     resolve_scene_layout,
     StoryModelSpec,
     StyleConfigSpec,
+    TableMergeSpec,
     TableSpec,
     TextRunSpec,
 )
@@ -173,6 +174,16 @@ def parse_deck(raw: dict[str, Any]) -> DeckSpec:
                     cell_tones=[
                         [str(t) if t is not None else None for t in row]
                         for row in tb_raw.get("cell_tones", [])
+                    ],
+                    merges=[
+                        TableMergeSpec(
+                            row=int(mg.get("row", 0)),
+                            col=int(mg.get("col", 0)),
+                            row_span=int(mg.get("row_span", 1)),
+                            col_span=int(mg.get("col_span", 1)),
+                        )
+                        for mg in tb_raw.get("merges", [])
+                        if isinstance(mg, dict)
                     ],
                     reveal=tb_raw.get("reveal", "whole"),
                 )

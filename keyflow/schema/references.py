@@ -143,6 +143,9 @@ def _schema_key_sets() -> dict[str, frozenset[str]]:
         "chart": frozenset(chart_props),
         "chart_series": frozenset(chart_props.get("series", {}).get("items", {}).get("properties", {})),
         "table": frozenset(table_props),
+        "table_merge": frozenset(
+            table_props.get("merges", {}).get("items", {}).get("properties", {})
+        ),
         "frame": frozenset(frame_props),
         "object_state": frozenset(
             frame_props.get("object_states", {}).get("additionalProperties", {}).get("properties", {})

@@ -1772,6 +1772,81 @@ def _rich_text_deck(runs: list[dict] | None = None, text: str | None = None) -> 
     }
 
 
+
+def _merge_deck(merges: list[dict] | None = None) -> dict[str, Any]:
+    return {
+        "title": "Merges",
+        "theme": "slate_dark",
+        "scenes": [{
+            "id": "s",
+            "title": "Merges",
+            "layout": "canvas",
+            "show_title": False,
+            "objects": [{
+                "id": "grid",
+                "kind": "table",
+                "step": 1,
+                "geometry": {"x": 0.1, "y": 0.15, "width": 0.8, "height": 0.5},
+                "table": {
+                    "headers": ["阶段", "成本", "周期"],
+                    "rows": [["基线", "10", "2 周"], ["优化", "18", "4 周"], ["目标", "12", "3 周"]],
+                    "merges": merges if merges is not None else [
+                        {"row": 1, "col": 0, "row_span": 2},
+                        {"row": 0, "col": 1, "col_span": 2},
+                    ],
+                },
+            }],
+            "frames": [{"visible_objects": ["grid"], "notes": "合并"}],
+        }],
+    }
+
+
+def test_table_merges_compile_to_cell_ranges_and_blank_covered_cells(tmp_path: Path) -> None:
+    raw = _merge_deck()
+    assert validate_deck(raw).valid is True
+    assert audit_deck(raw, strict=True).passed is True
+
+    out = tmp_path / "merges.keyx"
+    compile_deck(raw, out)
+    with zipfile.ZipFile(out) as bundle:
+        main = json.loads(bundle.read("main.json"))
+    tbl = next(c["object"]["table"] for c in main["slides"][0]["contents"] if "table" in c["object"])
+
+    ranges = [m["row_column_id_range"] for m in tbl["merges"]]
+    assert len(ranges) == 2
+    assert ranges[0]["top_left_row_identifier"] == "grid_r1"
+    assert ranges[0]["bottom_right_row_identifier"] == "grid_r2"
+    assert ranges[0]["top_left_column_identifier"] == "grid_c0"
+    assert ranges[1]["top_left_column_identifier"] == "grid_c1"
+    assert ranges[1]["bottom_right_column_identifier"] == "grid_c2"
+
+    # 合并范围内只有左上角保留内容
+    assert [c["value"] for c in tbl["content"][2]["cells"]] == ["", "18", "4 周"]
+    assert [c["value"] for c in tbl["content"][0]["cells"]] == ["阶段", "成本", ""]
+    # 每行每列都要有稳定 id，否则 Keynote 找不到合并端点
+    assert all(r.get("row_identifier") for r in tbl["content"])
+    assert all(h.get("column_identifier") for h in tbl["column_headers"])
+
+
+def test_table_merge_validation_rejects_bad_ranges() -> None:
+    cases = {
+        "exceeds the table": [{"row": 3, "col": 0, "row_span": 2}],
+        "already merged": [{"row": 1, "col": 0, "row_span": 2}, {"row": 2, "col": 0}],
+        "must be non-negative": [{"row": -1, "col": 0}],
+    }
+    for needle, merges in cases.items():
+        res = validate_deck(_merge_deck(merges))
+        assert res.valid is False, needle
+        assert any(needle in err for err in res.errors), (needle, res.errors)
+
+    warn = validate_deck(_merge_deck([{"row": 1, "col": 1}]))
+    assert warn.valid is True
+    assert any("1x1 merge" in w for w in warn.warnings)
+
+    unknown = _merge_deck([{"row": 1, "col": 1, "col_span": 2, "colspan": 2}])
+    res = validate_deck(unknown)
+    assert res.valid is False and any("colspan" in e for e in res.errors)
+
 def test_text_runs_compile_into_styled_keyx_runs(tmp_path: Path) -> None:
     raw = _rich_text_deck(runs=[
         {"text": "把 」"},

@@ -414,8 +414,38 @@ def _table(obj: Mapping[str, Any]) -> tuple[list[str], list[str]]:
     elif total_height <= 0 and rows:
         row_heights = [height / len(rows)] * len(rows)
 
+    # Merge ranges address rows/columns by their stable ids; translate to indices.
+    col_lookup = {
+        str(h.get("column_identifier")): i
+        for i, h in enumerate(headers)
+        if isinstance(h, dict) and h.get("column_identifier")
+    }
+    row_lookup = {
+        str(r.get("row_identifier")): i
+        for i, r in enumerate(rows)
+        if isinstance(r, dict) and r.get("row_identifier")
+    }
+    covered: set[tuple[int, int]] = set()
+    spans: dict[tuple[int, int], tuple[int, int]] = {}
+    for merge in obj.get("merges") or []:
+        rng = ((merge or {}).get("row_column_id_range") or {})
+        r0 = row_lookup.get(str(rng.get("top_left_row_identifier")))
+        c0 = col_lookup.get(str(rng.get("top_left_column_identifier")))
+        r1 = row_lookup.get(str(rng.get("bottom_right_row_identifier")))
+        c1 = col_lookup.get(str(rng.get("bottom_right_column_identifier")))
+        if None in (r0, c0, r1, c1):
+            continue
+        r0, r1 = sorted((r0, r1))
+        c0, c1 = sorted((c0, c1))
+        spans[(r0, c0)] = (r1 - r0 + 1, c1 - c0 + 1)
+        for rr in range(r0, r1 + 1):
+            for cc in range(c0, c1 + 1):
+                if (rr, cc) != (r0, c0):
+                    covered.add((rr, cc))
+
     svg: list[str] = []
     html: list[str] = []
+    cell_rects: list[tuple[int, int, float, float, float, float]] = []
     top = y
     for row_index, row in enumerate(rows):
         row_height = row_heights[row_index] if row_index < len(row_heights) else 0.0
@@ -425,50 +455,51 @@ def _table(obj: Mapping[str, Any]) -> tuple[list[str], list[str]]:
         for col_index, cell in enumerate(cells):
             if col_index >= len(col_widths):
                 break
+            covered_cell = (row_index, col_index) in covered
             col_width = col_widths[col_index]
-            fill = _color_of((cell.get("cell_properties") or {}).get("fill"))
-            if fill:
-                svg.append(
-                    f'<rect x="{_fmt(left)}" y="{_fmt(top)}" width="{_fmt(col_width)}" '
-                    f'height="{_fmt(row_height)}" fill="{fill}"/>'
-                )
-            html.append(_table_cell_text(cell, left, top, col_width, row_height))
+            if not covered_cell:
+                span_rows, span_cols = spans.get((row_index, col_index), (1, 1))
+                draw_w = sum(col_widths[col_index : col_index + span_cols])
+                draw_h = sum(row_heights[row_index : row_index + span_rows])
+                fill = _color_of((cell.get("cell_properties") or {}).get("fill"))
+                if fill:
+                    svg.append(
+                        f'<rect x="{_fmt(left)}" y="{_fmt(top)}" width="{_fmt(draw_w)}" '
+                        f'height="{_fmt(draw_h)}" fill="{fill}"/>'
+                    )
+                cell_rects.append((row_index, col_index, left, top, draw_w, draw_h))
+                html.append(_table_cell_text(cell, left, top, draw_w, draw_h))
             left += col_width
         top += row_height
 
     visual = obj.get("visual_properties") or {}
-    stroke_sets = [
-        visual.get("body_stroke_properties"),
-        visual.get("header_row_stroke_properties"),
-    ]
-    for strokes in stroke_sets:
-        if not isinstance(strokes, dict):
-            continue
-        for key in ("border_stroke", "horizontal_border_stroke", "vertical_border_stroke"):
-            color, stroke_width, dash = _stroke_line(strokes.get(key))
-            if not color:
-                continue
-            if key in ("border_stroke",):
-                svg.append(
-                    f'<rect x="{_fmt(x)}" y="{_fmt(y)}" width="{_fmt(width)}" height="{_fmt(height)}" '
-                    f'fill="none" stroke="{color}" stroke-width="{_fmt(stroke_width)}"{dash}/>'
-                )
-            elif key == "horizontal_border_stroke":
-                edge = y
-                for row_height in [0.0, *row_heights, 0.0][1:-1]:
-                    edge += row_height
-                    svg.append(
-                        f'<line x1="{_fmt(x)}" y1="{_fmt(edge)}" x2="{_fmt(x + width)}" '
-                        f'y2="{_fmt(edge)}" stroke="{color}" stroke-width="{_fmt(stroke_width)}"{dash}/>'
-                    )
-            else:
-                edge = x
-                for col_width in col_widths[:-1]:
-                    edge += col_width
-                    svg.append(
-                        f'<line x1="{_fmt(edge)}" y1="{_fmt(y)}" x2="{_fmt(edge)}" '
-                        f'y2="{_fmt(y + height)}" stroke="{color}" stroke-width="{_fmt(stroke_width)}"{dash}/>'
-                    )
+    body_strokes = visual.get("body_stroke_properties") or {}
+    header_strokes = visual.get("header_row_stroke_properties") or {}
+    # Cell borders are drawn per visible cell (not as full-width rules) so a merged
+    # range shows one outline with no internal grid lines crossing it.
+    grid_color, grid_width, grid_dash = _stroke_line(body_strokes.get("horizontal_border_stroke"))
+    if not grid_color:
+        grid_color, grid_width, grid_dash = _stroke_line(body_strokes.get("border_stroke"))
+    if grid_color:
+        for rr, cc, cell_x, cell_y, cell_w, cell_h in cell_rects:
+            svg.append(
+                f'<rect x="{_fmt(cell_x)}" y="{_fmt(cell_y)}" width="{_fmt(cell_w)}" '
+                f'height="{_fmt(cell_h)}" fill="none" stroke="{grid_color}" '
+                f'stroke-width="{_fmt(grid_width)}"{grid_dash}/>'
+            )
+    border_color, border_width, border_dash = _stroke_line(body_strokes.get("border_stroke"))
+    if border_color:
+        svg.append(
+            f'<rect x="{_fmt(x)}" y="{_fmt(y)}" width="{_fmt(width)}" height="{_fmt(height)}" '
+            f'fill="none" stroke="{border_color}" stroke-width="{_fmt(border_width)}"{border_dash}/>'
+        )
+    header_color, header_width, header_dash = _stroke_line(header_strokes.get("separator_stroke"))
+    if header_color and rows:
+        svg.append(
+            f'<line x1="{_fmt(x)}" y1="{_fmt(y + row_heights[0])}" x2="{_fmt(x + width)}" '
+            f'y2="{_fmt(y + row_heights[0])}" stroke="{header_color}" '
+            f'stroke-width="{_fmt(header_width)}"{header_dash}/>'
+        )
     return svg, html
 
 

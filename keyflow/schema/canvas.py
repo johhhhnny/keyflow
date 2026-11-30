@@ -18,6 +18,60 @@ from keyflow.schema.references import (
 from keyflow.themes import is_valid_hex_color
 
 
+def _validate_table_merges(
+    table: dict[str, Any],
+    path: str,
+    headers: list[Any],
+    rows: list[Any],
+    errors: list[str],
+    warnings: list[str],
+) -> None:
+    """Validate merged cell ranges: in-bounds, non-overlapping, and actually merging."""
+    merges = table.get("merges")
+    if merges is None:
+        return
+    if not isinstance(merges, list):
+        errors.append(f"{path}.merges: must be a list.")
+        return
+    total_rows = 1 + len(rows)
+    total_cols = len(headers)
+    occupied: dict[tuple[int, int], int] = {}
+    for m_idx, mg in enumerate(merges):
+        here = f"{path}.merges[{m_idx}]"
+        if not isinstance(mg, dict):
+            errors.append(f"{here}: must be an object.")
+            continue
+        _check_allowed_keys(mg, "table_merge", here, errors)
+        row = _as_int(mg.get("row"))
+        col = _as_int(mg.get("col"))
+        row_span = _as_int(mg.get("row_span", 1))
+        col_span = _as_int(mg.get("col_span", 1))
+        if row is None or row < 0 or col is None or col < 0:
+            errors.append(f"{here}: 'row' and 'col' must be non-negative integers.")
+            continue
+        if row_span is None or row_span < 1 or col_span is None or col_span < 1:
+            errors.append(f"{here}: 'row_span' and 'col_span' must be integers >= 1.")
+            continue
+        if row + row_span > total_rows or col + col_span > total_cols:
+            errors.append(
+                f"{here}: range exceeds the table ({total_rows} rows incl. header, {total_cols} columns)."
+            )
+            continue
+        if row_span == 1 and col_span == 1:
+            warnings.append(f"{here}: a 1x1 merge does nothing; drop it or widen the span.")
+        for rr in range(row, row + row_span):
+            for cc in range(col, col + col_span):
+                if (rr, cc) in occupied:
+                    errors.append(
+                        f"{here}: cell (row {rr}, col {cc}) already merged by merges[{occupied[(rr, cc)]}]."
+                    )
+                    break
+                occupied[(rr, cc)] = m_idx
+            else:
+                continue
+            break
+
+
 def _validate_text_runs(runs: Any, path: str, errors: list[str]) -> None:
     """Validate an inline rich-text run list (styled spans inside one textbox)."""
     if not isinstance(runs, list) or not runs:
@@ -399,6 +453,7 @@ def _validate_canvas_scene(
                             errors.append(
                                 f"{prefix}.objects['{oid}'].table.rows[{r_idx}]: must be a list of {len(hdrs)} strings matching headers."
                             )
+                _validate_table_merges(tb, f"{prefix}.objects['{oid}'].table", hdrs, trows, errors, warnings)
                 for hl_key, limit in (("highlight_cols", len(hdrs)), ("highlight_rows", len(trows))):
                     if hl_key in tb and tb[hl_key] is not None:
                         hl_vals = tb[hl_key]
