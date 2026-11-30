@@ -1764,6 +1764,42 @@ def test_onepager_fixture_rebuilds_hand_placed_page() -> None:
     assert z["image_side__i1_caption"] > z["image_side__i1"]
 
 
+def test_connector_schema_validates_keys_and_every_ref_resolves() -> None:
+    """Connectors must be key-checked, and the packaged schema must have no dangling $ref."""
+    deck = nested_deck(True)
+    deck["scenes"][0]["objects"].append(
+        {"id": "tail", "kind": "shape", "step": 1, "shape_type": "rounded_rect",
+         "geometry": {"x": 0.55, "y": 0.20, "width": 0.20, "height": 0.12}}
+    )
+    deck["scenes"][0]["frames"][0]["visible_objects"].append("tail")
+    deck["scenes"][0]["connectors"] = [{"id": "e1", "from": "panel", "to": "tail"}]
+    assert validate_deck(deck).valid is True
+
+    bad = json.loads(json.dumps(deck))
+    bad["scenes"][0]["connectors"][0]["bogus_key"] = 1
+    res = validate_deck(bad)
+    assert res.valid is False
+    assert any("bogus_key" in err for err in res.errors), res.errors
+
+    schema = json.loads(Path("schemas/deck.schema.json").read_text(encoding="utf-8"))
+    refs: list[str] = []
+
+    def walk(node: object) -> None:
+        if isinstance(node, dict):
+            if isinstance(node.get("$ref"), str):
+                refs.append(node["$ref"])
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(schema)
+    for ref in refs:
+        assert ref.startswith("#/$defs/"), ref
+        assert ref.split("/")[-1] in schema["$defs"], f"dangling $ref {ref}"
+
+
 def test_text_overflow_hint_reports_needed_height() -> None:
     deck = nested_deck(True)
     deck["scenes"][0]["objects"][1]["font_size"] = 40
