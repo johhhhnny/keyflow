@@ -1,0 +1,47 @@
+{
+  "decks": {
+    "agent_skill_demo": {
+      "main_sha256": "3cf61a99306d297f33a0d89f99af7b56656de501aa7b8d91ba0bb0eee000ae94",
+      "objects": 48,
+      "presets_sha256": "e556e865c3fb45503e35f6d69747b627eeb95e95b9965b11a1dbbb27000e3bf4",
+      "slides": 6
+    },
+    "agent_skill_stage1": {
+      "main_sha256": "93b0feb1ac60dc46f5fd459ba849dc47c0d675fe6914a7cc36e90222059bd30d",
+      "objects": 48,
+      "presets_sha256": "e556e865c3fb45503e35f6d69747b627eeb95e95b9965b11a1dbbb27000e3bf4",
+      "slides": 6
+    },
+    "equity_valuation_bespoke_stage1": {
+      "main_sha256": "56a62476c3426319530dcc58422db80d6354e3b1285f01d664ea52aef9735d66",
+      "objects": 436,
+      "presets_sha256": "e556e865c3fb45503e35f6d69747b627eeb95e95b9965b11a1dbbb27000e3bf4",
+      "slides": 18
+    },
+    "freeform_canvas_stage1": {
+      "main_sha256": "852d5d162cc797c3de89a42aede94df6fc71ddb07b40bc39e0fc10cbd323548b",
+      "objects": 258,
+      "presets_sha256": "ae3cfd634da4e9b16777fe238b256fea3ea1b8bd4e21e59c42c926592002e90b",
+      "slides": 9
+    },
+    "genres_showcase_stage1": {
+      "main_sha256": "cdc20481a8300c9018830409e2c748d16cd4314d5ca247878ad5fdc6b3fcc62d",
+      "objects": 186,
+      "presets_sha256": "e556e865c3fb45503e35f6d69747b627eeb95e95b9965b11a1dbbb27000e3bf4",
+      "slides": 12
+    },
+    "keyflow_readme_deck": {
+      "main_sha256": "68b78fcb6ade72a0f58a010184f1b89d52e49f7c5032dd8de3872de2de7ebb16",
+      "objects": 72,
+      "presets_sha256": "e556e865c3fb45503e35f6d69747b627eeb95e95b9965b11a1dbbb27000e3bf4",
+      "slides": 8
+    },
+    "llm_sampling_stage1": {
+      "main_sha256": "9b731abf3582f81abcd69ae440f296ee0d202fd8e0789a865637047c2a7896fc",
+      "objects": 644,
+      "presets_sha256": "e556e865c3fb45503e35f6d69747b627eeb95e95b9965b11a1dbbb27000e3bf4",
+      "slides": 11
+    }
+  },
+  "generated_by": "scripts/snapshot_decks.py"
+}
