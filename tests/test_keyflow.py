@@ -884,7 +884,6 @@ def test_phase2_tokens_and_exporter_compat() -> None:
     assert tokens.SLIDE_HEIGHT == 1080
     assert tokens.MUTED_CARD_ALPHA == pytest.approx(0.72)
     assert tokens.MIN_CONTRAST_RATIO == pytest.approx(3.0)
-    assert tokens.ANCHOR_JITTER_TOLERANCE_PT == pytest.approx(0.5)
 
 
 def test_phase4_snippets_validate_audit_compile_and_cli_mcp(tmp_path: Path) -> None:

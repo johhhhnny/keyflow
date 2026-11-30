@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections import deque
 from functools import lru_cache
 import json
 import math
@@ -39,57 +38,6 @@ def _check_label_density(
             elif len(val) > limit:
                 warnings.append(f"{target}: {field_name} '{val}' exceeds {limit} chars; tighten for readability.")
 
-
-def compute_dag_layers(
-    node_ids: Sequence[str],
-    edge_pairs: Sequence[tuple[str, str]],
-) -> tuple[dict[str, int], list[str]]:
-    """Compute dependency layer depth via Kahn's topological sort, independent of input order.
-
-    Returns ``(layers, cyclic_node_ids)`` where ``cyclic_node_ids`` lists any nodes
-    participating in or blocked by directed cycles (sorted in input order).
-    """
-    unique_ids: list[str] = []
-    seen_ids: set[str] = set()
-    for nid in node_ids:
-        if nid not in seen_ids:
-            seen_ids.add(nid)
-            unique_ids.append(nid)
-
-    if not unique_ids:
-        return {}, []
-
-    children: dict[str, list[str]] = {nid: [] for nid in unique_ids}
-    parents: dict[str, list[str]] = {nid: [] for nid in unique_ids}
-    indegree: dict[str, int] = {nid: 0 for nid in unique_ids}
-    seen_edges: set[tuple[str, str]] = set()
-
-    for src, dst in edge_pairs:
-        if src in seen_ids and dst in seen_ids and src != dst and (src, dst) not in seen_edges:
-            seen_edges.add((src, dst))
-            children[src].append(dst)
-            parents[dst].append(src)
-            indegree[dst] += 1
-
-    queue: deque[str] = deque(nid for nid in unique_ids if indegree[nid] == 0)
-    layers: dict[str, int] = {nid: 0 for nid in queue}
-
-    while queue:
-        u = queue.popleft()
-        for v in children[u]:
-            layers[v] = max(layers.get(v, 0), layers[u] + 1)
-            indegree[v] -= 1
-            if indegree[v] == 0:
-                queue.append(v)
-
-    cyclic = [nid for nid in unique_ids if nid not in layers]
-    if cyclic:
-        max_layer = max(layers.values(), default=-1)
-        for nid in cyclic:
-            resolved_parents = [layers[p] for p in parents[nid] if p in layers]
-            layers[nid] = (1 + max(resolved_parents)) if resolved_parents else (max_layer + 1)
-
-    return layers, cyclic
 
 
 def _as_float(val: Any) -> float | None:

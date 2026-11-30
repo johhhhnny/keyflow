@@ -6,7 +6,6 @@ import copy
 from typing import Any, Literal
 
 from keyflow.objects.registry import OBJECT_PACERS
-from keyflow.schema import compute_dag_layers
 
 DensityMode = Literal["standard", "compact"]
 
@@ -51,22 +50,6 @@ def _canvas_object_note(obj: dict[str, Any]) -> str:
     if kind == "textbox":
         return str(obj.get("text") or obj["id"])
     return str(obj["id"])
-
-
-def _step_counts(total: int, max_steps: int = 4) -> list[int]:
-    """Return strictly increasing cumulative counts ending at total, capped at max_steps."""
-    if total <= 1:
-        return [total] if total == 1 else []
-    if total <= max_steps:
-        return list(range(1, total + 1))
-    counts: list[int] = []
-    for i in range(1, max_steps + 1):
-        c = max(1, round(total * i / max_steps))
-        if not counts or c > counts[-1]:
-            counts.append(c)
-    if counts[-1] != total:
-        counts[-1] = total
-    return counts
 
 
 def _pace_canvas(scene: dict[str, Any], density: DensityMode) -> list[dict[str, Any]]:
@@ -114,7 +97,6 @@ def _pace_canvas(scene: dict[str, Any], density: DensityMode) -> list[dict[str, 
                 obj_stages, final_state = pacer_fn(
                     obj,
                     _canvas_object_note(obj),
-                    expand_frames_fn=expand_scene_frames,
                 )
                 if obj_stages:
                     prog_oids.add(oid)

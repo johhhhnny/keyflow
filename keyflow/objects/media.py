@@ -35,13 +35,6 @@ from keyflow.objects.decoration import reflection_model, shadow_model
 from keyflow.themes import ThemePreset
 
 _DATA_URI = re.compile(r"^data:(image/[\w.+-]+);base64,(?P<payload>.+)$", re.DOTALL | re.IGNORECASE)
-_SUFFIX_TO_MIME = {
-    ".png": "image/png",
-    ".jpg": "image/jpeg",
-    ".jpeg": "image/jpeg",
-    ".webp": "image/webp",
-    ".gif": "image/gif",
-}
 
 
 class ImageSourceError(ValueError):

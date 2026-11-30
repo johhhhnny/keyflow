@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections import deque
 from dataclasses import dataclass, field
 from functools import lru_cache
 import json
@@ -13,9 +12,6 @@ from typing import Any, Literal, Sequence
 from keyflow.themes import THEMES, is_valid_hex_color, load_theme_file
 
 LayoutMode = Literal["canvas"]
-
-CANVAS_STRUCTURE_KEYS = ("objects", "grid", "regions", "connectors")
-
 
 def resolve_scene_layout(scene: dict[str, Any]) -> str:
     """Return the scene layout; the only supported layout is the freeform canvas."""
@@ -29,14 +25,10 @@ def resolve_scene_layout(scene: dict[str, Any]) -> str:
             "(objects/grid/regions/connectors)."
         )
     return "canvas"
-NodeKind = Literal["card", "group_dashed"]
 NodeVariant = Literal["primary", "accent", "muted", "success", "warn"]
 SurfaceStyle = Literal["filled", "ghost", "borderless", "accent_bar"]
-ChildLayout = Literal["row", "column", "grid"]
-CaptionPosition = Literal["bottom", "top", "inside"]
 EdgeStyle = Literal["solid", "dashed"]
 PacingMode = Literal["auto", "compact", "manual"]
-TrendDirection = Literal["up", "down", "neutral"]
 EvidenceType = Literal["thesis", "fact", "relation", "inference", "counter_evidence", "conclusion", "example"]
 ConfidenceLevel = Literal["high", "medium", "low"]
 RegionArrange = Literal["stack", "row", "grid"]

@@ -2,12 +2,8 @@
 
 from __future__ import annotations
 
-import base64
 import json
-import random
 import re
-import struct
-import zlib
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
@@ -259,47 +255,3 @@ def apply_palette_overrides(
     return replace(base, **updates) if updates else base
 
 
-@lru_cache(maxsize=8)
-def render_textured_bg_png_b64(
-    rgb: tuple[int, int, int],
-    noise_amp: int,
-    width: int = 1920,
-    height: int = 1080,
-) -> str:
-    """Synthesize a crisp 1920x1080 fine-grain textured PNG using fast row-bank composition."""
-    rng = random.Random((rgb[0] << 16) ^ (rgb[1] << 8) ^ rgb[2] ^ noise_amp)
-    r0, g0, b0 = rgb
-
-    bank_size = 32
-    double_w = width * 2
-    bank: list[bytes] = []
-    for _ in range(bank_size):
-        row = bytearray(double_w * 3)
-        for i in range(double_w):
-            delta = rng.randint(-noise_amp, noise_amp) if noise_amp > 0 else 0
-            idx = i * 3
-            row[idx] = max(0, min(255, r0 + delta))
-            row[idx + 1] = max(0, min(255, g0 + delta))
-            row[idx + 2] = max(0, min(255, b0 + delta))
-        bank.append(bytes(row))
-
-    row_bytes = width * 3
-    raw_rows = bytearray()
-    for _ in range(height):
-        raw_rows.append(0)
-        pattern = bank[rng.randrange(bank_size)]
-        offset = rng.randrange(width) * 3
-        raw_rows.extend(pattern[offset : offset + row_bytes])
-
-    def _chunk(tag: bytes, data: bytes) -> bytes:
-        crc = zlib.crc32(tag + data) & 0xFFFFFFFF
-        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
-
-    ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
-    png_bytes = (
-        b"\x89PNG\r\n\x1a\n"
-        + _chunk(b"IHDR", ihdr)
-        + _chunk(b"IDAT", zlib.compress(bytes(raw_rows), level=1))
-        + _chunk(b"IEND", b"")
-    )
-    return base64.b64encode(png_bytes).decode("ascii")

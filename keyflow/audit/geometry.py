@@ -38,14 +38,6 @@ def _contains(outer: BoxRect, inner: BoxRect, tol: float = OVERLAP_TOLERANCE_PT)
     )
 
 
-def _max_rect_delta(a: BoxRect, b: BoxRect) -> float:
-    return max(abs(a.x - b.x), abs(a.y - b.y), abs(a.w - b.w), abs(a.h - b.h))
-
-
-def _max_point_delta(a: tuple[float, float], b: tuple[float, float]) -> float:
-    return max(abs(a[0] - b[0]), abs(a[1] - b[1]))
-
-
 @dataclass(slots=True)
 class _FrameAudit:
     """Per-frame finding sink carrying the context every check would otherwise repeat.
@@ -144,7 +136,7 @@ def _audit_frame(
             suggested_action="use_grid_or_split_scene",
         )
 
-    # 2. Canvas bounds for title, subtitle, pinned_flow, boxes, labels, proportion_bar, matrix
+    # 2. Canvas bounds for the title, subtitle and every placed object
     if frame.title_rect is not None:
         ctx.bounds(frame.title_rect, "Title", target_id="title")
     if frame.subtitle and frame.subtitle_rect is not None:

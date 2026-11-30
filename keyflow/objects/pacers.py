@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Callable
+from typing import Any
 
 from keyflow.objects.registry import register_object_pacer
 
@@ -26,8 +26,6 @@ def step_counts(total: int, max_steps: int = 4) -> list[int]:
 def pace_chart(
     obj: dict[str, Any],
     base_note: str,
-    *,
-    expand_frames_fn: Callable[..., list[dict[str, Any]]] | None = None,
 ) -> tuple[list[tuple[dict[str, dict[str, Any]], str]], dict[str, Any] | None]:
     oid = str(obj["id"])
     ch = obj.get("chart") or {}
@@ -50,8 +48,6 @@ def pace_chart(
 def pace_table(
     obj: dict[str, Any],
     base_note: str,
-    *,
-    expand_frames_fn: Callable[..., list[dict[str, Any]]] | None = None,
 ) -> tuple[list[tuple[dict[str, dict[str, Any]], str]], dict[str, Any] | None]:
     oid = str(obj["id"])
     tb = obj.get("table") or {}

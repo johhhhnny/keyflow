@@ -144,9 +144,8 @@ def validate_deck(raw: dict[str, Any]) -> ValidationResult:
             errors.append(f"{prefix}: invalid pacing '{pacing}'.")
 
         object_ids: set[str] = set()
-        canvas_object_map: dict[str, dict[str, Any]] = {}
         if layout == "canvas":
-            object_ids, canvas_object_map = _validate_canvas_scene(
+            object_ids, _ = _validate_canvas_scene(
                 s,
                 prefix=prefix,
                 claim_ids=claim_ids,

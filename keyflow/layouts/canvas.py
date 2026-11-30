@@ -547,8 +547,6 @@ def _resolve_canvas_scene(
                     id=conn.id,
                     from_id=conn.from_id,
                     to_id=conn.to_id,
-                    tail_center=(rf.cx, rf.cy),
-                    head_center=(rt.cx, rt.cy),
                     label=conn.label,
                     label_rect=lrect,
                     style=conn.style,

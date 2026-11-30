@@ -25,7 +25,6 @@ from creator_studio_doc_format.core import (
     ChartDataRow,
     ChartDataSource,
     ChartDataValue,
-    ChartLegend,
     ChartSeries,
     ChartValueAxis,
     Color,
@@ -40,7 +39,6 @@ from creator_studio_doc_format.core import (
     Gradient,
     KeynoteTheme,
     KeyxDocument,
-    Label,
     LayoutProperties,
     Line,
     LineChart,
@@ -126,7 +124,6 @@ from keyflow.objects.helpers import (  # noqa: F401
     _BG_PRESET_ID,
     _UNIT_SPACE,
     _build_background_preset,
-    _card_text_payload,
     _clip_ray_to_box_edge,
     _endpoints_between_boxes,
     _fill_for_variant,
@@ -743,7 +740,6 @@ def _render_cover_slide(
         )
         cur_y += 46.0
 
-    title_y = cur_y
     contents.append(
         _make_textbox(
             "cover_title",

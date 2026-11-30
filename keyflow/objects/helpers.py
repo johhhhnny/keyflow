@@ -25,7 +25,6 @@ from creator_studio_doc_format.core import (
     ChartDataRow,
     ChartDataSource,
     ChartDataValue,
-    ChartLegend,
     ChartSeries,
     ChartValueAxis,
     Color,
@@ -39,7 +38,6 @@ from creator_studio_doc_format.core import (
     Gradient,
     KeynoteTheme,
     KeyxDocument,
-    Label,
     LayoutProperties,
     Line,
     LineChart,
@@ -430,112 +428,6 @@ def _readable_text_rgb(
     return dark if contrast_ratio(dark, bg_rgb) >= contrast_ratio(light, bg_rgb) else light
 
 
-def _card_text_payload(
-    box: PlacedBox,
-    theme: ThemePreset,
-    main_size: float,
-    font_scale: float,
-    *,
-    bg_rgb: tuple[float, float, float] | None = None,
-) -> tuple[ParagraphProperties, Text]:
-    if box.color_hex:
-        main_rgb = hex_to_rgb_float(box.color_hex)
-    elif bg_rgb is not None:
-        main_rgb = _readable_text_rgb(bg_rgb, theme.text_rgb)
-    elif surface == "accent_bar":
-        fill_rgba = _rgba(hex_to_rgb_float(box.fill_hex)) if box.fill_hex else _fill_for_variant(theme, box.variant, is_sub)
-        fill_obj = Fill(color=Color(rgba=RGBA(red=fill_rgba.red, green=fill_rgba.green, blue=fill_rgba.blue, alpha=0.65)))
-        bg_rgb = (fill_rgba.red, fill_rgba.green, fill_rgba.blue)
-        stroke = Stroke(empty=True)
-    else:
-        main_rgb = theme.text_rgb
-    text_rgba = _rgba(main_rgb)
-    badge_rgb = _readable_text_rgb(bg_rgb, theme.badge_text_rgb) if bg_rgb is not None else theme.badge_text_rgb
-    metric_rgb = _readable_text_rgb(bg_rgb, theme.metric_text_rgb) if bg_rgb is not None else theme.metric_text_rgb
-    sublabel_rgb = _readable_text_rgb(bg_rgb, theme.sublabel_rgb) if bg_rgb is not None else theme.sublabel_rgb
-
-    para_align = _ALIGN_MAP.get(getattr(box, "align", "center"), AlignmentType.CENTER)
-    base_para = ParagraphProperties(
-        alignment=para_align,
-        character_properties=CharacterProperties(
-            font_name=theme.font_body,
-            font_size=main_size,
-            bold=True,
-            character_fill=Fill(color=Color(rgba=text_rgba)),
-        ),
-    )
-    if not box.badge and not box.metric and not box.sublabel:
-        return base_para, Text(string=box.label)
-
-    paragraphs: list[Paragraph] = []
-    if box.badge:
-        paragraphs.append(
-            Paragraph(
-                style=ParagraphProperties(
-                    alignment=para_align,
-                    space_after=4.0 * font_scale,
-                    character_properties=CharacterProperties(
-                        font_name=theme.font_title,
-                        font_size=max(14.0, round(17.5 * font_scale, 1)),
-                        bold=True,
-                        character_fill=Fill(color=Color(rgba=_rgba(badge_rgb))),
-                    ),
-                ),
-                contents=[Constituent(run=TextRun(string=box.badge))],
-            )
-        )
-    if box.metric:
-        paragraphs.append(
-            Paragraph(
-                style=ParagraphProperties(
-                    alignment=para_align,
-                    space_after=6.0 * font_scale,
-                    character_properties=CharacterProperties(
-                        font_name=theme.font_title,
-                        font_size=max(32.0, round(52.0 * font_scale, 1)),
-                        bold=True,
-                        character_fill=Fill(color=Color(rgba=_rgba(metric_rgb))),
-                    ),
-                ),
-                contents=[Constituent(run=TextRun(string=box.metric))],
-            )
-        )
-
-    label_size = max(20.0, round(main_size * 0.86, 1)) if box.metric else main_size
-    paragraphs.append(
-        Paragraph(
-            style=ParagraphProperties(
-                alignment=para_align,
-                character_properties=CharacterProperties(
-                    font_name=theme.font_body,
-                    font_size=label_size,
-                    bold=True,
-                    character_fill=Fill(color=Color(rgba=text_rgba)),
-                ),
-            ),
-            contents=[Constituent(run=TextRun(string=box.label))],
-        )
-    )
-
-    if box.sublabel:
-        sub_size = max(15.0, round(main_size * 0.64, 1))
-        paragraphs.append(
-            Paragraph(
-                style=ParagraphProperties(
-                    alignment=para_align,
-                    space_before=4.0 * font_scale,
-                    character_properties=CharacterProperties(
-                        font_name=theme.font_body,
-                        font_size=sub_size,
-                        bold=False,
-                        character_fill=Fill(color=Color(rgba=_rgba(sublabel_rgb))),
-                    ),
-                ),
-                contents=[Constituent(run=TextRun(string=box.sublabel))],
-            )
-        )
-
-    return base_para, Text(paragraphs=paragraphs)
 
 
 def _step_down_font(

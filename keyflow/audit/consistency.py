@@ -429,12 +429,6 @@ def _audit_cross_page_consistency(
                 "chart:stacked_column",
                 "chart:stacked_bar",
                 "hero_textbox",
-                "layout:proportion_bar",
-                "layout:comparison_matrix",
-                "layout:hub_spoke",
-                "layout:sequence_timeline",
-                "layout:architecture_evolution",
-                "layout:flow_dag",
             }
             if len(idioms) <= 2 and not (idioms & rich_idioms):
                 findings.append(

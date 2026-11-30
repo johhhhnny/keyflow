@@ -61,23 +61,11 @@ class PlacedEdge:
     id: str
     from_id: str
     to_id: str
-    tail_center: tuple[float, float]
-    head_center: tuple[float, float]
     curve_control: tuple[float, float] | None = None
     label: str | None = None
     label_rect: BoxRect | None = None
     style: EdgeStyle = "solid"
     opacity: float = 1.0
-
-
-@dataclass(frozen=True, slots=True)
-class PlacedDivider:
-    """A vertical comparison divider line with an optional centered badge."""
-
-    x: float
-    y_top: float
-    y_bottom: float
-    label: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

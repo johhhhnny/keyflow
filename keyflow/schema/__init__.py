@@ -15,6 +15,5 @@ from keyflow.schema.references import (
     _schema_key_sets,
     _validate_palette,
     _validate_style_config,
-    compute_dag_layers,
 )
 from keyflow.schema.validation import validate_deck
