@@ -2,8 +2,12 @@
 
 A field nobody reads is worse than a missing feature: the schema accepts it, the
 docs describe it, and the deck silently loses it. ``elevation_shadow`` lived in
-that state -- parsed into the theme, never handed to the compiler -- so the same
-class of bug is fenced off here.
+that state -- parsed into the theme, never handed to the compiler -- and so did
+``story_model.claims[].confidence``, which authors were told to fill in.
+
+Occurrence is not enough: a field that is assigned in the parser and compared in
+the validator has still produced nothing. These tests demand a *read* -- an
+attribute access or a quoted-key lookup in a module outside the schema package.
 """
 
 from __future__ import annotations
@@ -19,16 +23,19 @@ from keyflow.themes import ThemePreset
 KEYFLOW_ROOT = Path(models.__file__).resolve().parent.parent
 THEMES_ROOT = KEYFLOW_ROOT / "themes"
 
-# Definition sites: they may mention a field without consuming it.
-DEFINITION_FILES = {
+# Definition, parse and validation sites: they mention a field without producing
+# anything from it.
+SCHEMA_FILES = {
     "schema/models.py",
     "schema/parsers.py",
-    "themes/__init__.py",
+    "schema/validation.py",
+    "schema/canvas.py",
+    "schema/references.py",
 }
 
-# Fields the parser owns end-to-end (identity, echo) or that exist purely to make
+# Fields the parser owns end-to-end (identity, echo) or that only exist to make
 # the .keyx payload round-trip. Each needs a reason here.
-ALLOWED_UNUSED = frozenset(
+ALLOWED_UNREAD = frozenset(
     {
         "identifier",
         "type_identifier",
@@ -37,12 +44,13 @@ ALLOWED_UNUSED = frozenset(
 )
 
 
-def _consumer_sources() -> list[str]:
-    out: list[str] = []
+def _consumer_sources() -> list[tuple[str, str]]:
+    out: list[tuple[str, str]] = []
     for path in KEYFLOW_ROOT.rglob("*.py"):
-        if path.relative_to(KEYFLOW_ROOT).as_posix() in DEFINITION_FILES:
+        rel = path.relative_to(KEYFLOW_ROOT).as_posix()
+        if rel in SCHEMA_FILES:
             continue
-        out.append(path.read_text(encoding="utf-8"))
+        out.append((rel, path.read_text(encoding="utf-8")))
     return out
 
 
@@ -58,18 +66,35 @@ def _spec_classes() -> list[type]:
     return classes
 
 
-def test_every_declared_field_has_a_consumer() -> None:
+def _is_read(name: str, sources: list[tuple[str, str]]) -> bool:
+    """True when some module reads the field, not merely mentions it.
+
+    ``obj.field = x`` is a write and does not count; ``obj.field``, ``obj.field()``
+    and ``d["field"]`` do.
+    """
+    attr_read = re.compile(rf"\.{re.escape(name)}\b(?!\s*=(?!=))")
+    quoted = re.compile(rf"""["']{re.escape(name)}["']""")
+    return any(attr_read.search(src) or quoted.search(src) for _, src in sources)
+
+
+def test_is_read_ignores_plain_writes() -> None:
+    corpus = [("x.py", "obj.claim = 'text'\n")]
+    assert _is_read("claim", corpus) is False
+    assert _is_read("claim", [("x.py", "print(obj.claim)\n")]) is True
+    assert _is_read("step", [("x.py", 'int(o.get("step", 1))\n')]) is True
+
+
+def test_every_declared_field_is_read_somewhere() -> None:
     sources = _consumer_sources()
-    dead: list[str] = []
+    unread: list[str] = []
     for cls in _spec_classes():
         for field in dataclasses.fields(cls):
             name = field.name
-            if len(name) < 4 or name in ALLOWED_UNUSED:
+            if len(name) < 3 or name in ALLOWED_UNREAD:
                 continue
-            pattern = re.compile(rf"\b{re.escape(name)}\b")
-            if not any(pattern.search(src) for src in sources):
-                dead.append(f"{cls.__name__}.{name}")
-    assert not dead, "declared but never read anywhere: " + ", ".join(sorted(dead))
+            if not _is_read(name, sources):
+                unread.append(f"{cls.__name__}.{name}")
+    assert not unread, "accepted by the schema but never read anywhere: " + ", ".join(sorted(unread))
 
 
 def test_theme_files_only_set_known_fields() -> None:
