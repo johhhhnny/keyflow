@@ -8,7 +8,6 @@ from keyflow.audit.consistency import _audit_cross_page_consistency
 from keyflow.audit.geometry import (
     _audit_frame,
     _audit_theme_aesthetics,
-    _check_rect_bounds,
     _max_point_delta,
     _max_rect_delta,
     _overlap_area,
