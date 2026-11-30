@@ -1,0 +1,265 @@
+{
+  "id": "midnight_indigo",
+  "name": "Midnight Indigo",
+  "theme": "midnight_indigo",
+  "best_for": "战略叙事、路线图、需要舞台感的产品或融资演示",
+  "visual_direction": "深靛蓝场景：巨大的主张、发光的胶囊标签、用细线串起的步骤，深色里只留少量亮色",
+  "type_scale": [
+    88,
+    56,
+    38,
+    26,
+    20,
+    16
+  ],
+  "grid": {
+    "columns": 12,
+    "gap": 28
+  },
+  "density": {
+    "max_objects": 10,
+    "max_cards": 5,
+    "hero_max_objects": 6,
+    "hero_font_size": 52
+  },
+  "allowed_kinds": [
+    "card",
+    "callout",
+    "textbox",
+    "shape",
+    "chart",
+    "table",
+    "image"
+  ],
+  "blueprints": [
+    {
+      "id": "dark_hero",
+      "description": "舞台式开场：巨大主张、一个胶囊标签、底部三个数字",
+      "objects": [
+        {
+          "id": "pill_tag",
+          "kind": "shape",
+          "shape_type": "pill",
+          "fill_hex": "#3B3F8F",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.08,
+            "width": 0.14,
+            "height": 0.045
+          }
+        },
+        {
+          "id": "tag_text",
+          "kind": "textbox",
+          "parent": "pill_tag",
+          "text": "2026 战略",
+          "font_size": 16,
+          "align": "center",
+          "color_hex": "#C7CBFF",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.088,
+            "width": 0.14,
+            "height": 0.03
+          }
+        },
+        {
+          "id": "statement",
+          "kind": "textbox",
+          "text": "一句让人记住的主张",
+          "font_size": 56,
+          "align": "left",
+          "color_hex": "#F2F3FF",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.2,
+            "width": 0.7,
+            "height": 0.16
+          }
+        },
+        {
+          "id": "stat_1",
+          "kind": "card",
+          "variant": "accent",
+          "label": "指标一",
+          "metric": "1.8×",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.56,
+            "width": 0.26,
+            "height": 0.22
+          }
+        },
+        {
+          "id": "stat_2",
+          "kind": "card",
+          "label": "指标二",
+          "metric": "42%",
+          "geometry": {
+            "x": 0.37,
+            "y": 0.56,
+            "width": 0.26,
+            "height": 0.22
+          }
+        },
+        {
+          "id": "stat_3",
+          "kind": "card",
+          "label": "指标三",
+          "metric": "9 个月",
+          "geometry": {
+            "x": 0.68,
+            "y": 0.56,
+            "width": 0.26,
+            "height": 0.22
+          }
+        }
+      ]
+    },
+    {
+      "id": "step_row",
+      "description": "一条时间线：四个胶囊串在一条细线上，下方各配一行说明",
+      "objects": [
+        {
+          "id": "timeline_rule",
+          "kind": "shape",
+          "shape_type": "rect",
+          "fill_hex": "#3B3F8F",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.42,
+            "width": 0.88,
+            "height": 0.002
+          }
+        },
+        {
+          "id": "step_1",
+          "kind": "shape",
+          "shape_type": "pill",
+          "fill_hex": "#5B61D6",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.38,
+            "width": 0.1,
+            "height": 0.05
+          }
+        },
+        {
+          "id": "step_2",
+          "kind": "shape",
+          "shape_type": "pill",
+          "fill_hex": "#5B61D6",
+          "geometry": {
+            "x": 0.3,
+            "y": 0.38,
+            "width": 0.1,
+            "height": 0.05
+          }
+        },
+        {
+          "id": "step_3",
+          "kind": "shape",
+          "shape_type": "pill",
+          "fill_hex": "#5B61D6",
+          "geometry": {
+            "x": 0.54,
+            "y": 0.38,
+            "width": 0.1,
+            "height": 0.05
+          }
+        },
+        {
+          "id": "step_4",
+          "kind": "shape",
+          "shape_type": "pill",
+          "fill_hex": "#C7CBFF",
+          "geometry": {
+            "x": 0.78,
+            "y": 0.38,
+            "width": 0.1,
+            "height": 0.05
+          }
+        },
+        {
+          "id": "step_labels",
+          "kind": "textbox",
+          "text": "第一步        第二步        第三步        第四步",
+          "font_size": 20,
+          "align": "left",
+          "color_hex": "#A9AECF",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.46,
+            "width": 0.82,
+            "height": 0.06
+          }
+        }
+      ]
+    },
+    {
+      "id": "chart_panel",
+      "description": "面板里的图表：虚线框包住一张图表，右上角一句话结论",
+      "objects": [
+        {
+          "id": "panel",
+          "kind": "shape",
+          "dashed": true,
+          "fill_hex": null,
+          "geometry": {
+            "x": 0.04,
+            "y": 0.08,
+            "width": 0.92,
+            "height": 0.66
+          }
+        },
+        {
+          "id": "panel_claim",
+          "kind": "textbox",
+          "parent": "panel",
+          "text": "这张图说明什么",
+          "font_size": 26,
+          "align": "left",
+          "color_hex": "#F2F3FF",
+          "geometry": {
+            "x": 0.07,
+            "y": 0.11,
+            "width": 0.5,
+            "height": 0.07
+          }
+        },
+        {
+          "id": "panel_chart",
+          "kind": "chart",
+          "parent": "panel",
+          "chart": {
+            "chart_type": "line",
+            "categories": [
+              "Q1",
+              "Q2",
+              "Q3",
+              "Q4"
+            ],
+            "series": [
+              {
+                "name": "趋势",
+                "values": [
+                  3,
+                  5,
+                  4,
+                  8
+                ]
+              }
+            ],
+            "reveal": "by_series"
+          },
+          "geometry": {
+            "x": 0.07,
+            "y": 0.2,
+            "width": 0.86,
+            "height": 0.5
+          }
+        }
+      ]
+    }
+  ]
+}

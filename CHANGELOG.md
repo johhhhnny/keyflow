@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [Unreleased]
+
+### Added: design systems (`style`)
+
+A theme says which colors; a style says how the deck looks. Three ship built in
+(`slate_dark`, `paper_light`, `midnight_indigo`), each with a type scale, per-slide
+density budgets, an allowed-primitive list, and two to four blueprints that the
+CLI can stamp into a compilable scene skeleton.
+
+`audit` now checks the deck against the style it names: `style_type_scale` for a
+size off the ladder, `style_primitive` for a kind the direction does not carry,
+`style_density` for a slide past its budget. Styles are JSON in
+`keyflow/styles/`, so a new one needs no code change.
+
 ## [0.4.0] - 2026-12-01
 
 ### Removed: code left behind by the deleted layouts, and a field nothing read

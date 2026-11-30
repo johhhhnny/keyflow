@@ -21,6 +21,10 @@
     "palette": {
       "$ref": "#/$defs/palette"
     },
+    "style": {
+      "type": "string",
+      "description": "Named design system (type scale, density, allowed primitives) from keyflow/styles/."
+    },
     "style_config": {
       "$ref": "#/$defs/style_config"
     },

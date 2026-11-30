@@ -1,6 +1,7 @@
 {
   "title": "Freeform Compositional Canvas & Dual-Path Charts",
   "theme": "midnight_indigo",
+  "style": "slate_dark",
   "palette": {
     "accent_fill_hex": "#2F5AA8",
     "series_colors": [

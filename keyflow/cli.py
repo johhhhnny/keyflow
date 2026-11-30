@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Sequence
 
 from keyflow import __version__
+from keyflow.styles import STYLES
 from keyflow.audit import audit_deck
 from keyflow.compiler import compile_deck
 from keyflow.exporter import export_slide_pngs
@@ -28,6 +29,69 @@ def _load_json(path: str | Path) -> dict:
 def _cmd_themes(_: argparse.Namespace) -> int:
     for name, preset in THEMES.items():
         print(f"{name}: {preset.description}")
+    return 0
+
+
+def _cmd_styles(_: argparse.Namespace) -> int:
+    from keyflow.styles import STYLES
+
+    for style in STYLES.values():
+        scale = ", ".join(f"{size:g}" for size in style.type_scale)
+        blueprints = ", ".join(bp.id for bp in style.blueprints)
+        print(f"{style.id}: {style.name} [theme {style.theme}]")
+        print(f"    type scale: {scale}")
+        print(f"    {style.visual_direction}")
+        print(f"    blueprints: {blueprints}")
+    return 0
+
+
+def _cmd_style(args: argparse.Namespace) -> int:
+    from keyflow.styles import STYLES, get_style
+
+    spec = get_style(args.style_id)
+    if args.action == "show":
+        print(
+            json.dumps(
+                {
+                    "id": spec.id,
+                    "name": spec.name,
+                    "theme": spec.theme,
+                    "best_for": spec.best_for,
+                    "visual_direction": spec.visual_direction,
+                    "type_scale": list(spec.type_scale),
+                    "grid": spec.grid,
+                    "density": {
+                        "max_objects": spec.density.max_objects,
+                        "max_cards": spec.density.max_cards,
+                        "hero_max_objects": spec.density.hero_max_objects,
+                        "hero_font_size": spec.density.hero_font_size,
+                    },
+                    "allowed_kinds": sorted(spec.allowed_kinds),
+                    "blueprints": [
+                        {"id": bp.id, "description": bp.description} for bp in spec.blueprints
+                    ],
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return 0
+
+    blueprint = spec.blueprint(args.blueprint or "")
+    scene = {
+        "id": args.scene_id or blueprint.id,
+        "title": blueprint.id.replace("_", " ").title(),
+        "layout": "canvas",
+        "show_title": False,
+        "objects": [dict(obj, step=1) for obj in blueprint.objects],
+    }
+    deck = {"title": blueprint.id.replace("_", " ").title(), "style": spec.id, "scenes": [scene]}
+    payload = json.dumps(deck, ensure_ascii=False, indent=2)
+    if args.output:
+        Path(args.output).write_text(payload + "\n", encoding="utf-8")
+        print(f"wrote {args.output} ({len(blueprint.objects)} objects from '{spec.id}/{blueprint.id}')")
+    else:
+        print(payload)
     return 0
 
 
@@ -177,6 +241,21 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_themes = sub.add_parser("themes", help="List built-in visual theme presets.")
     p_themes.set_defaults(func=_cmd_themes)
+
+    p_styles = sub.add_parser("styles", help="List built-in design systems (type scale, density, blueprints).")
+    p_styles.set_defaults(func=_cmd_styles)
+
+    p_style = sub.add_parser("style", help="Inspect a style, or stamp one of its blueprints into a scene skeleton.")
+    style_sub = p_style.add_subparsers(dest="action", required=True)
+    p_style_show = style_sub.add_parser("show", help="Print the style as JSON.")
+    p_style_show.add_argument("style_id", help=f"Style id ({', '.join(sorted(STYLES))}).")
+    p_style_show.set_defaults(func=_cmd_style)
+    p_style_stamp = style_sub.add_parser("stamp", help="Write a scene skeleton from a blueprint.")
+    p_style_stamp.add_argument("style_id", help="Style id.")
+    p_style_stamp.add_argument("blueprint", nargs="?", help="Blueprint id (see `keyflow styles`).")
+    p_style_stamp.add_argument("-o", "--output", help="Output storyboard JSON path (default: stdout).")
+    p_style_stamp.add_argument("--scene-id", help="Scene id for the stamped scene.")
+    p_style_stamp.set_defaults(func=_cmd_style)
 
     p_snip = sub.add_parser("snippets", help="List or inspect built-in freeform canvas scene snippets.")
     p_snip.add_argument("--show", help="Print the full scene JSON for a specific snippet ID.")

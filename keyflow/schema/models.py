@@ -341,6 +341,7 @@ class DeckSpec:
 
     title: str
     theme: str = "slate_dark"
+    style: str | None = None
     palette: dict[str, Any] | None = None
     slide_width: int = 1920
     slide_height: int = 1080

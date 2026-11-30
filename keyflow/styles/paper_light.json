@@ -1,0 +1,209 @@
+{
+  "id": "paper_light",
+  "name": "Paper Light",
+  "theme": "paper_light",
+  "best_for": "文档型汇报、研究纪要、需要打印或会后细读的场合",
+  "visual_direction": "浅色纸张感：标题分级清晰、细线分区、留白克制，正文可用完整句子而不是标签",
+  "type_scale": [
+    64,
+    44,
+    34,
+    26,
+    20,
+    16
+  ],
+  "grid": {
+    "columns": 12,
+    "gap": 20
+  },
+  "density": {
+    "max_objects": 8,
+    "max_cards": 4,
+    "hero_max_objects": 5,
+    "hero_font_size": 44
+  },
+  "allowed_kinds": [
+    "card",
+    "textbox",
+    "shape",
+    "chart",
+    "table",
+    "image"
+  ],
+  "blueprints": [
+    {
+      "id": "editorial_lead",
+      "description": "杂志式开场：眉标、主标题、一条细线，下面两栏正文",
+      "objects": [
+        {
+          "id": "eyebrow",
+          "kind": "textbox",
+          "text": "SECTION / 章节",
+          "font_size": 16,
+          "align": "left",
+          "color_hex": "#8A7F6D",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.06,
+            "width": 0.3,
+            "height": 0.04
+          }
+        },
+        {
+          "id": "headline",
+          "kind": "textbox",
+          "text": "一句完整的判断句作为标题",
+          "font_size": 44,
+          "align": "left",
+          "color_hex": "#1F2328",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.12,
+            "width": 0.66,
+            "height": 0.14
+          }
+        },
+        {
+          "id": "divider",
+          "kind": "shape",
+          "shape_type": "rect",
+          "fill_hex": "#C9C0AE",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.3,
+            "width": 0.88,
+            "height": 0.002
+          }
+        },
+        {
+          "id": "body_left",
+          "kind": "textbox",
+          "text": "左栏：展开背景与前提，二到三行",
+          "font_size": 20,
+          "align": "left",
+          "color_hex": "#3C4149",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.36,
+            "width": 0.42,
+            "height": 0.3
+          }
+        },
+        {
+          "id": "body_right",
+          "kind": "textbox",
+          "text": "右栏：给出证据、数字或引用",
+          "font_size": 20,
+          "align": "left",
+          "color_hex": "#3C4149",
+          "geometry": {
+            "x": 0.52,
+            "y": 0.36,
+            "width": 0.42,
+            "height": 0.3
+          }
+        }
+      ]
+    },
+    {
+      "id": "quote_band",
+      "description": "引文横幅：一句大字引用居中，下方署名",
+      "objects": [
+        {
+          "id": "quote",
+          "kind": "textbox",
+          "text": "“一句值得单独占满一页的话。”",
+          "font_size": 34,
+          "align": "center",
+          "color_hex": "#1F2328",
+          "geometry": {
+            "x": 0.12,
+            "y": 0.3,
+            "width": 0.76,
+            "height": 0.22
+          }
+        },
+        {
+          "id": "attribution",
+          "kind": "textbox",
+          "text": "— 出处与身份",
+          "font_size": 16,
+          "align": "center",
+          "color_hex": "#8A7F6D",
+          "geometry": {
+            "x": 0.32,
+            "y": 0.56,
+            "width": 0.36,
+            "height": 0.06
+          }
+        }
+      ]
+    },
+    {
+      "id": "table_focus",
+      "description": "一张表加一句结论：表格占主体，下方一句话点出读法",
+      "objects": [
+        {
+          "id": "table_title",
+          "kind": "textbox",
+          "text": "对比表",
+          "font_size": 26,
+          "align": "left",
+          "color_hex": "#1F2328",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.06,
+            "width": 0.5,
+            "height": 0.06
+          }
+        },
+        {
+          "id": "data_table",
+          "kind": "table",
+          "table": {
+            "headers": [
+              "列一",
+              "列二",
+              "列三"
+            ],
+            "rows": [
+              [
+                "",
+                "",
+                ""
+              ],
+              [
+                "",
+                "",
+                ""
+              ]
+            ],
+            "highlight_cols": [
+              0
+            ]
+          },
+          "geometry": {
+            "x": 0.06,
+            "y": 0.16,
+            "width": 0.88,
+            "height": 0.48
+          }
+        },
+        {
+          "id": "takeaway",
+          "kind": "textbox",
+          "text": "一句话说出这张表说明了什么",
+          "font_size": 20,
+          "align": "left",
+          "color_hex": "#3C4149",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.7,
+            "width": 0.8,
+            "height": 0.08
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,273 @@
+{
+  "id": "slate_dark",
+  "name": "Slate Dark",
+  "theme": "slate_dark",
+  "best_for": "技术评审、产品发布、数据驱动的内部汇报；深色投影与视频录制场景",
+  "visual_direction": "深色画布上的克制几何：一个大标题、少量实心卡片、细发丝线分隔，强调色只出现在真正的结论上",
+  "type_scale": [
+    92,
+    58,
+    40,
+    28,
+    22,
+    18
+  ],
+  "grid": {
+    "columns": 12,
+    "gap": 24
+  },
+  "density": {
+    "max_objects": 9,
+    "max_cards": 5,
+    "hero_max_objects": 5,
+    "hero_font_size": 54
+  },
+  "allowed_kinds": [
+    "card",
+    "callout",
+    "textbox",
+    "shape",
+    "chart",
+    "table",
+    "image"
+  ],
+  "blueprints": [
+    {
+      "id": "hero_statement",
+      "description": "全幅主张：一个大标题、一句限定、一条强调色发丝线，右下角一个数字锚点",
+      "objects": [
+        {
+          "id": "headline",
+          "kind": "textbox",
+          "text": "一句话说清结论",
+          "font_size": 58,
+          "align": "left",
+          "color_hex": "#F4F6F8",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.12,
+            "width": 0.62,
+            "height": 0.18
+          }
+        },
+        {
+          "id": "subline",
+          "kind": "textbox",
+          "text": "一句话补上范围或口径，不要超过两行",
+          "font_size": 22,
+          "align": "left",
+          "color_hex": "#9CA3AE",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.32,
+            "width": 0.48,
+            "height": 0.08
+          }
+        },
+        {
+          "id": "accent_rule",
+          "kind": "shape",
+          "shape_type": "rect",
+          "fill_hex": "#5CCCFA",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.44,
+            "width": 0.12,
+            "height": 0.004
+          }
+        },
+        {
+          "id": "anchor_metric",
+          "kind": "card",
+          "variant": "accent",
+          "label": "核心指标",
+          "metric": "42%",
+          "geometry": {
+            "x": 0.68,
+            "y": 0.52,
+            "width": 0.24,
+            "height": 0.26
+          }
+        }
+      ]
+    },
+    {
+      "id": "split_evidence",
+      "description": "左论点右证据：左侧一句主张加两条支撑，右侧一张图表占满",
+      "objects": [
+        {
+          "id": "claim",
+          "kind": "textbox",
+          "text": "左侧先给结论",
+          "font_size": 28,
+          "align": "left",
+          "color_hex": "#F4F6F8",
+          "geometry": {
+            "x": 0.05,
+            "y": 0.1,
+            "width": 0.4,
+            "height": 0.16
+          }
+        },
+        {
+          "id": "support_1",
+          "kind": "card",
+          "label": "支撑一",
+          "sublabel": "一句话说明",
+          "geometry": {
+            "x": 0.05,
+            "y": 0.36,
+            "width": 0.4,
+            "height": 0.2
+          }
+        },
+        {
+          "id": "support_2",
+          "kind": "card",
+          "label": "支撑二",
+          "sublabel": "一句话说明",
+          "geometry": {
+            "x": 0.05,
+            "y": 0.62,
+            "width": 0.4,
+            "height": 0.2
+          }
+        },
+        {
+          "id": "evidence_chart",
+          "kind": "chart",
+          "chart": {
+            "chart_type": "column",
+            "categories": [
+              "A",
+              "B",
+              "C"
+            ],
+            "series": [
+              {
+                "name": "系列",
+                "values": [
+                  1,
+                  2,
+                  3
+                ]
+              }
+            ]
+          },
+          "geometry": {
+            "x": 0.52,
+            "y": 0.1,
+            "width": 0.43,
+            "height": 0.72
+          }
+        }
+      ]
+    },
+    {
+      "id": "three_up",
+      "description": "三段并列：一个标题加三张同尺寸卡片，适合并列论点或三个渠道",
+      "objects": [
+        {
+          "id": "heading",
+          "kind": "textbox",
+          "text": "三个并列的点",
+          "font_size": 40,
+          "align": "left",
+          "color_hex": "#F4F6F8",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.08,
+            "width": 0.7,
+            "height": 0.1
+          }
+        },
+        {
+          "id": "item_1",
+          "kind": "card",
+          "label": "第一点",
+          "metric": "01",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.34,
+            "width": 0.27,
+            "height": 0.36
+          }
+        },
+        {
+          "id": "item_2",
+          "kind": "card",
+          "label": "第二点",
+          "metric": "02",
+          "geometry": {
+            "x": 0.37,
+            "y": 0.34,
+            "width": 0.27,
+            "height": 0.36
+          }
+        },
+        {
+          "id": "item_3",
+          "kind": "card",
+          "label": "第三点",
+          "metric": "03",
+          "geometry": {
+            "x": 0.68,
+            "y": 0.34,
+            "width": 0.27,
+            "height": 0.36
+          }
+        }
+      ]
+    },
+    {
+      "id": "image_hero",
+      "description": "整幅图片加深色图注：图片占上部，图注压在图上，底部一行脚注",
+      "objects": [
+        {
+          "id": "hero_image",
+          "kind": "image",
+          "image": {
+            "src": "hero.png",
+            "fit": "fill",
+            "alt": "示意图"
+          },
+          "geometry": {
+            "x": 0.04,
+            "y": 0.06,
+            "width": 0.92,
+            "height": 0.6
+          }
+        },
+        {
+          "id": "image_caption",
+          "kind": "textbox",
+          "parent": "hero_image",
+          "text": "图注：说明这张图在看什么",
+          "font_size": 22,
+          "align": "left",
+          "color_hex": "#FFFFFF",
+          "geometry": {
+            "x": 0.08,
+            "y": 0.52,
+            "width": 0.5,
+            "height": 0.08
+          }
+        },
+        {
+          "id": "footnote",
+          "kind": "textbox",
+          "text": "数据来源与口径",
+          "font_size": 18,
+          "align": "left",
+          "color_hex": "#8A93A0",
+          "geometry": {
+            "x": 0.04,
+            "y": 0.74,
+            "width": 0.6,
+            "height": 0.06
+          }
+        }
+      ]
+    }
+  ]
+}

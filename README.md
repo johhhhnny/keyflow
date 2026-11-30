@@ -224,6 +224,31 @@ The ten preset layouts (`horizontal_flow`, `vertical_flow`, `comparison`, `hub_s
 `architecture_evolution`, `sequence_timeline`, `metrics_cards`, `proportion_bar`, `comparison_matrix`) were
 removed in 0.4.0; old storyboards that declare them now fail validation with a migration hint.
 
+### Design Systems: `style`
+
+A `theme` answers "which colors". A `style` answers "how this deck looks": which font sizes are allowed, how much a slide may hold, which primitives the visual direction can carry, and a few compositions worth starting from.
+
+```json
+{ "title": "Q3 review", "style": "slate_dark", "scenes": [/* … */] }
+```
+
+Three ship built in: `slate_dark` (dark technical/data), `paper_light` (light editorial/research), `midnight_indigo` (stage-lit narrative). Each carries:
+
+- **`type_scale`** — the only sizes allowed, e.g. `92, 58, 40, 28, 22, 18`.
+- **`density`** — `max_objects`, `max_cards`, plus `hero_max_objects` / `hero_font_size` for full-bleed statement slides.
+- **`allowed_kinds`** — the primitives this direction carries (`paper_light` drops `callout`).
+- **`blueprints`** — reusable compositions such as `hero_statement`, `split_evidence`, `three_up`, `image_hero`.
+
+Naming a `style` also supplies its `theme` unless the deck sets one explicitly. The audit grows three checks: `style_type_scale` (a size off the ladder), `style_primitive` (a kind the style does not carry), `style_density` (a slide past its quota).
+
+```bash
+uv run keyflow styles                                          # list styles and their blueprints
+uv run keyflow style show slate_dark                           # print the full spec
+uv run keyflow style stamp slate_dark three_up -o draft.json   # stamp a compilable scene skeleton
+```
+
+Styles are plain JSON in `keyflow/styles/`; copy one and edit it to add your own — no code change required.
+
 ### Themes, Card Elements & Global Flow Ribbon
 
 - **3 Textured 1920×1080 Themes** (via top-level `"theme"` or `--theme`):

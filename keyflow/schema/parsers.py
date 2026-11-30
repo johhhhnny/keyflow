@@ -75,6 +75,16 @@ def _parse_reflection(raw: Any) -> ReflectionSpec | None:
     )
 
 
+def _style_theme(style_id: Any) -> str | None:
+    """A style carries its theme; a deck naming the style but not the theme inherits it."""
+    if not isinstance(style_id, str) or not style_id:
+        return None
+    from keyflow.styles import STYLES
+
+    spec = STYLES.get(style_id)
+    return spec.theme if spec is not None else None
+
+
 def parse_deck(raw: dict[str, Any]) -> DeckSpec:
     """Parse a raw JSON dictionary into typed DeckSpec dataclasses."""
     if not isinstance(raw, dict):
@@ -355,7 +365,8 @@ def parse_deck(raw: dict[str, Any]) -> DeckSpec:
     slide_size = raw.get("slide_size", {})
     return DeckSpec(
         title=str(raw.get("title", "Untitled Deck")),
-        theme=str(raw.get("theme", "slate_dark")),
+        theme=str(raw.get("theme") or _style_theme(raw.get("style")) or "slate_dark"),
+        style=str(raw["style"]) if raw.get("style") else None,
         palette=dict(raw["palette"]) if isinstance(raw.get("palette"), dict) else None,
         slide_width=int(slide_size.get("width", 1920)),
         slide_height=int(slide_size.get("height", 1080)),

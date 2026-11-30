@@ -13,6 +13,7 @@ from keyflow.audit.geometry import (
 )
 from keyflow.audit.report import AuditFinding, AuditReport, Severity, select_review_slides
 from keyflow.audit.story_fidelity import _audit_story_fidelity, _badge_is_factual
+from keyflow.audit.style import _audit_style_conformance
 from keyflow.layouts import ResolvedFrame, resolve_scene
 from keyflow.pace import pace_deck
 from keyflow.schema import DeckSpec, parse_deck, validate_deck
@@ -98,6 +99,12 @@ def audit_deck(
             slide_num += 1
 
     _audit_story_fidelity(deck, scene_ranges, all_findings)
+    if deck.style:
+        from keyflow.styles import STYLES
+
+        style_spec = STYLES.get(deck.style)
+        if style_spec is not None:
+            _audit_style_conformance(style_spec, deck, scene_ranges, all_findings)
     _audit_cross_page_consistency(deck, scene_frames_meta, all_findings)
 
     errors: list[AuditFinding] = []

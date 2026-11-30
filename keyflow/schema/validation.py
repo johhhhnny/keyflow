@@ -22,6 +22,15 @@ def validate_deck(raw: dict[str, Any]) -> ValidationResult:
     errors: list[str] = []
     warnings: list[str] = []
 
+    if isinstance(raw, dict) and raw.get("style") is not None:
+        from keyflow.styles import STYLES
+
+        style_id = raw["style"]
+        if not isinstance(style_id, str) or style_id not in STYLES:
+            errors.append(
+                f"style: unknown style {style_id!r} (available: {', '.join(sorted(STYLES))})."
+            )
+
     if not isinstance(raw, dict):
         return ValidationResult(valid=False, errors=["Top-level JSON must be an object."])
 
