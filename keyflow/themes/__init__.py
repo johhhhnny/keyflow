@@ -24,7 +24,6 @@ class ThemePreset:
     name: str
     description: str
     bg_rgb: tuple[int, int, int]
-    bg_noise_amp: int
     title_rgb: tuple[float, float, float]
     subtitle_rgb: tuple[float, float, float]
     card_fill_rgb: tuple[float, float, float]
@@ -44,16 +43,7 @@ class ThemePreset:
     badge_text_rgb: tuple[float, float, float]
     metric_text_rgb: tuple[float, float, float]
     accent_text_rgb: tuple[float, float, float]
-    divider_rgb: tuple[float, float, float]
     flow_node_fill_rgb: tuple[float, float, float]
-    flow_node_border_rgb: tuple[float, float, float]
-    active_flow_fill_rgb: tuple[float, float, float]
-    active_flow_border_rgb: tuple[float, float, float]
-    chip_fill_rgb: tuple[float, float, float]
-    action_banner_rgb: tuple[float, float, float]
-    takeaway_pill_rgb: tuple[float, float, float]
-    trend_up_rgb: tuple[float, float, float]
-    trend_down_rgb: tuple[float, float, float]
     segment_palette: tuple[tuple[float, float, float], ...]
     font_title: str = "Helvetica Neue"
     font_body: str = "PingFang SC"
@@ -99,7 +89,6 @@ def theme_from_dict(raw: Mapping[str, Any]) -> ThemePreset:
         name=str(raw["name"]),
         description=str(raw.get("description", "")),
         bg_rgb=_rgb_int_tuple(raw["bg_rgb"], "bg_rgb"),
-        bg_noise_amp=int(raw.get("bg_noise_amp", 0)),
         title_rgb=_rgb_float_tuple(raw["title_rgb"], "title_rgb"),
         subtitle_rgb=_rgb_float_tuple(raw["subtitle_rgb"], "subtitle_rgb"),
         card_fill_rgb=_rgb_float_tuple(raw["card_fill_rgb"], "card_fill_rgb"),
@@ -119,16 +108,7 @@ def theme_from_dict(raw: Mapping[str, Any]) -> ThemePreset:
         badge_text_rgb=_rgb_float_tuple(raw["badge_text_rgb"], "badge_text_rgb"),
         metric_text_rgb=_rgb_float_tuple(raw["metric_text_rgb"], "metric_text_rgb"),
         accent_text_rgb=_rgb_float_tuple(raw["accent_text_rgb"], "accent_text_rgb"),
-        divider_rgb=_rgb_float_tuple(raw["divider_rgb"], "divider_rgb"),
         flow_node_fill_rgb=_rgb_float_tuple(raw["flow_node_fill_rgb"], "flow_node_fill_rgb"),
-        flow_node_border_rgb=_rgb_float_tuple(raw["flow_node_border_rgb"], "flow_node_border_rgb"),
-        active_flow_fill_rgb=_rgb_float_tuple(raw["active_flow_fill_rgb"], "active_flow_fill_rgb"),
-        active_flow_border_rgb=_rgb_float_tuple(raw["active_flow_border_rgb"], "active_flow_border_rgb"),
-        chip_fill_rgb=_rgb_float_tuple(raw["chip_fill_rgb"], "chip_fill_rgb"),
-        action_banner_rgb=_rgb_float_tuple(raw["action_banner_rgb"], "action_banner_rgb"),
-        takeaway_pill_rgb=_rgb_float_tuple(raw["takeaway_pill_rgb"], "takeaway_pill_rgb"),
-        trend_up_rgb=_rgb_float_tuple(raw["trend_up_rgb"], "trend_up_rgb"),
-        trend_down_rgb=_rgb_float_tuple(raw["trend_down_rgb"], "trend_down_rgb"),
         segment_palette=segments,
         font_title=str(raw.get("font_title", "Helvetica Neue")),
         font_body=str(raw.get("font_body", "PingFang SC")),

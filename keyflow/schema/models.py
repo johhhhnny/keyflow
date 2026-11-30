@@ -294,7 +294,6 @@ class FrameSpec:
     focus_objects: list[str] | None = None
     object_states: dict[str, dict[str, Any]] = field(default_factory=dict)
     grouping: FrameGrouping = "auto"
-    show_annotations: bool = True
     notes: str = ""
     subtitle: str | None = None
 
@@ -317,7 +316,6 @@ class SceneSpec:
     title: str
     layout: LayoutMode = "canvas"
     subtitle: str | None = None
-    source_section: str | None = None
     claim: str | None = None
     visual_intent: str | dict[str, Any] | None = None
     metric_scope: str | None = None

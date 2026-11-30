@@ -334,7 +334,6 @@ def _freeform_canvas_stage1() -> dict:
             {
                 "id": "chart_and_table",
                 "title": "Latency & Allocation Overview",
-                "source_section": "Section 2: Performance",
                 "grid": {"columns": 12, "rows": 2, "gap": 24},
                 "regions": [
                     {"id": "left", "col": 1, "row": 1, "col_span": 7, "row_span": 2, "frame": True, "title": "Native Chart"},

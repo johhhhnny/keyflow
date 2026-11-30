@@ -133,7 +133,6 @@ def parse_deck(raw: dict[str, Any]) -> DeckSpec:
                     ),
                     object_states=obj_states,
                     grouping=str(f_raw.get("grouping", "auto")),  # type: ignore[arg-type]
-                    show_annotations=bool(f_raw.get("show_annotations", True)),
                     notes=str(f_raw.get("notes", "")),
                     subtitle=f_raw.get("subtitle"),
                 )
@@ -318,7 +317,6 @@ def parse_deck(raw: dict[str, Any]) -> DeckSpec:
                 title=str(s_raw["title"]),
                 layout="canvas",
                 subtitle=s_raw.get("subtitle"),
-                source_section=str(s_raw["source_section"]) if s_raw.get("source_section") else None,
                 claim=str(s_raw["claim"]) if s_raw.get("claim") is not None else None,
                 visual_intent=(
                     dict(s_raw["visual_intent"])

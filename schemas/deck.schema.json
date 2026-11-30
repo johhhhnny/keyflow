@@ -167,9 +167,6 @@
           "subtitle": {
             "type": "string"
           },
-          "source_section": {
-            "type": "string"
-          },
           "claim": {
             "type": "string"
           },
@@ -1022,10 +1019,6 @@
                       }
                     }
                   }
-                },
-                "show_annotations": {
-                  "type": "boolean",
-                  "default": true
                 },
                 "notes": {
                   "type": "string",

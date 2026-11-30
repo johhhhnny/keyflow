@@ -8,6 +8,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed: fields that accepted a value and then ignored it
+
+Six mechanisms quietly pushed authors away from the richer primitives:
+
+- `audit` dropped every `validate` warning, so `audit --strict` -- the gate tests
+  and CI rely on -- never saw label density, mixed group steps, 1x1 merges or
+  unsupported shadow kinds. They now arrive as `schema_warning` findings.
+- `parent` only accepted shape/card/callout, so a caption on a photo was rejected
+  outright; any drawable object can now own children.
+- Text stacked on an image was an unconditional overlap error; a textbox fully
+  inside an image rect now passes while a straddling one still fails.
+- `runs` on a non-textbox kind and `grouping` on a scene with no parents compiled
+  to nothing without saying so; both warn now.
+- The geometry floor was 0.01 (~19px), which made rules, ticks and underlines
+  impossible; shapes may now be hairlines (1px) while text and images keep the
+  readable floor.
+- The HTML preview drew only pie/donut charts; the nine native chart types now
+  render from the compiled data grid.
+
+Dead theme fields from the deleted preset layouts (`bg_noise_amp`, `divider_rgb`,
+`flow_node_border_rgb`, `active_flow_*`, `chip_fill_rgb`, `action_banner_rgb`,
+`takeaway_pill_rgb`, `trend_up_rgb`, `trend_down_rgb`) plus `source_section` and
+`show_annotations` are gone, and `tests/test_field_coverage.py` fails the build
+when a declared field has no consumer -- the trap `elevation_shadow` fell into.
+
 ### Added
 - **Merged table cells (`merges`)**: `table.merges: [{row, col, row_span?, col_span?}]` (row 0 = header) compiles to native `.keyx` `CellRange` merges. Rows and column headers now carry stable identifiers (`<table>_r0`, `<table>_c0`) so the ranges resolve, the top-left cell keeps its content while covered cells are blanked, and the HTML preview draws one outline across the merged area instead of internal grid lines.
 - **Rich text (`runs`)**: a `textbox` accepts `runs: [{text, bold?, color_hex?, font_size?}, …]` in place of a plain `text`. Each span compiles to a native `.keyx` `text_run` with its own character properties, inheriting the textbox style for anything it does not set; the overflow audit measures the concatenated string. The HTML preview renders the spans too.
