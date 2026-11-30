@@ -287,6 +287,180 @@ def _arc_path(cx: float, cy: float, outer: float, inner: float, start: float, en
     )
 
 
+_CARTESIAN_CHARTS = frozenset(
+    {"column", "bar", "line", "area", "column_stacked", "bar_stacked", "scatter",
+     "stacked_column", "stacked_bar"}
+)
+
+_SERIES_PALETTE = ("#5CCCFA", "#F4C44E", "#8CD98C", "#E0736B", "#B08CE0", "#6FD3C7")
+
+
+def _chart_grid(
+    chart: Mapping[str, Any],
+) -> tuple[list[str], list[str], list[list[float | None]]]:
+    """Pull the data grid out of a native chart payload.
+
+    ``rows`` hold categories, ``columns`` hold series; a missing cell stays
+    ``None`` so gaps in a line chart stay gaps.
+    """
+    data = chart.get("data") or {}
+    categories = [str(c) for c in data.get("row_labels") or []]
+    series_names = [str(c) for c in data.get("column_labels") or []]
+    grid: list[list[float | None]] = []
+    for row in data.get("rows") or []:
+        cells: list[float | None] = []
+        for value in row.get("values") or []:
+            number = value.get("number")
+            cells.append(_num(number) if number is not None else None)
+        grid.append(cells)
+    return categories, series_names, grid
+
+
+def _native_chart(chart: Mapping[str, Any], kind: str) -> tuple[list[str], list[str]]:
+    """Render the non-circular native charts: column, bar, line, area, scatter."""
+    x, y, width, height = _geometry(chart)
+    categories, _names, grid = _chart_grid(chart)
+    if not grid or width <= 0 or height <= 0:
+        return [], []
+
+    series_count = max((len(row) for row in grid), default=0)
+    colors = []
+    for index in range(series_count):
+        entry = (chart.get("series") or [])[index] if index < len(chart.get("series") or []) else {}
+        colors.append(_color_of(entry.get("fill")) or _SERIES_PALETTE[index % len(_SERIES_PALETTE)])
+
+    horizontal = kind in ("bar", "stacked_bar")
+    stacked = kind in ("stacked_column", "stacked_bar")
+    left = 16.0 if horizontal else 48.0
+    bottom = 22.0 if horizontal else 26.0
+    plot = (
+        x + left,
+        y + 10.0,
+        max(1.0, width - left - 14.0),
+        max(1.0, height - bottom - 10.0),
+    )
+    px, py, pw, ph = plot
+
+    # Value range: stacked bars sum, everything else takes the raw extremes.
+    totals: list[float] = []
+    flat: list[float] = []
+    for row in grid:
+        present = [v for v in row if v is not None]
+        flat.extend(present)
+        totals.append(sum(present) if stacked else (max(present) if present else 0.0))
+    vmax = max([0.0, *totals, *flat])
+    vmin = min([0.0, *flat])
+    span = (vmax - vmin) or 1.0
+
+    svg: list[str] = [f'<rect x="{_fmt(px)}" y="{_fmt(py)}" width="{_fmt(pw)}" height="{_fmt(ph)}" fill="none"/>']
+    html: list[str] = []
+
+    axis_color = "#6E7480"
+    if horizontal:
+        svg.append(
+            f'<line x1="{_fmt(px)}" y1="{_fmt(py)}" x2="{_fmt(px)}" y2="{_fmt(py + ph)}" '
+            f'stroke="{axis_color}" stroke-width="1"/>'
+        )
+    else:
+        svg.append(
+            f'<line x1="{_fmt(px)}" y1="{_fmt(py + ph)}" x2="{_fmt(px + pw)}" y2="{_fmt(py + ph)}" '
+            f'stroke="{axis_color}" stroke-width="1"/>'
+        )
+
+    def _scale(value: float) -> float:
+        return (value - vmin) / span
+
+    if kind in ("line", "area"):
+        step = pw / max(1, len(grid) - 1) if len(grid) > 1 else 0.0
+        for s_idx in range(series_count):
+            points = []
+            for i, row in enumerate(grid):
+                value = row[s_idx] if s_idx < len(row) else None
+                if value is None:
+                    continue
+                points.append((px + i * step, py + ph - _scale(value) * ph))
+            if len(points) < 2:
+                continue
+            path = " ".join(f"{_fmt(ax)},{_fmt(ay)}" for ax, ay in points)
+            if kind == "area":
+                base = py + ph - _scale(0.0) * ph
+                area = f"M {_fmt(points[0][0])},{_fmt(base)} L {path.replace(' ', ' L ')} L {_fmt(points[-1][0])},{_fmt(base)} Z"
+                svg.append(f'<path d="{area}" fill="{colors[s_idx]}" opacity="0.28" stroke="none"/>')
+            svg.append(f'<polyline points="{path}" fill="none" stroke="{colors[s_idx]}" stroke-width="2.5" stroke-linejoin="round"/>')
+            for ax, ay in points:
+                svg.append(f'<circle cx="{_fmt(ax)}" cy="{_fmt(ay)}" r="3" fill="{colors[s_idx]}"/>')
+    elif kind == "scatter":
+        for i, row in enumerate(grid):
+            cx = px + (len(grid) > 1 and i / (len(grid) - 1) or 0.5) * pw
+            cy = py + ph - _scale(row[0] if row and row[0] is not None else 0.0) * ph
+            svg.append(f'<circle cx="{_fmt(cx)}" cy="{_fmt(cy)}" r="4.5" fill="{colors[0]}"/>')
+    else:
+        slot = (pw / max(1, len(grid)))
+        if stacked:
+            bar = slot * 0.58
+            for i, row in enumerate(grid):
+                cursor = 0.0
+                for s_idx, value in enumerate(row):
+                    if value is None:
+                        continue
+                    start = py + ph - _scale(cursor) * ph
+                    end = py + ph - _scale(cursor + value) * ph
+                    if horizontal:
+                        bx0 = px + _scale(cursor) * pw
+                        bx1 = px + _scale(cursor + value) * pw
+                        svg.append(
+                            f'<rect x="{_fmt(bx0)}" y="{_fmt(py + i * slot + (slot - bar) / 2)}" '
+                            f'width="{_fmt(max(1.0, bx1 - bx0))}" height="{_fmt(bar)}" fill="{colors[s_idx]}"/>'
+                        )
+                    else:
+                        svg.append(
+                            f'<rect x="{_fmt(px + i * slot + (slot - bar) / 2)}" y="{_fmt(min(start, end))}" '
+                            f'width="{_fmt(bar)}" height="{_fmt(max(1.0, abs(end - start)))}" fill="{colors[s_idx]}"/>'
+                        )
+                    cursor += value
+        else:
+            group = slot * 0.66
+            bar = group / max(1, series_count)
+            for i, row in enumerate(grid):
+                for s_idx, value in enumerate(row):
+                    if value is None:
+                        continue
+                    offset = px + i * slot + (slot - group) / 2 + s_idx * bar
+                    if horizontal:
+                        length = _scale(value) * pw
+                        svg.append(
+                            f'<rect x="{_fmt(px)}" y="{_fmt(py + i * slot + (slot - group) / 2 + s_idx * bar)}" '
+                            f'width="{_fmt(max(1.0, length))}" height="{_fmt(max(1.0, bar * 0.82))}" fill="{colors[s_idx]}"/>'
+                        )
+                    else:
+                        top = py + ph - _scale(value) * ph
+                        svg.append(
+                            f'<rect x="{_fmt(offset)}" y="{_fmt(min(top, py + ph))}" '
+                            f'width="{_fmt(max(1.0, bar * 0.82))}" height="{_fmt(max(1.0, py + ph - top))}" '
+                            f'fill="{colors[s_idx]}"/>'
+                        )
+
+    label_size = 12.0
+    for i, name in enumerate(categories):
+        slot = (pw / max(1, len(categories)))
+        if horizontal:
+            top = py + i * slot + slot / 2 - 9
+            style = (
+                f"left:{_fmt(px - 44)}px;top:{_fmt(top)}px;width:40px;height:18px;"
+                f"justify-content:flex-end;align-items:center;color:{axis_color};"
+                f"font-size:{_fmt(label_size)}px"
+            )
+        else:
+            left_px = px + i * slot
+            style = (
+                f"left:{_fmt(left_px)}px;top:{_fmt(py + ph + 4)}px;width:{_fmt(slot)}px;height:18px;"
+                f"justify-content:center;align-items:center;color:{axis_color};"
+                f"font-size:{_fmt(label_size)}px"
+            )
+        html.append(f'<div class="tb" style="{style}">{escape(name)}</div>')
+    return svg, html
+
+
 def _pie_chart(chart: Mapping[str, Any], kind: str) -> tuple[list[str], list[str]]:
     """Render ``pie`` / ``donut`` charts (other chart types stay placeholders)."""
     x, y, width, height = _geometry(chart)
@@ -609,6 +783,10 @@ def _render_slide(
             chart_payload = payload.get(chart_kind) or {}
             if chart_kind in ("pie", "donut") and isinstance(chart_payload, dict):
                 chart_svg, chart_html = _pie_chart(payload[chart_kind], chart_kind)
+                svg_parts.extend(chart_svg)
+                html_parts.extend(chart_html)
+            elif chart_kind in _CARTESIAN_CHARTS and isinstance(chart_payload, dict):
+                chart_svg, chart_html = _native_chart(payload[chart_kind], chart_kind)
                 svg_parts.extend(chart_svg)
                 html_parts.extend(chart_html)
             else:

@@ -405,3 +405,32 @@ def test_render_shape_shadow_and_reflection(tmp_path: Path) -> None:
     assert 'filter="drop-shadow(-0px 8px 16px rgba(0,0,0,0.5))"' in html
     assert 'id="rc_s1_b"' in html and 'clip-path="url(#rc_s1_b)"' in html
     assert 'id="rf_s1_b"' in html
+
+
+def test_render_native_charts_draw_geometry_not_placeholders(tmp_path: Path) -> None:
+    from keyflow.compiler import compile_deck
+
+    series = [{"name": "甲", "values": [12, 18, 15, 24]}, {"name": "乙", "values": [8, 11, 10, 13]}]
+    kinds = ["column", "bar", "line", "area", "stacked_column", "scatter"]
+    deck = {
+        "title": "Charts", "theme": "slate_dark",
+        "scenes": [{
+            "id": "s", "title": "Charts", "layout": "canvas", "show_title": False,
+            "objects": [
+                {"id": f"c{i}", "kind": "chart", "step": 1,
+                 "geometry": {"x": 0.04 + (i % 3) * 0.32, "y": 0.12 + (i // 3) * 0.44,
+                              "width": 0.28, "height": 0.32},
+                 "chart": {"chart_type": kind, "categories": ["Q1", "Q2", "Q3", "Q4"],
+                           "series": series}}
+                for i, kind in enumerate(kinds)
+            ],
+            "frames": [{"visible_objects": [f"c{i}" for i in range(len(kinds))], "notes": "图表"}],
+        }],
+    }
+    keyx = tmp_path / "charts.keyx"
+    compile_deck(deck, keyx)
+    result = render_keyx_html(keyx, tmp_path / "charts.html")
+    assert result.unsupported == {}
+    html = (tmp_path / "charts.html").read_text(encoding="utf-8")
+    assert html.count("<polyline") >= 2
+    assert "not rendered" not in html
