@@ -124,6 +124,33 @@ def _make_bezier_shape(
     return SlideObject(object=CanvasObject(shape=sh))
 
 
+def _text(
+    theme: ThemePreset,
+    ident: str,
+    rect: BoxRect,
+    value: str,
+    *,
+    size: float,
+    color: tuple[float, float, float],
+    bold: bool = True,
+    align: AlignmentType = AlignmentType.CENTER,
+    opacity: float = 1.0,
+    font: str | None = None,
+) -> SlideObject:
+    """Compact textbox factory: the theme supplies the font family unless overridden."""
+    return _make_textbox(
+        ident,
+        rect,
+        value,
+        font_name=font or theme.font_body,
+        font_size=size,
+        color=_rgba(color),
+        bold=bold,
+        opacity=opacity,
+        alignment=align,
+    )
+
+
 def _make_chart_header_and_legend(
     slide_prefix: str,
     chart: PlacedChart,
@@ -137,16 +164,12 @@ def _make_chart_header_and_legend(
     if chart.title and show_title:
         title_h = 48.0
         objs.append(
-            _make_textbox(
-                f"{slide_prefix}_{chart.id}_title",
-                BoxRect(chart.rect.x, chart.rect.y, chart.rect.w, title_h),
-                chart.title,
-                font_name=theme.font_title,
-                font_size=30.0,
-                color=_rgba(theme.title_rgb),
-                bold=True,
-                opacity=chart.opacity,
-            )
+            _text(theme, f"{slide_prefix}_{chart.id}_title", BoxRect(chart.rect.x, chart.rect.y, chart.rect.w, title_h), chart.title,
+                 size=30.0,
+                 color=theme.title_rgb,
+                 bold=True,
+                 opacity=chart.opacity,
+                 font=theme.font_title)
         )
         top_offset = title_h + 6.0
 
@@ -185,17 +208,13 @@ def _make_chart_header_and_legend(
                 )
             )
             objs.append(
-                _make_textbox(
-                    f"{slide_prefix}_{chart.id}_leg_tx_{l_idx}",
-                    BoxRect(lx + swatch_sz + 6.0, ly, iw - swatch_sz - 6.0, 30.0),
-                    lbl,
-                    font_name=theme.font_body,
-                    font_size=16.0,
-                    color=_rgba(theme.text_rgb),
-                    bold=False,
-                    opacity=eff_op,
-                    alignment=AlignmentType.LEFT,
-                )
+                _text(theme, f"{slide_prefix}_{chart.id}_leg_tx_{l_idx}", BoxRect(lx + swatch_sz + 6.0, ly, iw - swatch_sz - 6.0, 30.0), lbl,
+                     size=16.0,
+                     color=theme.text_rgb,
+                     bold=False,
+                     align=AlignmentType.LEFT,
+                     opacity=eff_op,
+                     font=theme.font_body)
             )
             lx += iw + item_gap
 
@@ -286,16 +305,12 @@ def _make_vector_chart_objects(
                     ly = cy + lbl_r * math.sin(mid_a) - 14.0
                     txt_rgb = _readable_text_rgb(c_rgb, (1.0, 1.0, 1.0), min_ratio=3.5)
                     objs.append(
-                        _make_textbox(
-                            f"{slide_prefix}_{chart.id}_wlbl_{c_idx}",
-                            BoxRect(lx, ly, 72.0, 28.0),
-                            f"{_format_chart_num(float(vis_val))}",
-                            font_name=theme.font_body,
-                            font_size=20.0,
-                            color=_rgba(txt_rgb),
-                            bold=True,
-                            opacity=chart.opacity,
-                        )
+                        _text(theme, f"{slide_prefix}_{chart.id}_wlbl_{c_idx}", BoxRect(lx, ly, 72.0, 28.0), f"{_format_chart_num(float(vis_val))}",
+                             size=20.0,
+                             color=txt_rgb,
+                             bold=True,
+                             opacity=chart.opacity,
+                             font=theme.font_body)
                     )
             angle = a_end
         return objs
@@ -320,17 +335,13 @@ def _make_vector_chart_objects(
 
     if chart.unit:
         objs.append(
-            _make_textbox(
-                f"{slide_prefix}_{chart.id}_unit",
-                BoxRect(chart.rect.x + 8.0, chart.rect.y + header_h, chart.rect.w - 16.0, 22.0),
-                f"单位：{chart.unit}",
-                font_name=theme.font_body,
-                font_size=16.0,
-                color=_rgba(theme.subtitle_rgb),
-                bold=False,
-                opacity=chart.opacity,
-                alignment=AlignmentType.RIGHT,
-            )
+            _text(theme, f"{slide_prefix}_{chart.id}_unit", BoxRect(chart.rect.x + 8.0, chart.rect.y + header_h, chart.rect.w - 16.0, 22.0), f"单位：{chart.unit}",
+                 size=16.0,
+                 color=theme.subtitle_rgb,
+                 bold=False,
+                 align=AlignmentType.RIGHT,
+                 opacity=chart.opacity,
+                 font=theme.font_body)
         )
 
     if chart.chart_type == "radar":
@@ -368,17 +379,13 @@ def _make_vector_chart_objects(
             )
             tv = ax_min + ax_span * lvl
             objs.append(
-                _make_textbox(
-                    f"{slide_prefix}_{chart.id}_radar_tick_{int(lvl * 100)}",
-                    BoxRect(cx + 4.0, cy - r_max * lvl - 10.0, 56.0, 20.0),
-                    _format_chart_num(tv),
-                    font_name=theme.font_body,
-                    font_size=12.0,
-                    color=_rgba(theme.subtitle_rgb),
-                    bold=False,
-                    opacity=chart.opacity,
-                    alignment=AlignmentType.LEFT,
-                )
+                _text(theme, f"{slide_prefix}_{chart.id}_radar_tick_{int(lvl * 100)}", BoxRect(cx + 4.0, cy - r_max * lvl - 10.0, 56.0, 20.0), _format_chart_num(tv),
+                     size=12.0,
+                     color=theme.subtitle_rgb,
+                     bold=False,
+                     align=AlignmentType.LEFT,
+                     opacity=chart.opacity,
+                     font=theme.font_body)
             )
 
         # Radial spokes and axis labels
@@ -414,17 +421,13 @@ def _make_vector_chart_objects(
                 align = AlignmentType.CENTER
                 box_x = lx - 60.0
             objs.append(
-                _make_textbox(
-                    f"{slide_prefix}_{chart.id}_radar_cat_{a_i}",
-                    BoxRect(box_x, ly - 13.0, 120.0, 26.0),
-                    cat_lbl,
-                    font_name=theme.font_body,
-                    font_size=15.0,
-                    color=_rgba(theme.accent_border_rgb if is_hl else theme.text_rgb),
-                    bold=is_hl,
-                    opacity=chart.opacity,
-                    alignment=align,
-                )
+                _text(theme, f"{slide_prefix}_{chart.id}_radar_cat_{a_i}", BoxRect(box_x, ly - 13.0, 120.0, 26.0), cat_lbl,
+                     size=15.0,
+                     color=theme.accent_border_rgb if is_hl else theme.text_rgb,
+                     bold=is_hl,
+                     align=align,
+                     opacity=chart.opacity,
+                     font=theme.font_body)
             )
 
         # Series polygons
@@ -508,31 +511,23 @@ def _make_vector_chart_objects(
                 )
             )
             objs.append(
-                _make_textbox(
-                    f"{slide_prefix}_{chart.id}_pb_lbl_{c_idx}",
-                    BoxRect(inner_x + 20.0, lbl_y, inner_w * 0.58, 26.0),
-                    cat,
-                    font_name=theme.font_body,
-                    font_size=18.0,
-                    color=_rgba(theme.text_rgb),
-                    bold=True,
-                    opacity=chart.opacity,
-                    alignment=AlignmentType.LEFT,
-                )
+                _text(theme, f"{slide_prefix}_{chart.id}_pb_lbl_{c_idx}", BoxRect(inner_x + 20.0, lbl_y, inner_w * 0.58, 26.0), cat,
+                     size=18.0,
+                     color=theme.text_rgb,
+                     bold=True,
+                     align=AlignmentType.LEFT,
+                     opacity=chart.opacity,
+                     font=theme.font_body)
             )
             val_str = f"{_format_chart_num(val)} {chart.unit}" if chart.unit else _format_chart_num(val)
             objs.append(
-                _make_textbox(
-                    f"{slide_prefix}_{chart.id}_pb_val_{c_idx}",
-                    BoxRect(inner_x + inner_w * 0.58, lbl_y, inner_w * 0.42, 26.0),
-                    val_str,
-                    font_name=theme.font_body,
-                    font_size=20.0,
-                    color=_rgba(theme.text_rgb),
-                    bold=True,
-                    opacity=chart.opacity,
-                    alignment=AlignmentType.RIGHT,
-                )
+                _text(theme, f"{slide_prefix}_{chart.id}_pb_val_{c_idx}", BoxRect(inner_x + inner_w * 0.58, lbl_y, inner_w * 0.42, 26.0), val_str,
+                     size=20.0,
+                     color=theme.text_rgb,
+                     bold=True,
+                     align=AlignmentType.RIGHT,
+                     opacity=chart.opacity,
+                     font=theme.font_body)
             )
 
             track_y = lbl_y + 30.0
@@ -559,17 +554,13 @@ def _make_vector_chart_objects(
             pct_str = f"{pct:.1f}%"
             pct_txt_rgb = _readable_text_rgb(bar_rgb, (1.0, 1.0, 1.0), min_ratio=4.5) if frac > 0.85 else theme.subtitle_rgb
             objs.append(
-                _make_textbox(
-                    f"{slide_prefix}_{chart.id}_pb_pct_{c_idx}",
-                    BoxRect(inner_x + inner_w - 110.0, track_y, 98.0, track_h),
-                    pct_str,
-                    font_name=theme.font_body,
-                    font_size=15.0,
-                    color=_rgba(pct_txt_rgb),
-                    bold=True,
-                    opacity=chart.opacity,
-                    alignment=AlignmentType.RIGHT,
-                )
+                _text(theme, f"{slide_prefix}_{chart.id}_pb_pct_{c_idx}", BoxRect(inner_x + inner_w - 110.0, track_y, 98.0, track_h), pct_str,
+                     size=15.0,
+                     color=pct_txt_rgb,
+                     bold=True,
+                     align=AlignmentType.RIGHT,
+                     opacity=chart.opacity,
+                     font=theme.font_body)
             )
         return objs
 
@@ -599,16 +590,12 @@ def _make_vector_chart_objects(
                 )
             )
             objs.append(
-                _make_textbox(
-                    f"{slide_prefix}_{chart.id}_ff_tick_{i}",
-                    BoxRect(gx - 40.0, inner_y + inner_h + 6.0, 80.0, 24.0),
-                    _format_chart_num(tv),
-                    font_name=theme.font_body,
-                    font_size=15.0,
-                    color=_rgba(theme.subtitle_rgb),
-                    bold=False,
-                    opacity=chart.opacity,
-                )
+                _text(theme, f"{slide_prefix}_{chart.id}_ff_tick_{i}", BoxRect(gx - 40.0, inner_y + inner_h + 6.0, 80.0, 24.0), _format_chart_num(tv),
+                     size=15.0,
+                     color=theme.subtitle_rgb,
+                     bold=False,
+                     opacity=chart.opacity,
+                     font=theme.font_body)
             )
 
         cat_slot_h = inner_h / cat_count
@@ -623,17 +610,13 @@ def _make_vector_chart_objects(
             cy = inner_y + c_idx * cat_slot_h
             is_hl = bool(chart.highlight_categories) and (cat in chart.highlight_categories)
             objs.append(
-                _make_textbox(
-                    f"{slide_prefix}_{chart.id}_ff_cat_{c_idx}",
-                    BoxRect(chart.rect.x + 2.0, cy, cat_label_w, cat_slot_h),
-                    cat,
-                    font_name=theme.font_body,
-                    font_size=cat_font,
-                    color=_rgba(theme.accent_border_rgb if is_hl else theme.text_rgb),
-                    bold=is_hl,
-                    opacity=chart.opacity,
-                    alignment=AlignmentType.RIGHT,
-                )
+                _text(theme, f"{slide_prefix}_{chart.id}_ff_cat_{c_idx}", BoxRect(chart.rect.x + 2.0, cy, cat_label_w, cat_slot_h), cat,
+                     size=cat_font,
+                     color=theme.accent_border_rgb if is_hl else theme.text_rgb,
+                     bold=is_hl,
+                     align=AlignmentType.RIGHT,
+                     opacity=chart.opacity,
+                     font=theme.font_body)
             )
             lo_v = low_sr.values[c_idx] if (low_sr and c_idx < len(low_sr.values)) else None
             hi_v = high_sr.values[c_idx] if (high_sr and c_idx < len(high_sr.values)) else None
@@ -671,30 +654,22 @@ def _make_vector_chart_objects(
                 )
             if chart.show_value_labels:
                 objs.append(
-                    _make_textbox(
-                        f"{slide_prefix}_{chart.id}_ff_lo_{c_idx}",
-                        BoxRect(max(inner_x - 6.0, x0 - 76.0), by - 2.0, 70.0, bar_h + 4.0),
-                        _format_chart_num(lo),
-                        font_name=theme.font_body,
-                        font_size=val_font,
-                        color=_rgba(theme.subtitle_rgb),
-                        bold=False,
-                        opacity=chart.opacity,
-                        alignment=AlignmentType.RIGHT,
-                    )
+                    _text(theme, f"{slide_prefix}_{chart.id}_ff_lo_{c_idx}", BoxRect(max(inner_x - 6.0, x0 - 76.0), by - 2.0, 70.0, bar_h + 4.0), _format_chart_num(lo),
+                         size=val_font,
+                         color=theme.subtitle_rgb,
+                         bold=False,
+                         align=AlignmentType.RIGHT,
+                         opacity=chart.opacity,
+                         font=theme.font_body)
                 )
                 objs.append(
-                    _make_textbox(
-                        f"{slide_prefix}_{chart.id}_ff_hi_{c_idx}",
-                        BoxRect(x0 + bw + 6.0, by - 2.0, 72.0, bar_h + 4.0),
-                        _format_chart_num(hi),
-                        font_name=theme.font_body,
-                        font_size=val_font,
-                        color=_rgba(theme.text_rgb),
-                        bold=True,
-                        opacity=chart.opacity,
-                        alignment=AlignmentType.LEFT,
-                    )
+                    _text(theme, f"{slide_prefix}_{chart.id}_ff_hi_{c_idx}", BoxRect(x0 + bw + 6.0, by - 2.0, 72.0, bar_h + 4.0), _format_chart_num(hi),
+                         size=val_font,
+                         color=theme.text_rgb,
+                         bold=True,
+                         align=AlignmentType.LEFT,
+                         opacity=chart.opacity,
+                         font=theme.font_body)
                 )
 
         for r_idx, ref in enumerate(chart.reference_lines):
@@ -732,16 +707,12 @@ def _make_vector_chart_objects(
                 )
             )
             objs.append(
-                _make_textbox(
-                    f"{slide_prefix}_{chart.id}_ff_reftx_{r_idx}",
-                    BoxRect(pill_x + 4.0, pill_y, pill_w - 8.0, 24.0),
-                    pill_txt,
-                    font_name=theme.font_body,
-                    font_size=13.0,
-                    color=_rgba(pill_txt_rgb),
-                    bold=True,
-                    opacity=chart.opacity,
-                )
+                _text(theme, f"{slide_prefix}_{chart.id}_ff_reftx_{r_idx}", BoxRect(pill_x + 4.0, pill_y, pill_w - 8.0, 24.0), pill_txt,
+                     size=13.0,
+                     color=pill_txt_rgb,
+                     bold=True,
+                     opacity=chart.opacity,
+                     font=theme.font_body)
             )
         return objs
 
@@ -772,16 +743,12 @@ def _make_vector_chart_objects(
                 )
             )
             objs.append(
-                _make_textbox(
-                    f"{slide_prefix}_{chart.id}_tick_{i}",
-                    BoxRect(gx - 38.0, inner_y + inner_h + 6.0, 76.0, 24.0),
-                    _format_chart_num(tv),
-                    font_name=theme.font_body,
-                    font_size=16.0,
-                    color=_rgba(theme.subtitle_rgb),
-                    bold=False,
-                    opacity=chart.opacity,
-                )
+                _text(theme, f"{slide_prefix}_{chart.id}_tick_{i}", BoxRect(gx - 38.0, inner_y + inner_h + 6.0, 76.0, 24.0), _format_chart_num(tv),
+                     size=16.0,
+                     color=theme.subtitle_rgb,
+                     bold=False,
+                     opacity=chart.opacity,
+                     font=theme.font_body)
             )
 
         cat_slot_h = inner_h / cat_count
@@ -790,17 +757,13 @@ def _make_vector_chart_objects(
             cy = inner_y + c_idx * cat_slot_h
             cat_active = any(c_idx < len(sr.values) and sr.values[c_idx] is not None for sr in chart.series)
             objs.append(
-                _make_textbox(
-                    f"{slide_prefix}_{chart.id}_cat_{c_idx}",
-                    BoxRect(chart.rect.x + 2.0, cy, cat_label_w, cat_slot_h),
-                    cat,
-                    font_name=theme.font_body,
-                    font_size=cat_font,
-                    color=_rgba(theme.text_rgb),
-                    bold=False,
-                    opacity=chart.opacity * (1.0 if cat_active else 0.35),
-                    alignment=AlignmentType.RIGHT,
-                )
+                _text(theme, f"{slide_prefix}_{chart.id}_cat_{c_idx}", BoxRect(chart.rect.x + 2.0, cy, cat_label_w, cat_slot_h), cat,
+                     size=cat_font,
+                     color=theme.text_rgb,
+                     bold=False,
+                     align=AlignmentType.RIGHT,
+                     opacity=chart.opacity * (1.0 if cat_active else 0.35),
+                     font=theme.font_body)
             )
 
         zero_x = max(inner_x, min(inner_x + inner_w, inner_x + ((0.0 - ax_min) / ax_span) * inner_w))
@@ -854,17 +817,13 @@ def _make_vector_chart_objects(
                         lx = (bx + bw + 6.0) if val >= 0 else max(inner_x, bx - 84.0)
                         align = AlignmentType.LEFT if val >= 0 else AlignmentType.RIGHT
                         objs.append(
-                            _make_textbox(
-                                f"{slide_prefix}_{chart.id}_vl_{s_idx}_{c_idx}",
-                                BoxRect(lx, by - 4.0, 78.0, max(28.0, bar_h + 8.0)),
-                                _format_chart_num(float(val)),
-                                font_name=theme.font_body,
-                                font_size=val_font,
-                                color=_rgba(theme.text_rgb),
-                                bold=True,
-                                opacity=chart.opacity,
-                                alignment=align,
-                            )
+                            _text(theme, f"{slide_prefix}_{chart.id}_vl_{s_idx}_{c_idx}", BoxRect(lx, by - 4.0, 78.0, max(28.0, bar_h + 8.0)), _format_chart_num(float(val)),
+                                 size=val_font,
+                                 color=theme.text_rgb,
+                                 bold=True,
+                                 align=align,
+                                 opacity=chart.opacity,
+                                 font=theme.font_body)
                         )
         else:
             # stacked_bar
@@ -902,16 +861,12 @@ def _make_vector_chart_objects(
                     if chart.show_value_labels and bw >= 34.0:
                         txt_rgb = _readable_text_rgb(s_rgb, (1.0, 1.0, 1.0), min_ratio=3.5)
                         objs.append(
-                            _make_textbox(
-                                f"{slide_prefix}_{chart.id}_svl_{s_idx}_{c_idx}",
-                                BoxRect(bx + 2.0, by, bw - 4.0, bar_h),
-                                _format_chart_num(v),
-                                font_name=theme.font_body,
-                                font_size=16.0,
-                                color=_rgba(txt_rgb),
-                                bold=True,
-                                opacity=chart.opacity,
-                            )
+                            _text(theme, f"{slide_prefix}_{chart.id}_svl_{s_idx}_{c_idx}", BoxRect(bx + 2.0, by, bw - 4.0, bar_h), _format_chart_num(v),
+                                 size=16.0,
+                                 color=txt_rgb,
+                                 bold=True,
+                                 opacity=chart.opacity,
+                                 font=theme.font_body)
                         )
         return objs
 
@@ -944,17 +899,13 @@ def _make_vector_chart_objects(
             )
         )
         objs.append(
-            _make_textbox(
-                f"{slide_prefix}_{chart.id}_tick_{i}",
-                BoxRect(inner_x - y_label_w - 6.0, gy - 12.0, y_label_w - 4.0, 24.0),
-                _format_chart_num(tv),
-                font_name=theme.font_body,
-                font_size=16.0,
-                color=_rgba(theme.subtitle_rgb),
-                bold=False,
-                opacity=chart.opacity,
-                alignment=AlignmentType.RIGHT,
-            )
+            _text(theme, f"{slide_prefix}_{chart.id}_tick_{i}", BoxRect(inner_x - y_label_w - 6.0, gy - 12.0, y_label_w - 4.0, 24.0), _format_chart_num(tv),
+                 size=16.0,
+                 color=theme.subtitle_rgb,
+                 bold=False,
+                 align=AlignmentType.RIGHT,
+                 opacity=chart.opacity,
+                 font=theme.font_body)
         )
 
     cat_slot_w = inner_w / cat_count
@@ -963,16 +914,12 @@ def _make_vector_chart_objects(
         cx = inner_x + c_idx * cat_slot_w
         cat_active = any(c_idx < len(sr.values) and sr.values[c_idx] is not None for sr in chart.series)
         objs.append(
-            _make_textbox(
-                f"{slide_prefix}_{chart.id}_cat_{c_idx}",
-                BoxRect(cx + 2.0, inner_y + inner_h + 6.0, max(24.0, cat_slot_w - 4.0), cat_label_h - 4.0),
-                cat,
-                font_name=theme.font_body,
-                font_size=cat_font,
-                color=_rgba(theme.text_rgb),
-                bold=False,
-                opacity=chart.opacity * (1.0 if cat_active else 0.35),
-            )
+            _text(theme, f"{slide_prefix}_{chart.id}_cat_{c_idx}", BoxRect(cx + 2.0, inner_y + inner_h + 6.0, max(24.0, cat_slot_w - 4.0), cat_label_h - 4.0), cat,
+                 size=cat_font,
+                 color=theme.text_rgb,
+                 bold=False,
+                 opacity=chart.opacity * (1.0 if cat_active else 0.35),
+                 font=theme.font_body)
         )
 
     zero_y = max(inner_y, min(inner_y + inner_h, inner_y + inner_h - ((0.0 - ax_min) / ax_span) * inner_h))
@@ -1039,16 +986,12 @@ def _make_vector_chart_objects(
                 if chart.show_value_labels:
                     ly = max(inner_y - 44.0, by - 46.0) if val >= 0 else (by + bh + 4.0)
                     objs.append(
-                        _make_textbox(
-                            f"{slide_prefix}_{chart.id}_vl_{s_idx}_{c_idx}",
-                            BoxRect(bx - 22.0, ly, bar_w + 44.0, 42.0),
-                            _format_chart_num(float(val)),
-                            font_name=theme.font_body,
-                            font_size=val_font,
-                            color=_rgba(theme.text_rgb),
-                            bold=True,
-                            opacity=chart.opacity,
-                        )
+                        _text(theme, f"{slide_prefix}_{chart.id}_vl_{s_idx}_{c_idx}", BoxRect(bx - 22.0, ly, bar_w + 44.0, 42.0), _format_chart_num(float(val)),
+                             size=val_font,
+                             color=theme.text_rgb,
+                             bold=True,
+                             opacity=chart.opacity,
+                             font=theme.font_body)
                     )
     elif chart.chart_type == "stacked_column":
         bar_w = min(68.0, cat_slot_w * 0.58)
@@ -1085,16 +1028,12 @@ def _make_vector_chart_objects(
                 if chart.show_value_labels and bh >= 24.0:
                     txt_rgb = _readable_text_rgb(s_rgb, (1.0, 1.0, 1.0), min_ratio=3.5)
                     objs.append(
-                        _make_textbox(
-                            f"{slide_prefix}_{chart.id}_svl_{s_idx}_{c_idx}",
-                            BoxRect(bx + 2.0, by, bar_w - 4.0, bh),
-                            _format_chart_num(v),
-                            font_name=theme.font_body,
-                            font_size=16.0,
-                            color=_rgba(txt_rgb),
-                            bold=True,
-                            opacity=chart.opacity,
-                        )
+                        _text(theme, f"{slide_prefix}_{chart.id}_svl_{s_idx}_{c_idx}", BoxRect(bx + 2.0, by, bar_w - 4.0, bh), _format_chart_num(v),
+                             size=16.0,
+                             color=txt_rgb,
+                             bold=True,
+                             opacity=chart.opacity,
+                             font=theme.font_body)
                     )
     elif chart.chart_type == "waterfall":
         bar_w = min(74.0, cat_slot_w * 0.56)
@@ -1180,16 +1119,12 @@ def _make_vector_chart_objects(
                 else:
                     ly = by + bh + 4.0
                 objs.append(
-                    _make_textbox(
-                        f"{slide_prefix}_{chart.id}_wf_vl_{c_idx}",
-                        BoxRect(bx - 20.0, ly, bar_w + 40.0, lbl_h),
-                        lbl_str,
-                        font_name=theme.font_body,
-                        font_size=val_font,
-                        color=_rgba(theme.text_rgb),
-                        bold=True,
-                        opacity=chart.opacity,
-                    )
+                    _text(theme, f"{slide_prefix}_{chart.id}_wf_vl_{c_idx}", BoxRect(bx - 20.0, ly, bar_w + 40.0, lbl_h), lbl_str,
+                         size=val_font,
+                         color=theme.text_rgb,
+                         bold=True,
+                         opacity=chart.opacity,
+                         font=theme.font_body)
                 )
             prev_end_xy = (bx + bar_w, y_end)
     else:
@@ -1283,16 +1218,12 @@ def _make_vector_chart_objects(
                 )
                 if chart.show_value_labels:
                     objs.append(
-                        _make_textbox(
-                            f"{slide_prefix}_{chart.id}_pvl_{s_idx}_{c_idx}",
-                            BoxRect(px - 36.0, max(inner_y - 22.0, py - 28.0), 72.0, 22.0),
-                            _format_chart_num(v),
-                            font_name=theme.font_body,
-                            font_size=14.0,
-                            color=_rgba(theme.text_rgb),
-                            bold=True,
-                            opacity=chart.opacity,
-                        )
+                        _text(theme, f"{slide_prefix}_{chart.id}_pvl_{s_idx}_{c_idx}", BoxRect(px - 36.0, max(inner_y - 22.0, py - 28.0), 72.0, 22.0), _format_chart_num(v),
+                             size=14.0,
+                             color=theme.text_rgb,
+                             bold=True,
+                             opacity=chart.opacity,
+                             font=theme.font_body)
                     )
 
     return objs
