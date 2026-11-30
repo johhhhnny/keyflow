@@ -530,12 +530,6 @@ def _validate_canvas_scene(
         if parent not in object_map:
             errors.append(f"{prefix}.objects['{oid}'].parent: unknown parent object '{parent}'.")
             continue
-        parent_kind = object_map[parent].get("kind")
-        if parent_kind not in ("shape", "card", "callout"):
-            errors.append(
-                f"{prefix}.objects['{oid}'].parent: '{parent}' is a {parent_kind}, "
-                "but only 'shape', 'card' or 'callout' objects can own children."
-            )
         chain: list[str] = []
         cur: str | None = parent
         while cur is not None:

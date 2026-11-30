@@ -1716,15 +1716,43 @@ def test_parent_validation_rejects_bad_relationships() -> None:
     cycle["scenes"][0]["objects"][0]["parent"] = "inside"
     cases["cycles"] = cycle
 
-    bad_kind = json.loads(json.dumps(base))
-    bad_kind["scenes"][0]["objects"][1]["parent"] = "inside"
-    bad_kind["scenes"][0]["objects"][0]["parent"] = "inside"
-    cases["only 'shape'"] = bad_kind
-
     for needle, deck in cases.items():
         res = validate_deck(deck)
         assert res.valid is False, needle
         assert any(needle in err for err in res.errors), (needle, res.errors)
+
+
+
+def test_image_can_host_children(tmp_path: Path) -> None:
+    deck = {
+        "title": "Caption", "theme": "slate_dark",
+        "scenes": [{
+            "id": "s", "title": "Caption", "layout": "canvas", "show_title": False,
+            "objects": [
+                {"id": "photo", "kind": "image", "step": 1,
+                 "image": {"src": "px.png", "fit": "fill", "alt": "色块"},
+                 "geometry": {"x": 0.05, "y": 0.1, "width": 0.5, "height": 0.5}},
+                {"id": "caption", "kind": "textbox", "step": 1, "parent": "photo",
+                 "text": "图注", "font_size": 20,
+                 "geometry": {"x": 0.06, "y": 0.5, "width": 0.3, "height": 0.08}},
+            ],
+            "frames": [{"visible_objects": ["photo", "caption"], "notes": "图注"}],
+        }],
+    }
+    assert validate_deck(deck).valid is True
+    (tmp_path / "px.png").write_bytes(
+        base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAFUlEQVR42mO4wMDwn4GBgYGBgYGBgQEAFQoCAX2wCJ0AAAAASUVORK5CYII="
+        )
+    )
+    out = tmp_path / "cap.keyx"
+    compile_deck(deck, out, asset_root=str(tmp_path))
+    with zipfile.ZipFile(out) as bundle:
+        main = json.loads(bundle.read("main.json"))
+    groups = [c["object"]["group"] for c in main["slides"][0]["contents"] if "group" in c["object"]]
+    assert groups, "image + caption must compile into a Group"
+    kinds = {k for child in groups[0]["children"] for k in child}
+    assert {"image", "textbox"} <= kinds
 
 
 def test_reserved_canvas_object_ids_are_rejected() -> None:
