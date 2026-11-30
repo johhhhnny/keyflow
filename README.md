@@ -185,6 +185,11 @@ Every scene is a canvas. Declare `grid` (12 columns by default), split it into n
 
 - **6 Object Types**: `card`, `callout`, `textbox`, `shape` (`rounded_rect`, `rect`, `ellipse`, `pill`, or a
   normalized `svg_path`), `chart` (13 chart types, including `waterfall`), and `table` (native `.keyx` `Table`).
+- **Nesting with `parent`**: set `parent: "<shape id>"` on an object to place it inside that container. Children
+  stack one layer above their parent automatically, so a dashed panel and its pills never trip the overlap audit.
+- **Geometry frame**: `geometry` is normalized inside the scene's **safe area** (x spans 80..1840pt of a 1920pt
+  slide; y spans the area below the title band down to 72pt above the bottom). Porting a hand-placed layout means
+  dividing by that safe width/height, not by the slide size.
 - **Progressive reveal** comes from object `step` plus each object's own reveal rules: `chart.reveal`
   (`whole` / `by_series` / `by_category`) and `table.reveal` (`whole` / `by_row` / `by_column`).
 - **Dual-path charts (`render_mode`: `auto` | `vector` | `native`)**: under `auto`, static `reveal: "whole"`

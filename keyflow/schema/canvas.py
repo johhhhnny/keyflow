@@ -143,6 +143,12 @@ def _validate_canvas_scene(
         if oid in object_map:
             errors.append(f"{prefix}: duplicate object id '{oid}'.")
             continue
+        if oid == "title" or (oid.startswith("reg_") and oid.endswith("_title")):
+            errors.append(
+                f"{prefix}.objects['{oid}']: id is reserved for the compiler's generated "
+                "scene/region title textbox; rename the object."
+            )
+            continue
         object_map[oid] = obj
         _check_evidence_refs(obj, claim_ids, f"{prefix}.objects['{oid}']", errors)
 
@@ -343,6 +349,35 @@ def _validate_canvas_scene(
                                     errors.append(
                                         f"{prefix}.objects['{oid}'].table.{hl_key}: index {idx_val!r} out of range [0, {max(0, limit - 1)}]."
                                     )
+    # Validate parent containers (a shape/card that visually owns child objects)
+    for oid, obj in object_map.items():
+        parent = obj.get("parent")
+        if parent is None:
+            continue
+        if parent == oid:
+            errors.append(f"{prefix}.objects['{oid}'].parent: an object cannot be its own parent.")
+            continue
+        if parent not in object_map:
+            errors.append(f"{prefix}.objects['{oid}'].parent: unknown parent object '{parent}'.")
+            continue
+        parent_kind = object_map[parent].get("kind")
+        if parent_kind not in ("shape", "card", "callout"):
+            errors.append(
+                f"{prefix}.objects['{oid}'].parent: '{parent}' is a {parent_kind}, "
+                "but only 'shape', 'card' or 'callout' objects can own children."
+            )
+        chain: list[str] = []
+        cur: str | None = parent
+        while cur is not None:
+            if cur == oid or cur in chain:
+                errors.append(
+                    f"{prefix}.objects['{oid}'].parent: parent chain cycles through "
+                    f"{' -> '.join([oid, *chain, cur])}."
+                )
+                break
+            chain.append(cur)
+            cur = object_map.get(cur, {}).get("parent")
+
     # Validate anchor targets & detect anchor cycles
     for oid, obj in object_map.items():
         anc = obj.get("anchor")

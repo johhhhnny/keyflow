@@ -1,0 +1,369 @@
+{
+  "title": "同一件事，两条路线",
+  "theme": "slate_dark",
+  "scenes": [
+    {
+      "id": "onepager",
+      "title": "同一件事，两条路线",
+      "layout": "canvas",
+      "show_title": false,
+      "objects": [
+        {
+          "id": "headline",
+          "kind": "textbox",
+          "step": 1,
+          "geometry": {
+            "x": 0.0,
+            "y": 0.027426,
+            "width": 1.0,
+            "height": 0.118143
+          },
+          "text": "同一件事，两条路线",
+          "font_size": 58.0,
+          "bold": true,
+          "align": "center",
+          "color_hex": "#F2F5F7",
+          "note": ""
+        },
+        {
+          "id": "div_0_vs",
+          "kind": "textbox",
+          "step": 1,
+          "geometry": {
+            "x": 0.478352,
+            "y": 0.538502,
+            "width": 0.045455,
+            "height": 0.054852
+          },
+          "text": "VS",
+          "font_size": 28.0,
+          "bold": true,
+          "align": "center",
+          "color_hex": "#5CCCFA",
+          "note": ""
+        },
+        {
+          "id": "div_0_0",
+          "kind": "shape",
+          "step": 1,
+          "geometry": {
+            "x": 0.495398,
+            "y": 0.303397,
+            "width": 0.011364,
+            "height": 0.226667
+          },
+          "shape_type": "rect",
+          "note": "",
+          "border_hex": "#5C616B",
+          "dashed": true
+        },
+        {
+          "id": "div_0_1",
+          "kind": "shape",
+          "step": 1,
+          "geometry": {
+            "x": 0.495398,
+            "y": 0.601793,
+            "width": 0.011364,
+            "height": 0.226667
+          },
+          "shape_type": "rect",
+          "note": "",
+          "border_hex": "#5C616B",
+          "dashed": true
+        },
+        {
+          "id": "image_side",
+          "kind": "shape",
+          "step": 1,
+          "geometry": {
+            "x": 0.241193,
+            "y": 0.37289,
+            "width": 0.183523,
+            "height": 0.386076
+          },
+          "shape_type": "rounded_rect",
+          "note": "",
+          "fill_hex": "#33363B",
+          "border_hex": "#707580",
+          "dashed": true
+        },
+        {
+          "id": "image_side_caption",
+          "kind": "textbox",
+          "step": 1,
+          "geometry": {
+            "x": 0.241193,
+            "y": 0.773734,
+            "width": 0.183523,
+            "height": 0.056962
+          },
+          "text": "生图式 · codex-ppt",
+          "font_size": 30.0,
+          "bold": true,
+          "align": "center",
+          "color_hex": "#DBE0E6",
+          "note": ""
+        },
+        {
+          "id": "image_side__i1",
+          "kind": "shape",
+          "step": 1,
+          "geometry": {
+            "x": 0.257102,
+            "y": 0.398207,
+            "width": 0.151705,
+            "height": 0.099156
+          },
+          "shape_type": "rounded_rect",
+          "note": "",
+          "fill_hex": "#2A2B30",
+          "parent": "image_side"
+        },
+        {
+          "id": "image_side__i1_caption",
+          "kind": "textbox",
+          "step": 1,
+          "geometry": {
+            "x": 0.265057,
+            "y": 0.42943,
+            "width": 0.135795,
+            "height": 0.036709
+          },
+          "text": "整页一张图",
+          "font_size": 24.0,
+          "bold": true,
+          "align": "center",
+          "color_hex": "#F0F2F5",
+          "note": "",
+          "parent": "image_side__i1"
+        },
+        {
+          "id": "image_side__i2",
+          "kind": "shape",
+          "step": 1,
+          "geometry": {
+            "x": 0.257102,
+            "y": 0.51635,
+            "width": 0.151705,
+            "height": 0.099156
+          },
+          "shape_type": "rounded_rect",
+          "note": "",
+          "fill_hex": "#2A2B30",
+          "parent": "image_side"
+        },
+        {
+          "id": "image_side__i2_caption",
+          "kind": "textbox",
+          "step": 1,
+          "geometry": {
+            "x": 0.265057,
+            "y": 0.547574,
+            "width": 0.135795,
+            "height": 0.036709
+          },
+          "text": "视觉上限高",
+          "font_size": 24.0,
+          "bold": true,
+          "align": "center",
+          "color_hex": "#F0F2F5",
+          "note": "",
+          "parent": "image_side__i2"
+        },
+        {
+          "id": "image_side__i3",
+          "kind": "shape",
+          "step": 1,
+          "geometry": {
+            "x": 0.257102,
+            "y": 0.634494,
+            "width": 0.151705,
+            "height": 0.099156
+          },
+          "shape_type": "rounded_rect",
+          "note": "",
+          "fill_hex": "#2A2B30",
+          "parent": "image_side"
+        },
+        {
+          "id": "image_side__i3_caption",
+          "kind": "textbox",
+          "step": 1,
+          "geometry": {
+            "x": 0.265057,
+            "y": 0.665717,
+            "width": 0.135795,
+            "height": 0.036709
+          },
+          "text": "不可编辑",
+          "font_size": 24.0,
+          "bold": true,
+          "align": "center",
+          "color_hex": "#F0F2F5",
+          "note": "",
+          "parent": "image_side__i3"
+        },
+        {
+          "id": "compile_side",
+          "kind": "shape",
+          "step": 1,
+          "geometry": {
+            "x": 0.568807,
+            "y": 0.37289,
+            "width": 0.198636,
+            "height": 0.386076
+          },
+          "shape_type": "rounded_rect",
+          "note": "",
+          "fill_hex": "#33363B",
+          "border_hex": "#707580",
+          "dashed": true
+        },
+        {
+          "id": "compile_side_caption",
+          "kind": "textbox",
+          "step": 1,
+          "geometry": {
+            "x": 0.568807,
+            "y": 0.773734,
+            "width": 0.198636,
+            "height": 0.056962
+          },
+          "text": "编译器式 · KeyFlow",
+          "font_size": 30.0,
+          "bold": true,
+          "align": "center",
+          "color_hex": "#DBE0E6",
+          "note": ""
+        },
+        {
+          "id": "compile_side__c1",
+          "kind": "shape",
+          "step": 1,
+          "geometry": {
+            "x": 0.584716,
+            "y": 0.398207,
+            "width": 0.166818,
+            "height": 0.099156
+          },
+          "shape_type": "rounded_rect",
+          "note": "",
+          "fill_hex": "#2A2B30",
+          "parent": "compile_side"
+        },
+        {
+          "id": "compile_side__c1_caption",
+          "kind": "textbox",
+          "step": 1,
+          "geometry": {
+            "x": 0.59267,
+            "y": 0.42943,
+            "width": 0.150909,
+            "height": 0.036709
+          },
+          "text": "结构化 JSON",
+          "font_size": 24.0,
+          "bold": true,
+          "align": "center",
+          "color_hex": "#F0F2F5",
+          "note": "",
+          "parent": "compile_side__c1"
+        },
+        {
+          "id": "compile_side__c2",
+          "kind": "shape",
+          "step": 1,
+          "geometry": {
+            "x": 0.584716,
+            "y": 0.51635,
+            "width": 0.166818,
+            "height": 0.099156
+          },
+          "shape_type": "rounded_rect",
+          "note": "",
+          "fill_hex": "#2A2B30",
+          "parent": "compile_side"
+        },
+        {
+          "id": "compile_side__c2_caption",
+          "kind": "textbox",
+          "step": 1,
+          "geometry": {
+            "x": 0.59267,
+            "y": 0.547574,
+            "width": 0.150909,
+            "height": 0.036709
+          },
+          "text": "原生可编辑",
+          "font_size": 24.0,
+          "bold": true,
+          "align": "center",
+          "color_hex": "#F0F2F5",
+          "note": "",
+          "parent": "compile_side__c2"
+        },
+        {
+          "id": "compile_side__c3",
+          "kind": "shape",
+          "step": 1,
+          "geometry": {
+            "x": 0.584716,
+            "y": 0.634494,
+            "width": 0.166818,
+            "height": 0.099156
+          },
+          "shape_type": "rounded_rect",
+          "note": "",
+          "fill_hex": "#2A2B30",
+          "parent": "compile_side"
+        },
+        {
+          "id": "compile_side__c3_caption",
+          "kind": "textbox",
+          "step": 1,
+          "geometry": {
+            "x": 0.59267,
+            "y": 0.665717,
+            "width": 0.150909,
+            "height": 0.036709
+          },
+          "text": "零漂移动画",
+          "font_size": 24.0,
+          "bold": true,
+          "align": "center",
+          "color_hex": "#F0F2F5",
+          "note": "",
+          "parent": "compile_side__c3"
+        }
+      ],
+      "frames": [
+        {
+          "visible_objects": [
+            "headline",
+            "div_0_vs",
+            "div_0_0",
+            "div_0_1",
+            "image_side",
+            "image_side_caption",
+            "image_side__i1",
+            "image_side__i1_caption",
+            "image_side__i2",
+            "image_side__i2_caption",
+            "image_side__i3",
+            "image_side__i3_caption",
+            "compile_side",
+            "compile_side_caption",
+            "compile_side__c1",
+            "compile_side__c1_caption",
+            "compile_side__c2",
+            "compile_side__c2_caption",
+            "compile_side__c3",
+            "compile_side__c3_caption"
+          ],
+          "notes": "对照页：生图式 vs 编译器式。"
+        }
+      ]
+    }
+  ]
+}

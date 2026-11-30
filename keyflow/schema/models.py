@@ -222,6 +222,7 @@ class CanvasObjectSpec:
     dashed: bool = False
     gauge: dict[str, Any] | None = None
     geometry: SpatialGeometrySpec | None = None
+    parent: str | None = None
     z_index: int = 0
     group: str | None = None
     anchor: AnchorSpec | None = None

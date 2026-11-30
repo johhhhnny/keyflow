@@ -505,7 +505,8 @@
                       "maximum": 360,
                       "default": 0
                     }
-                  }
+                  },
+                  "description": "Normalized placement inside the scene's safe area, not the full slide: x runs 0..1 across 80..1840pt of a 1920pt slide, y runs 0..1 across the area below the title band (60pt without a title, 225/262pt with) down to 72pt above the bottom edge. A pixel-accurate port of a hand-placed layout must divide by that safe width/height."
                 },
                 "anchor": {
                   "type": "object",
@@ -799,6 +800,11 @@
                       "default": "whole"
                     }
                   }
+                },
+                "parent": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Id of the shape/card that visually contains this object; children stack above their container automatically."
                 }
               }
             }

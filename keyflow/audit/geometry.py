@@ -310,11 +310,14 @@ def _audit_frame(
         canvas_rects.append((tb.id, tb.rect))
         est_w = _text_units(tb.text) * tb.font_size * 0.56
         lines = max(1.0, est_w / max(tb.rect.w - 16.0, 40.0))
-        if lines * tb.font_size * 1.35 > tb.rect.h * 1.15:
+        needed_h = lines * tb.font_size * 1.35 / 1.15
+        if needed_h > tb.rect.h:
             ctx.add(
                 "warning",
                 "text_overflow",
-                f"Textbox '{tb.id}' may overflow {tb.rect.w:.0f}x{tb.rect.h:.0f}px bounds.",
+                f"Textbox '{tb.id}' may overflow {tb.rect.w:.0f}x{tb.rect.h:.0f}px bounds; "
+                f"{lines:.0f} line(s) at {tb.font_size:.0f}pt need about {needed_h:.0f}px of height "
+                f"(raise geometry.height, or shorten the text).",
                 suggestion="Shorten text, lower font_size, or give this region more height.",
                 target_id=tb.id,
                 suggested_action="shorten_text_or_expand_region",

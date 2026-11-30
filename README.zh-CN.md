@@ -184,6 +184,10 @@ KeyFlow 的版式与分页规则围绕以下几个实际体验问题而定：
 
 - **6 类对象**：`card`、`callout`、`textbox`、`shape`（`rounded_rect` / `rect` / `ellipse` / `pill` 或归一化
   `svg_path`）、`chart`（13 种图表，含 `waterfall`）、`table`（原生 `.keyx` 表格）。
+- **用 `parent` 表达嵌套**：对象可写 `parent: "<shape id>"` 表示画在容器内部。子对象自动比父容器高一层，
+  虚线容器与内部药丸不会再被判重叠。
+- **坐标口径**：`geometry` 是相对场景**安全区**归一化的（1920pt 宽幻灯片中 x 覆盖 80..1840pt；y 覆盖标题带
+  以下到底边上方 72pt）。要精确复刻手工排的版式，应除以安全区的宽高，而不是幻灯片尺寸。
 - **渐进揭示**来自对象的 `step`，以及对象自身的揭示规则：`chart.reveal`（`whole` / `by_series` /
   `by_category`）与 `table.reveal`（`whole` / `by_row` / `by_column`）。
 - **图表双路径（`render_mode`: `auto` | `vector` | `native`）**：默认 `auto` 下，静态全量图表编译为可编辑原生

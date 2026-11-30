@@ -221,6 +221,29 @@ def _resolve_canvas_scene(
                 max(20.0, g.height * safe_h),
             )
 
+    # Derive stacking depth from the declared parent chain so a container never
+    # collides with its own children during the overlap audit.
+    parent_depth: dict[str, int] = {}
+
+    def _depth(obj_id: str, seen: frozenset[str] = frozenset()) -> int:
+        if obj_id in parent_depth:
+            return parent_depth[obj_id]
+        obj = by_id.get(obj_id)
+        parent = getattr(obj, "parent", None) if obj is not None else None
+        if parent is None or parent in seen:
+            parent_depth[obj_id] = 0
+            return 0
+        depth = 1 + _depth(parent, seen | {obj_id})
+        parent_depth[obj_id] = depth
+        return depth
+
+    by_id = {o.id: o for o in scene.objects}
+    for obj in scene.objects:
+        _depth(obj.id)
+
+    def _stack_z(obj: Any) -> int:
+        return int(getattr(obj, "z_index", 0)) + parent_depth.get(obj.id, 0)
+
     # Resolve anchor-positioned objects topologically
     pending_anchors = [o for o in spatial_objs if o.geometry is None and o.anchor is not None]
     for _ in range(len(pending_anchors) + 1):
@@ -322,7 +345,7 @@ def _resolve_canvas_scene(
                         surface=obj.surface,
                         align=obj.align,
                         gauge=obj.gauge,
-                        z_index=obj.z_index,
+                        z_index=_stack_z(obj),
                         group=obj.group,
                         rotation=rot,
                     )
@@ -339,7 +362,7 @@ def _resolve_canvas_scene(
                         color_hex=obj.color_hex,
                         fill_hex=obj.fill_hex,
                         opacity=opacity,
-                        z_index=obj.z_index,
+                        z_index=_stack_z(obj),
                         group=obj.group,
                         rotation=rot,
                     )
@@ -358,7 +381,7 @@ def _resolve_canvas_scene(
                         dashed=obj.dashed,
                         variant=obj.variant,
                         opacity=opacity,
-                        z_index=obj.z_index,
+                        z_index=_stack_z(obj),
                         group=obj.group,
                         rotation=rot,
                     )
@@ -412,7 +435,7 @@ def _resolve_canvas_scene(
                         highlight_categories=tuple(ch.highlight_categories),
                         estimate_from=ch.estimate_from,
                         reference_lines=tuple(ch.reference_lines),
-                        z_index=obj.z_index,
+                        z_index=_stack_z(obj),
                         group=obj.group,
                         rotation=rot,
                     )
@@ -435,7 +458,7 @@ def _resolve_canvas_scene(
                         target_rows=tuple(tb.target_rows),
                         cell_tones=tuple(tuple(r) for r in tb.cell_tones),
                         opacity=opacity,
-                        z_index=obj.z_index,
+                        z_index=_stack_z(obj),
                         group=obj.group,
                         rotation=rot,
                     )

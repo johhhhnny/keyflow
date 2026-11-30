@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Canvas `parent`**: an object can declare `parent: "<shape|card|callout id>"` to be drawn inside that container. Children stack one layer above their parent automatically (no manual `z_index`), the overlap audit stops flagging a container against its own children, and validation rejects unknown parents, self-parenting, cycles and non-container parents.
+- A portrait regression fixture (`tests/fixtures/onepager_compare.json`) that rebuilds a hand-placed two-column comparison page with nested pills and captions.
+
+### Fixed
+- `text_overflow` findings now report how much height the text actually needs, instead of only the box size that failed.
+- Object ids `title` and `reg_*_title` are rejected up front: they collide with the compiler's generated scene/region title textbox and previously surfaced as an opaque duplicate-identifier error from the document layer.
+
 ### Removed (Breaking)
 - **Preset layouts**: the ten scene layouts (`horizontal_flow`, `vertical_flow`, `comparison`, `hub_spoke`, `flow_dag`, `architecture_evolution`, `sequence_timeline`, `metrics_cards`, `proportion_bar`, `comparison_matrix`) and the scene-level `nodes` / `edges` / `pinned_flow` / `proportion_bar` / `matrix` fields are gone. Every scene is a freeform `canvas`: place typed objects (`card`, `callout`, `textbox`, `shape`, `chart`, `table`) in `regions` or by explicit geometry, and drive progressive reveals with object `step` plus chart/table `reveal` rules.
 - **Inline `diagram` object**: removed together with the solvers it reused; compose flows from `card` + `connectors` instead.

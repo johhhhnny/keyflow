@@ -1640,3 +1640,135 @@ def test_batch2_radar_progress_bars_gauge_and_line_estimate(tmp_path: Path) -> N
         # 4. line estimate_from shaded background & divider
         assert any("_margin_line_est_bg" in i for i in ids)
         assert any("_margin_line_est_div" in i for i in ids)
+
+
+
+def nested_deck(with_parent: bool, z_index: int = 0) -> dict[str, Any]:
+    """A dashed container plus one text child placed inside it."""
+    child: dict[str, Any] = {
+        "id": "inside",
+        "kind": "textbox",
+        "step": 1,
+        "text": "内嵌标题",
+        "font_size": 24,
+        "geometry": {"x": 0.10, "y": 0.30, "width": 0.30, "height": 0.06},
+    }
+    if with_parent:
+        child["parent"] = "panel"
+    return {
+        "title": "Nested",
+        "theme": "slate_dark",
+        "scenes": [{
+            "id": "s1",
+            "title": "Nested",
+            "layout": "canvas",
+            "show_title": False,
+            "objects": [
+                {
+                    "id": "panel",
+                    "kind": "shape",
+                    "step": 1,
+                    "shape_type": "rounded_rect",
+                    "dashed": True,
+                    "geometry": {"x": 0.05, "y": 0.20, "width": 0.40, "height": 0.30},
+                    "z_index": z_index,
+                },
+                child,
+            ],
+            "frames": [{"visible_objects": ["panel", "inside"], "notes": "x"}],
+        }],
+    }
+
+
+def test_parent_container_suppresses_nested_overlap_and_stacks_children() -> None:
+    nested = nested_deck(True)
+    assert validate_deck(nested).valid is True
+    report = audit_deck(nested, strict=True)
+    assert report.passed is True, [e.to_dict() for e in report.errors]
+
+    # 同一个堆叠面里没有 parent 时，审计仍会报重叠
+    flat = nested_deck(False)
+    flat_report = audit_deck(flat, strict=True)
+    assert flat_report.passed is False
+    assert any(e.category == "overlap" for e in flat_report.errors)
+
+    # 子对象自动排在容器之上
+    deck = parse_deck(pace_deck(nested))
+    resolved = resolve_scene(deck.scenes[0], deck.slide_width, deck.slide_height)
+    z = {o.id: o.z_index for f in resolved for o in (*f.shapes, *f.textboxes)}
+    assert z["inside"] > z["panel"]
+
+
+def test_parent_validation_rejects_bad_relationships() -> None:
+    base = nested_deck(True)
+    cases = {}
+    unknown = json.loads(json.dumps(base))
+    unknown["scenes"][0]["objects"][1]["parent"] = "ghost"
+    cases["unknown parent"] = unknown
+
+    self_parent = json.loads(json.dumps(base))
+    self_parent["scenes"][0]["objects"][0]["parent"] = "panel"
+    cases["its own parent"] = self_parent
+
+    cycle = json.loads(json.dumps(base))
+    cycle["scenes"][0]["objects"][0]["parent"] = "inside"
+    cases["cycles"] = cycle
+
+    bad_kind = json.loads(json.dumps(base))
+    bad_kind["scenes"][0]["objects"][1]["parent"] = "inside"
+    bad_kind["scenes"][0]["objects"][0]["parent"] = "inside"
+    cases["only 'shape'"] = bad_kind
+
+    for needle, deck in cases.items():
+        res = validate_deck(deck)
+        assert res.valid is False, needle
+        assert any(needle in err for err in res.errors), (needle, res.errors)
+
+
+def test_reserved_canvas_object_ids_are_rejected() -> None:
+    for bad_id, needle in (("title", "reserved"), ("reg_main_title", "reserved")):
+        deck = {
+            "title": "Reserved",
+            "scenes": [{
+                "id": "s1", "title": "Reserved", "layout": "canvas",
+                "objects": [{"id": bad_id, "kind": "textbox", "step": 1, "text": "x", "font_size": 20,
+                             "geometry": {"x": 0.1, "y": 0.1, "width": 0.2, "height": 0.05}}],
+                "frames": [{"visible_objects": [bad_id], "notes": ""}],
+            }],
+        }
+        res = validate_deck(deck)
+        assert res.valid is False
+        assert any(needle in err for err in res.errors), res.errors
+
+
+def test_onepager_fixture_rebuilds_hand_placed_page() -> None:
+    """A portrait of a hand-placed two-column page must stay audit-clean and 20 objects wide."""
+    fixture = Path("tests/fixtures/onepager_compare.json")
+    raw = json.loads(fixture.read_text(encoding="utf-8"))
+    assert validate_deck(raw).valid is True
+
+    report = audit_deck(raw, strict=True)
+    assert report.passed is True, [e.to_dict() for e in report.errors]
+    assert report.slide_count == 1
+
+    paced = pace_deck(raw)
+    deck = parse_deck(paced)
+    frames = resolve_scene(deck.scenes[0], deck.slide_width, deck.slide_height)
+    assert len(frames) == 1
+    placed = sum(len(getattr(frames[0], a)) for a in ("boxes", "shapes", "textboxes", "charts", "tables"))
+    assert placed == 20
+
+    # 容器与内部对象的层叠关系由 parent 推导，不依赖手写 z_index
+    z = {o.id: o.z_index for o in (*frames[0].shapes, *frames[0].textboxes)}
+    assert z["image_side__i1"] > z["image_side"]
+    assert z["image_side__i1_caption"] > z["image_side__i1"]
+
+
+def test_text_overflow_hint_reports_needed_height() -> None:
+    deck = nested_deck(True)
+    deck["scenes"][0]["objects"][1]["font_size"] = 40
+    deck["scenes"][0]["objects"][1]["geometry"]["height"] = 0.012
+    report = audit_deck(deck)
+    over = [e for e in report.warnings if e.category == "text_overflow"]
+    assert over, [w.to_dict() for w in report.warnings]
+    assert "need about" in over[0].message and "height" in over[0].message

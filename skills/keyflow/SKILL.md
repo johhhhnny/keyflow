@@ -75,6 +75,8 @@ Translate the Stage 0 brief into clean Stage 1 scenes. Do **not** hand-write `fr
    Put all prose explanations, caveats, citations, and presenter context into each node/child's **`note`** field (and scene `intro_note`).
 2. **Break Out of the Fixed Top-Header & 12-Col Grid Skeleton**:
    - **Full-Canvas Freedom (`show_title: false`)**: Set `"show_title": false` on `canvas` scenes whenever a centered hero statement, asymmetric split, or full-bleed visual should own the top of the slide instead of the fixed `y=86` header bar.
+   - **Containers Use `parent`, Not `z_index`**: declare `parent` on a pill/caption that sits inside a panel; the compiler stacks it above the container and the overlap audit treats the pair as nesting. Reserve `z_index` for genuine layering between unrelated objects.
+   - **`geometry` Is Safe-Area Relative**: normalized 0..1 inside the safe box (80..1840pt wide; below the title band to 72pt above the bottom), so a pixel-exact port divides by that box, not by 1920x1080.
    - **Spatial `geometry` / `anchor` / `z_index` First**: Prefer normalized `[0..1]` `geometry` (`{x, y, w, h, rotation}`) and relative `anchor` (`object_id`, `point`, `offset`) over `12-col grid + regions` so slides do not collapse into identical rectangular grid boxes.
    - **Break Component & Color Uniformity**: Vary `style_config.card_corner_px`, `surface` (`borderless`, `accent_bar`, `ghost`), custom SVG `shape` paths, and custom `palette` / `fill_hex` / `color_hex` instead of leaving every deck in identical rounded-rect theme defaults.
 3. **Structured Story Model & Evidence Grounding (Recommended for Analytical Decks)**:

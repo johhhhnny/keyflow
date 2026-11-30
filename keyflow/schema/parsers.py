@@ -212,6 +212,7 @@ def parse_deck(raw: dict[str, Any]) -> DeckSpec:
                         if isinstance(obj_raw.get("geometry"), dict)
                         else None
                     ),
+                    parent=str(obj_raw["parent"]) if obj_raw.get("parent") else None,
                     z_index=int(obj_raw.get("z_index", 0)),
                     group=str(obj_raw["group"]) if obj_raw.get("group") else None,
                     anchor=(
