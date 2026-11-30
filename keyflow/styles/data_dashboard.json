@@ -1,0 +1,239 @@
+{
+  "id": "data_dashboard",
+  "name": "Data Dashboard",
+  "theme": "data_dashboard",
+  "best_for": "数据密集型汇报、运营分析、KPI 复盘与业务洞察",
+  "visual_direction": "白底数据蓝：KPI 卡先行、图表验算、状态色只在阈值处出现",
+  "type_scale": [
+    56,
+    40,
+    30,
+    22,
+    16
+  ],
+  "grid": {
+    "columns": 12,
+    "gap": 24
+  },
+  "density": {
+    "max_objects": 10,
+    "max_cards": 6,
+    "hero_max_objects": 5,
+    "hero_font_size": 52
+  },
+  "allowed_kinds": [
+    "card",
+    "callout",
+    "textbox",
+    "shape",
+    "chart",
+    "table",
+    "image"
+  ],
+  "provenance": "codex-ppt-skill references/数据仪表盘风.md (MIT) — palette and status-color discipline ported; type scale, density and blueprints authored for KeyFlow",
+  "blueprints": [
+    {
+      "id": "kpi_strip",
+      "description": "四个关键指标横向并排",
+      "objects": [
+        {
+          "id": "h",
+          "kind": "textbox",
+          "text": "本期四个关键指标",
+          "font_size": 30,
+          "align": "left",
+          "color_hex": "#0F172A",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.06,
+            "width": 0.7,
+            "height": 0.07
+          }
+        },
+        {
+          "id": "k1",
+          "kind": "card",
+          "label": "收入",
+          "geometry": {
+            "x": 0.05,
+            "y": 0.26,
+            "width": 0.21,
+            "height": 0.34
+          },
+          "metric": "¥12.4M",
+          "sublabel": "+18% QoQ"
+        },
+        {
+          "id": "k2",
+          "kind": "card",
+          "label": "毛利",
+          "geometry": {
+            "x": 0.28,
+            "y": 0.26,
+            "width": 0.21,
+            "height": 0.34
+          },
+          "metric": "42%",
+          "sublabel": "+3.1pt"
+        },
+        {
+          "id": "k3",
+          "kind": "card",
+          "label": "取数时长",
+          "geometry": {
+            "x": 0.51,
+            "y": 0.26,
+            "width": 0.21,
+            "height": 0.34
+          },
+          "metric": "1.2h",
+          "sublabel": "-0.6h"
+        },
+        {
+          "id": "k4",
+          "kind": "card",
+          "label": "流失",
+          "geometry": {
+            "x": 0.74,
+            "y": 0.26,
+            "width": 0.21,
+            "height": 0.34
+          },
+          "metric": "1.8%",
+          "sublabel": "-0.4pt"
+        }
+      ]
+    },
+    {
+      "id": "trend_insight",
+      "description": "趋势图配一句结论卡",
+      "objects": [
+        {
+          "id": "trend",
+          "kind": "chart",
+          "chart": {
+            "chart_type": "line",
+            "categories": [
+              "Q1",
+              "Q2",
+              "Q3",
+              "Q4"
+            ],
+            "series": [
+              {
+                "name": "收入",
+                "values": [
+                  8,
+                  10.5,
+                  9.8,
+                  12.4
+                ]
+              },
+              {
+                "name": "成本",
+                "values": [
+                  5,
+                  6.4,
+                  6.9,
+                  7.2
+                ]
+              }
+            ]
+          },
+          "geometry": {
+            "x": 0.04,
+            "y": 0.1,
+            "width": 0.62,
+            "height": 0.72
+          }
+        },
+        {
+          "id": "insight",
+          "kind": "card",
+          "label": "读法",
+          "geometry": {
+            "x": 0.7,
+            "y": 0.16,
+            "width": 0.26,
+            "height": 0.3
+          },
+          "sublabel": "增速差在 Q3 后扩大",
+          "variant": "accent"
+        },
+        {
+          "id": "note",
+          "kind": "textbox",
+          "text": "口径：含税前收入，成本含分成",
+          "font_size": 16,
+          "align": "left",
+          "color_hex": "#64748B",
+          "geometry": {
+            "x": 0.7,
+            "y": 0.52,
+            "width": 0.26,
+            "height": 0.1
+          }
+        }
+      ]
+    },
+    {
+      "id": "status_list",
+      "description": "三条状态行，适合告警与待办",
+      "objects": [
+        {
+          "id": "h2",
+          "kind": "textbox",
+          "text": "需要关注的三件事",
+          "font_size": 30,
+          "align": "left",
+          "color_hex": "#0F172A",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.06,
+            "width": 0.6,
+            "height": 0.07
+          }
+        },
+        {
+          "id": "s1",
+          "kind": "card",
+          "label": "渠道成本",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.24,
+            "width": 0.88,
+            "height": 0.16
+          },
+          "metric": "+38%",
+          "sublabel": "同比"
+        },
+        {
+          "id": "s2",
+          "kind": "card",
+          "label": "复购率",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.44,
+            "width": 0.88,
+            "height": 0.16
+          },
+          "metric": "-6pt",
+          "sublabel": "连续两季"
+        },
+        {
+          "id": "s3",
+          "kind": "card",
+          "label": "履约时效",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.64,
+            "width": 0.88,
+            "height": 0.16
+          },
+          "metric": "稳定",
+          "sublabel": "无明显变化"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,237 @@
+{
+  "id": "party_red",
+  "name": "Party Red",
+  "theme": "party_red",
+  "best_for": "党政机关、国企事业单位的工作汇报、政策宣讲、党建学习与年度总结",
+  "visual_direction": "暖象牙底配中国红：标题红、正文墨黑，金色只做点缀，横幅式标题承载权威感",
+  "type_scale": [
+    60,
+    42,
+    32,
+    24,
+    18
+  ],
+  "grid": {
+    "columns": 12,
+    "gap": 24
+  },
+  "density": {
+    "max_objects": 9,
+    "max_cards": 6,
+    "hero_max_objects": 5,
+    "hero_font_size": 56
+  },
+  "allowed_kinds": [
+    "card",
+    "textbox",
+    "shape",
+    "chart",
+    "table",
+    "image"
+  ],
+  "provenance": "codex-ppt-skill references/党政红风格.md (MIT) — palette, gold discipline and banner posture ported; type scale, density and blueprints authored for KeyFlow",
+  "blueprints": [
+    {
+      "id": "work_report",
+      "description": "年度总结：一句总述加三项工作成效",
+      "objects": [
+        {
+          "id": "report_title",
+          "kind": "textbox",
+          "text": "年度工作总述：一句话概括全年",
+          "font_size": 42,
+          "align": "left",
+          "color_hex": "#C41E3A",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.07,
+            "width": 0.8,
+            "height": 0.1
+          }
+        },
+        {
+          "id": "a1",
+          "kind": "card",
+          "label": "重点工作一",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.26,
+            "width": 0.27,
+            "height": 0.32
+          },
+          "metric": "12 项",
+          "sublabel": "完成率 100%"
+        },
+        {
+          "id": "a2",
+          "kind": "card",
+          "label": "重点工作二",
+          "geometry": {
+            "x": 0.36,
+            "y": 0.26,
+            "width": 0.27,
+            "height": 0.32
+          },
+          "metric": "8 项",
+          "sublabel": "提前完成"
+        },
+        {
+          "id": "a3",
+          "kind": "card",
+          "label": "重点工作三",
+          "geometry": {
+            "x": 0.66,
+            "y": 0.26,
+            "width": 0.27,
+            "height": 0.32
+          },
+          "metric": "3 项",
+          "sublabel": "稳步推进"
+        },
+        {
+          "id": "next",
+          "kind": "textbox",
+          "text": "下一步：把成效转成机制",
+          "font_size": 24,
+          "align": "left",
+          "color_hex": "#4A4A4A",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.66,
+            "width": 0.7,
+            "height": 0.07
+          }
+        }
+      ]
+    },
+    {
+      "id": "policy_points",
+      "description": "四项政策要点，编号加短句",
+      "objects": [
+        {
+          "id": "p_title",
+          "kind": "textbox",
+          "text": "政策要点",
+          "font_size": 32,
+          "align": "left",
+          "color_hex": "#C41E3A",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.06,
+            "width": 0.4,
+            "height": 0.07
+          }
+        },
+        {
+          "id": "p1",
+          "kind": "card",
+          "label": "坚持一条主线",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.2,
+            "width": 0.42,
+            "height": 0.16
+          },
+          "metric": "01"
+        },
+        {
+          "id": "p2",
+          "kind": "card",
+          "label": "抓好两个重点",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.4,
+            "width": 0.42,
+            "height": 0.16
+          },
+          "metric": "02"
+        },
+        {
+          "id": "p3",
+          "kind": "card",
+          "label": "做实三项保障",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.6,
+            "width": 0.42,
+            "height": 0.16
+          },
+          "metric": "03"
+        },
+        {
+          "id": "p4",
+          "kind": "card",
+          "label": "形成一个闭环",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.8,
+            "width": 0.42,
+            "height": 0.16
+          },
+          "metric": "04",
+          "variant": "accent"
+        }
+      ]
+    },
+    {
+      "id": "honor_banner",
+      "description": "红底横幅承载主张，配两个数字",
+      "objects": [
+        {
+          "id": "banner",
+          "kind": "shape",
+          "shape_type": "rect",
+          "fill_hex": "#C41E3A",
+          "geometry": {
+            "x": 0.04,
+            "y": 0.12,
+            "width": 0.92,
+            "height": 0.28
+          }
+        },
+        {
+          "id": "banner_text",
+          "kind": "textbox",
+          "text": "横幅：一句需要被记住的话",
+          "font_size": 42,
+          "align": "left",
+          "color_hex": "#FFFFFF",
+          "geometry": {
+            "x": 0.07,
+            "y": 0.19,
+            "width": 0.84,
+            "height": 0.12
+          },
+          "parent": "banner",
+          "fill_hex": "#C41E3A"
+        },
+        {
+          "id": "m1",
+          "kind": "card",
+          "label": "集体荣誉",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.5,
+            "width": 0.42,
+            "height": 0.26
+          },
+          "metric": "5 项",
+          "sublabel": "省部级"
+        },
+        {
+          "id": "m2",
+          "kind": "card",
+          "label": "个人荣誉",
+          "geometry": {
+            "x": 0.52,
+            "y": 0.5,
+            "width": 0.42,
+            "height": 0.26
+          },
+          "metric": "18 人",
+          "sublabel": "市厅级"
+        }
+      ]
+    }
+  ]
+}

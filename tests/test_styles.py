@@ -71,8 +71,13 @@ def test_builtin_styles_are_well_formed() -> None:
     [(style.id, bp.id) for style in STYLES.values() for bp in style.blueprints],
 )
 def test_every_blueprint_stamps_a_clean_scene(tmp_path: Path, style_id: str, blueprint_id: str) -> None:
-    (tmp_path / "hero.png").write_bytes(PNG_8x4)
     deck = _deck_from_blueprint(style_id, blueprint_id)
+    # Every bitmap a blueprint references must exist for the compile step.
+    for scene in deck["scenes"]:
+        for obj in scene["objects"]:
+            src = (obj.get("image") or {}).get("src")
+            if src:
+                (tmp_path / src).write_bytes(PNG_8x4)
     res = validate_deck(deck)
     assert res.valid is True, res.errors
     rep = audit_deck(deck, strict=True)

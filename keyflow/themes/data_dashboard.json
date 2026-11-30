@@ -1,0 +1,154 @@
+{
+  "name": "data_dashboard",
+  "description": "Data dashboard (ported from codex-ppt-skill 数据仪表盘风, MIT): white field, data blue with cyan/purple series, status colors used sparingly.",
+  "bg_rgb": [
+    248,
+    250,
+    252
+  ],
+  "title_rgb": [
+    0.0588,
+    0.0902,
+    0.1647
+  ],
+  "subtitle_rgb": [
+    0.3922,
+    0.4549,
+    0.5451
+  ],
+  "card_fill_rgb": [
+    1.0,
+    1.0,
+    1.0
+  ],
+  "card_border_rgb": [
+    0.651,
+    0.6706,
+    0.6941
+  ],
+  "subcard_fill_rgb": [
+    0.9608,
+    0.9725,
+    0.9882
+  ],
+  "accent_fill_rgb": [
+    0.9373,
+    0.9647,
+    1.0
+  ],
+  "accent_border_rgb": [
+    0.1451,
+    0.3882,
+    0.9216
+  ],
+  "success_fill_rgb": [
+    0.9255,
+    0.9922,
+    0.9608
+  ],
+  "success_border_rgb": [
+    0.0627,
+    0.7255,
+    0.5059
+  ],
+  "warn_fill_rgb": [
+    1.0,
+    0.9843,
+    0.9216
+  ],
+  "warn_border_rgb": [
+    0.9608,
+    0.6196,
+    0.0431
+  ],
+  "group_fill_rgba": [
+    0.0588,
+    0.0902,
+    0.1647,
+    0.05
+  ],
+  "group_border_rgb": [
+    0.651,
+    0.6706,
+    0.6941
+  ],
+  "arrow_rgb": [
+    0.1451,
+    0.3882,
+    0.9216
+  ],
+  "text_rgb": [
+    0.0588,
+    0.0902,
+    0.1647
+  ],
+  "sublabel_rgb": [
+    0.3922,
+    0.4549,
+    0.5451
+  ],
+  "badge_text_rgb": [
+    0.1137,
+    0.3059,
+    0.8471
+  ],
+  "metric_text_rgb": [
+    0.1451,
+    0.3882,
+    0.9216
+  ],
+  "accent_text_rgb": [
+    0.1137,
+    0.3059,
+    0.8471
+  ],
+  "flow_node_fill_rgb": [
+    0.9333,
+    0.9569,
+    1.0
+  ],
+  "segment_palette": [
+    [
+      0.0627,
+      0.7255,
+      0.5059
+    ],
+    [
+      0.1451,
+      0.3882,
+      0.9216
+    ],
+    [
+      0.0235,
+      0.7137,
+      0.8314
+    ],
+    [
+      0.5451,
+      0.3608,
+      0.9647
+    ],
+    [
+      0.9608,
+      0.6196,
+      0.0431
+    ],
+    [
+      0.9373,
+      0.2667,
+      0.2667
+    ]
+  ],
+  "font_title": "Helvetica Neue",
+  "font_body": "PingFang SC",
+  "bg_gradient_end_rgb": [
+    239,
+    244,
+    250
+  ],
+  "bg_gradient_angle": 180.0,
+  "card_corner_px": 12,
+  "elevation_surface_delta": 0.02,
+  "elevation_border_width": 1.2,
+  "elevation_shadow": false
+}

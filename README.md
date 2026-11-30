@@ -232,7 +232,7 @@ A `theme` answers "which colors". A `style` answers "how this deck looks": which
 { "title": "Q3 review", "style": "slate_dark", "scenes": [/* … */] }
 ```
 
-Five ship built in: `slate_dark` (dark technical/data), `paper_light` (light editorial/research), `midnight_indigo` (stage-lit narrative), plus `clean_professional` and `mckinsey` ported from [codex-ppt-skill](https://github.com/ningzimu/codex-ppt-skill) (MIT) — the palettes and avoidance rules carried over, the type scale, density and blueprints were authored for the compiler. Each carries:
+Nine ship built in: `slate_dark` (dark technical/data), `paper_light` (light editorial/research), `midnight_indigo` (stage-lit narrative), plus six ported from [codex-ppt-skill](https://github.com/ningzimu/codex-ppt-skill) (MIT) — `clean_professional`, `mckinsey`, `academic_defense`, `data_dashboard`, `teaching_courseware`, `party_red`. The palettes and avoidance rules carried over; type scales, density and blueprints were authored for the compiler. The six directions that were not ported, and why, are in [`keyflow/styles/README.md`](keyflow/styles/README.md). Each carries:
 
 - **`type_scale`** — the only sizes allowed, e.g. `92, 58, 40, 28, 22, 18`.
 - **`density`** — `max_objects`, `max_cards`, plus `hero_max_objects` / `hero_font_size` for full-bleed statement slides.

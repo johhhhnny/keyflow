@@ -1,0 +1,149 @@
+{
+  "name": "party_red",
+  "description": "Party / government red (ported from codex-ppt-skill 党政红风格, MIT): Chinese red on warm ivory, matte gold as the only ornament.",
+  "bg_rgb": [
+    255,
+    249,
+    242
+  ],
+  "title_rgb": [
+    0.7686,
+    0.1176,
+    0.2275
+  ],
+  "subtitle_rgb": [
+    0.2902,
+    0.2902,
+    0.2902
+  ],
+  "card_fill_rgb": [
+    1.0,
+    1.0,
+    1.0
+  ],
+  "card_border_rgb": [
+    0.6667,
+    0.6275,
+    0.5843
+  ],
+  "subcard_fill_rgb": [
+    0.9843,
+    0.9294,
+    0.9373
+  ],
+  "accent_fill_rgb": [
+    0.9843,
+    0.9294,
+    0.9373
+  ],
+  "accent_border_rgb": [
+    0.6196,
+    0.0824,
+    0.1882
+  ],
+  "success_fill_rgb": [
+    0.9333,
+    0.9647,
+    0.9451
+  ],
+  "success_border_rgb": [
+    0.1176,
+    0.4196,
+    0.2706
+  ],
+  "warn_fill_rgb": [
+    0.9843,
+    0.9294,
+    0.9373
+  ],
+  "warn_border_rgb": [
+    0.6196,
+    0.0824,
+    0.1882
+  ],
+  "group_fill_rgba": [
+    0.7686,
+    0.1176,
+    0.2275,
+    0.05
+  ],
+  "group_border_rgb": [
+    0.6667,
+    0.6275,
+    0.5843
+  ],
+  "arrow_rgb": [
+    0.6196,
+    0.0824,
+    0.1882
+  ],
+  "text_rgb": [
+    0.149,
+    0.149,
+    0.149
+  ],
+  "sublabel_rgb": [
+    0.4196,
+    0.3569,
+    0.3059
+  ],
+  "badge_text_rgb": [
+    0.6196,
+    0.0824,
+    0.1882
+  ],
+  "metric_text_rgb": [
+    0.7059,
+    0.0706,
+    0.098
+  ],
+  "accent_text_rgb": [
+    0.6196,
+    0.0824,
+    0.1882
+  ],
+  "flow_node_fill_rgb": [
+    0.9922,
+    0.9529,
+    0.9569
+  ],
+  "segment_palette": [
+    [
+      0.6196,
+      0.0824,
+      0.1882
+    ],
+    [
+      0.8392,
+      0.6588,
+      0.2941
+    ],
+    [
+      0.7686,
+      0.1176,
+      0.2275
+    ],
+    [
+      0.149,
+      0.149,
+      0.149
+    ],
+    [
+      0.4196,
+      0.4471,
+      0.502
+    ]
+  ],
+  "font_title": "Helvetica Neue",
+  "font_body": "PingFang SC",
+  "bg_gradient_end_rgb": [
+    247,
+    239,
+    228
+  ],
+  "bg_gradient_angle": 180.0,
+  "card_corner_px": 6,
+  "elevation_surface_delta": 0.02,
+  "elevation_border_width": 1.2,
+  "elevation_shadow": false
+}

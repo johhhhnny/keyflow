@@ -1,0 +1,262 @@
+{
+  "id": "teaching_courseware",
+  "name": "Teaching Courseware",
+  "theme": "teaching_courseware",
+  "best_for": "高校课程、专题培训、概念讲解与知识科普",
+  "visual_direction": "白底教学蓝：一页只讲一个概念，定义—例子—反例，步骤用序号不用箭头",
+  "type_scale": [
+    52,
+    38,
+    30,
+    24,
+    18
+  ],
+  "grid": {
+    "columns": 12,
+    "gap": 24
+  },
+  "density": {
+    "max_objects": 9,
+    "max_cards": 5,
+    "hero_max_objects": 6,
+    "hero_font_size": 48
+  },
+  "allowed_kinds": [
+    "card",
+    "callout",
+    "textbox",
+    "shape",
+    "chart",
+    "table",
+    "image"
+  ],
+  "provenance": "codex-ppt-skill references/教学课件风.md (MIT) — palette and teaching structure ported; type scale, density and blueprints authored for KeyFlow",
+  "blueprints": [
+    {
+      "id": "concept_triad",
+      "description": "定义、例子、反例三联，适合讲清一个概念",
+      "objects": [
+        {
+          "id": "c",
+          "kind": "textbox",
+          "text": "概念名：一句话定义",
+          "font_size": 38,
+          "align": "left",
+          "color_hex": "#0B2E6D",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.07,
+            "width": 0.8,
+            "height": 0.09
+          }
+        },
+        {
+          "id": "def",
+          "kind": "card",
+          "label": "定义",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.24,
+            "width": 0.27,
+            "height": 0.34
+          },
+          "sublabel": "关键条件"
+        },
+        {
+          "id": "example",
+          "kind": "card",
+          "label": "例子",
+          "geometry": {
+            "x": 0.36,
+            "y": 0.24,
+            "width": 0.27,
+            "height": 0.34
+          },
+          "sublabel": "贴近听众场景"
+        },
+        {
+          "id": "counter",
+          "kind": "card",
+          "label": "反例",
+          "geometry": {
+            "x": 0.66,
+            "y": 0.24,
+            "width": 0.27,
+            "height": 0.34
+          },
+          "sublabel": "常见误解",
+          "variant": "muted"
+        },
+        {
+          "id": "check",
+          "kind": "textbox",
+          "text": "检验：让你的同伴举一个反例",
+          "font_size": 24,
+          "align": "left",
+          "color_hex": "#4B5563",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.64,
+            "width": 0.7,
+            "height": 0.07
+          }
+        }
+      ]
+    },
+    {
+      "id": "four_steps",
+      "description": "四步讲解，序号承载顺序",
+      "objects": [
+        {
+          "id": "rule",
+          "kind": "shape",
+          "shape_type": "rect",
+          "fill_hex": "#D7E0EA",
+          "geometry": {
+            "x": 0.08,
+            "y": 0.3,
+            "width": 0.84,
+            "height": 0.002
+          }
+        },
+        {
+          "id": "st1",
+          "kind": "card",
+          "label": "第一步",
+          "geometry": {
+            "x": 0.05,
+            "y": 0.36,
+            "width": 0.21,
+            "height": 0.28
+          },
+          "metric": "01"
+        },
+        {
+          "id": "st2",
+          "kind": "card",
+          "label": "第二步",
+          "geometry": {
+            "x": 0.28,
+            "y": 0.36,
+            "width": 0.21,
+            "height": 0.28
+          },
+          "metric": "02"
+        },
+        {
+          "id": "st3",
+          "kind": "card",
+          "label": "第三步",
+          "geometry": {
+            "x": 0.51,
+            "y": 0.36,
+            "width": 0.21,
+            "height": 0.28
+          },
+          "metric": "03"
+        },
+        {
+          "id": "st4",
+          "kind": "card",
+          "label": "第四步",
+          "geometry": {
+            "x": 0.74,
+            "y": 0.36,
+            "width": 0.21,
+            "height": 0.28
+          },
+          "metric": "04",
+          "variant": "accent"
+        },
+        {
+          "id": "why",
+          "kind": "textbox",
+          "text": "为什么是这个顺序：一句话解释依赖关系",
+          "font_size": 24,
+          "align": "left",
+          "color_hex": "#4B5563",
+          "geometry": {
+            "x": 0.05,
+            "y": 0.7,
+            "width": 0.8,
+            "height": 0.07
+          }
+        }
+      ]
+    },
+    {
+      "id": "compare_two",
+      "description": "两栏对比，中间一条分隔线",
+      "objects": [
+        {
+          "id": "split",
+          "kind": "shape",
+          "shape_type": "rect",
+          "fill_hex": "#D7E0EA",
+          "geometry": {
+            "x": 0.497,
+            "y": 0.1,
+            "width": 0.002,
+            "height": 0.66
+          }
+        },
+        {
+          "id": "left_h",
+          "kind": "textbox",
+          "text": "方案 A",
+          "font_size": 30,
+          "align": "left",
+          "color_hex": "#0B2E6D",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.1,
+            "width": 0.4,
+            "height": 0.07
+          }
+        },
+        {
+          "id": "left_b",
+          "kind": "textbox",
+          "text": "优点两条，缺点一条，用完整句子写",
+          "font_size": 24,
+          "align": "left",
+          "color_hex": "#1F2937",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.19,
+            "width": 0.4,
+            "height": 0.4
+          }
+        },
+        {
+          "id": "right_h",
+          "kind": "textbox",
+          "text": "方案 B",
+          "font_size": 30,
+          "align": "left",
+          "color_hex": "#0B2E6D",
+          "geometry": {
+            "x": 0.53,
+            "y": 0.1,
+            "width": 0.4,
+            "height": 0.07
+          }
+        },
+        {
+          "id": "right_b",
+          "kind": "textbox",
+          "text": "优点两条，缺点一条，用完整句子写",
+          "font_size": 24,
+          "align": "left",
+          "color_hex": "#1F2937",
+          "geometry": {
+            "x": 0.53,
+            "y": 0.19,
+            "width": 0.4,
+            "height": 0.4
+          }
+        }
+      ]
+    }
+  ]
+}

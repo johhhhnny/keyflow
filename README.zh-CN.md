@@ -223,7 +223,7 @@ KeyFlow 的版式与分页规则围绕以下几个实际体验问题而定：
 { "title": "Q3 复盘", "style": "slate_dark", "scenes": [/* … */] }
 ```
 
-内置五套：`slate_dark`（深色技术/数据）、`paper_light`（浅色文档/研究）、`midnight_indigo`（深靛蓝叙事），以及从 [codex-ppt-skill](https://github.com/ningzimu/codex-ppt-skill)（MIT）移植的 `clean_professional`（清爽专业）与 `mckinsey`（咨询风）——移植的是调色与禁忌，字号阶梯、密度与构图是按编译器口径重写的。每套包含：
+内置九套：`slate_dark`（深色技术/数据）、`paper_light`（浅色文档/研究）、`midnight_indigo`（深靛蓝叙事），以及从 [codex-ppt-skill](https://github.com/ningzimu/codex-ppt-skill)（MIT）的 12 个参考风格中移植的 6 套——`clean_professional`（清爽专业）、`mckinsey`（咨询）、`academic_defense`（科研答辩）、`data_dashboard`（数据仪表盘）、`teaching_courseware`（教学课件）、`party_red`（党政红）。移植的是调色与禁忌，字号阶梯、密度与构图按编译器口径重写；未移植的 6 套（手绘、插画、纸感类）及理由见 [`keyflow/styles/README.md`](keyflow/styles/README.md)。每套包含：
 
 - **`type_scale`**：唯一允许的字号阶梯，例如 `92, 58, 40, 28, 22, 18`。
 - **`density`**：`max_objects`（一页对象上限）、`max_cards`（卡片上限）、`hero_max_objects` / `hero_font_size`（全幅主张页的独立配额）。

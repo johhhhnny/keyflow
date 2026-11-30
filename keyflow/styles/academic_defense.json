@@ -1,0 +1,237 @@
+{
+  "id": "academic_defense",
+  "name": "Academic Defense",
+  "theme": "academic_defense",
+  "best_for": "科研申报、基金答辩、中期检查、论文答辩与结题验收",
+  "visual_direction": "白底学术蓝：标题深蓝、正文墨黑，正式红只给结论与风险；证据优先于修辞",
+  "type_scale": [
+    48,
+    36,
+    28,
+    22,
+    18
+  ],
+  "grid": {
+    "columns": 12,
+    "gap": 22
+  },
+  "density": {
+    "max_objects": 9,
+    "max_cards": 5,
+    "hero_max_objects": 6,
+    "hero_font_size": 44
+  },
+  "allowed_kinds": [
+    "card",
+    "textbox",
+    "shape",
+    "chart",
+    "table",
+    "image"
+  ],
+  "provenance": "codex-ppt-skill references/科研答辩风.md (MIT) — palette and restraint rules ported; type scale, density and blueprints authored for KeyFlow",
+  "blueprints": [
+    {
+      "id": "hypothesis_evidence",
+      "description": "假设—方法—结果三段证据链",
+      "objects": [
+        {
+          "id": "claim",
+          "kind": "textbox",
+          "text": "研究假设：一句话陈述可证伪的判断",
+          "font_size": 36,
+          "align": "left",
+          "color_hex": "#003F8F",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.07,
+            "width": 0.8,
+            "height": 0.08
+          }
+        },
+        {
+          "id": "method",
+          "kind": "card",
+          "label": "方法",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.22,
+            "width": 0.27,
+            "height": 0.32
+          },
+          "sublabel": "样本与手段"
+        },
+        {
+          "id": "result",
+          "kind": "card",
+          "label": "结果",
+          "geometry": {
+            "x": 0.36,
+            "y": 0.22,
+            "width": 0.27,
+            "height": 0.32
+          },
+          "metric": "p<0.01",
+          "sublabel": "显著性"
+        },
+        {
+          "id": "limit",
+          "kind": "card",
+          "label": "局限",
+          "geometry": {
+            "x": 0.66,
+            "y": 0.22,
+            "width": 0.27,
+            "height": 0.32
+          },
+          "sublabel": "待验证边界",
+          "variant": "muted"
+        },
+        {
+          "id": "so_what",
+          "kind": "textbox",
+          "text": "结论：因此可以（或不能）支持该假设",
+          "font_size": 22,
+          "align": "left",
+          "color_hex": "#B5121B",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.62,
+            "width": 0.8,
+            "height": 0.08
+          }
+        }
+      ]
+    },
+    {
+      "id": "result_table",
+      "description": "主结果表加一句读法",
+      "objects": [
+        {
+          "id": "t_title",
+          "kind": "textbox",
+          "text": "主结果",
+          "font_size": 28,
+          "align": "left",
+          "color_hex": "#003F8F",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.06,
+            "width": 0.4,
+            "height": 0.06
+          }
+        },
+        {
+          "id": "tbl",
+          "kind": "table",
+          "table": {
+            "headers": [
+              "指标",
+              "基线",
+              "本文",
+              "提升"
+            ],
+            "rows": [
+              [
+                "",
+                "",
+                "",
+                ""
+              ],
+              [
+                "",
+                "",
+                "",
+                ""
+              ]
+            ],
+            "highlight_cols": [
+              3
+            ]
+          },
+          "geometry": {
+            "x": 0.06,
+            "y": 0.16,
+            "width": 0.88,
+            "height": 0.44
+          }
+        },
+        {
+          "id": "reading",
+          "kind": "textbox",
+          "text": "读法：只有第三列显著时才值得讨论机制",
+          "font_size": 18,
+          "align": "left",
+          "color_hex": "#333333",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.66,
+            "width": 0.8,
+            "height": 0.07
+          }
+        }
+      ]
+    },
+    {
+      "id": "figure_and_reading",
+      "description": "实验图加图注与一句结论",
+      "objects": [
+        {
+          "id": "figure",
+          "kind": "image",
+          "image": {
+            "src": "figure.png",
+            "fit": "fit",
+            "alt": "实验图"
+          },
+          "geometry": {
+            "x": 0.05,
+            "y": 0.1,
+            "width": 0.56,
+            "height": 0.6
+          }
+        },
+        {
+          "id": "fig_caption",
+          "kind": "textbox",
+          "text": "图 1：说明这张图在看什么变量",
+          "font_size": 18,
+          "align": "left",
+          "color_hex": "#5A6270",
+          "geometry": {
+            "x": 0.05,
+            "y": 0.72,
+            "width": 0.56,
+            "height": 0.06
+          }
+        },
+        {
+          "id": "fig_reading",
+          "kind": "card",
+          "label": "图说明了什么",
+          "geometry": {
+            "x": 0.66,
+            "y": 0.18,
+            "width": 0.28,
+            "height": 0.34
+          },
+          "variant": "accent"
+        },
+        {
+          "id": "fig_note",
+          "kind": "textbox",
+          "text": "对照组的偏差已在下文讨论",
+          "font_size": 18,
+          "align": "left",
+          "color_hex": "#5A6270",
+          "geometry": {
+            "x": 0.66,
+            "y": 0.56,
+            "width": 0.28,
+            "height": 0.1
+          }
+        }
+      ]
+    }
+  ]
+}

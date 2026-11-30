@@ -10,6 +10,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added: ported styles from codex-ppt-skill
 
+Six of the twelve reference directions now ship as styles: `clean_professional`,
+`mckinsey`, `academic_defense`, `data_dashboard`, `teaching_courseware`,
+`party_red`. Each has its own theme, a three-blueprint set, and a `provenance`
+line. The six that were rejected (hand-drawn, illustration, paper-texture
+directions) are documented with reasons in `keyflow/styles/README.md`.
+
 `clean_professional` and `mckinsey` are ported from codex-ppt-skill's
 `references/` (MIT): their palettes and avoidance rules came across directly,
 but the borders and categorical colors had to be re-tuned — their palettes are
