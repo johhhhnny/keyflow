@@ -309,3 +309,35 @@ def test_render_image_without_mask_uses_own_box(tmp_path: Path) -> None:
     html = render_keyx_html(keyx, tmp_path / "p.html").html_path.read_text(encoding="utf-8")
     assert "width:480px;height:270px" in html
     assert "left:0px;top:0px;width:480px;height:270px" in html
+
+
+def test_render_text_runs_emits_styled_spans(tmp_path: Path) -> None:
+    obj = {
+        "textbox": {
+            "identifier": "s1_headline",
+            "geometry": {"position": {"x": 100.0, "y": 100.0}, "size": {"width": 900.0, "height": 90.0}},
+            "paragraph_properties": {
+                "alignment": "left",
+                "character_properties": {
+                    "font_size": 40.0,
+                    "bold": False,
+                    "font_name": "PingFang SC",
+                    "character_fill": {"color": {"rgba": {"red": 0.9, "green": 0.91, "blue": 0.93, "alpha": 1.0}}},
+                },
+            },
+            "text": {
+                "text_runs": [
+                    {"string": "普通 ", "style": {"font_size": 40.0, "bold": False,
+                                                "character_fill": {"color": {"rgba": {"red": 0.9, "green": 0.91, "blue": 0.93, "alpha": 1.0}}}}},
+                    {"string": "重点", "style": {"font_size": 48.0, "bold": True,
+                                                "character_fill": {"color": {"rgba": {"red": 0.96, "green": 0.77, "blue": 0.31, "alpha": 1.0}}}}},
+                ]
+            },
+        }
+    }
+    keyx = _write_keyx(tmp_path / "runs.keyx", [obj])
+    html = render_keyx_html(keyx, tmp_path / "p.html").html_path.read_text(encoding="utf-8")
+    assert html.count("<span style=") == 2
+    assert "重点" in html and "普通 " in html
+    assert "font-size:48px;font-weight:700" in html
+    assert "rgba(245,196,79,1.0)" in html or "rgba(244.8,196.35,79.05,1.0)" in html or "244.8" in html

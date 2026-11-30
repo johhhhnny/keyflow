@@ -204,6 +204,16 @@ class ImageSpec:
 
 
 @dataclass(slots=True)
+class TextRunSpec:
+    """One styled span inside a textbox; unset fields inherit the textbox's own style."""
+
+    text: str
+    bold: bool | None = None
+    color_hex: str | None = None
+    font_size: float | None = None
+
+
+@dataclass(slots=True)
 class CanvasObjectSpec:
     """One freeform visual object aligned to native .keyx primitives."""
 
@@ -238,6 +248,7 @@ class CanvasObjectSpec:
     anchor: AnchorSpec | None = None
     chart: ChartSpec | None = None
     image: ImageSpec | None = None
+    runs: list[TextRunSpec] = field(default_factory=list)
     table: TableSpec | None = None
 
 

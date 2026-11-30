@@ -18,6 +18,30 @@ from keyflow.schema.references import (
 from keyflow.themes import is_valid_hex_color
 
 
+def _validate_text_runs(runs: Any, path: str, errors: list[str]) -> None:
+    """Validate an inline rich-text run list (styled spans inside one textbox)."""
+    if not isinstance(runs, list) or not runs:
+        errors.append(f"{path}.runs: must be a non-empty list.")
+        return
+    for r_idx, run in enumerate(runs):
+        here = f"{path}.runs[{r_idx}]"
+        if not isinstance(run, dict):
+            errors.append(f"{here}: must be an object.")
+            continue
+        _check_allowed_keys(run, "text_run", here, errors)
+        text = run.get("text")
+        if not isinstance(text, str):
+            errors.append(f"{here}: missing 'text'.")
+        if run.get("bold") is not None and not isinstance(run["bold"], bool):
+            errors.append(f"{here}.bold must be a boolean.")
+        if run.get("color_hex") is not None and not is_valid_hex_color(str(run["color_hex"])):
+            errors.append(f"{here}.color_hex: invalid hex color '{run['color_hex']}'.")
+        if run.get("font_size") is not None:
+            size = _as_float(run["font_size"])
+            if size is None or size < 10 or size > 140:
+                errors.append(f"{here}.font_size must be a number in [10, 140].")
+
+
 _IMAGE_SUFFIXES = re.compile(r"\.(png|jpe?g|webp|gif)$", re.IGNORECASE)
 
 
@@ -273,8 +297,18 @@ def _validate_canvas_scene(
                     warnings,
                 )
         elif kind == "textbox":
-            if not isinstance(obj.get("text"), str) or not obj.get("text"):
-                errors.append(f"{prefix}.objects['{oid}']: kind='textbox' requires non-empty 'text'.")
+            runs = obj.get("runs")
+            if runs is not None:
+                _validate_text_runs(runs, f"{prefix}.objects['{oid}']", errors)
+                has_runs = isinstance(runs, list) and any(
+                    isinstance(r, dict) and isinstance(r.get("text"), str) and r["text"] for r in runs
+                )
+            else:
+                has_runs = False
+            if not has_runs and (not isinstance(obj.get("text"), str) or not obj.get("text")):
+                errors.append(
+                    f"{prefix}.objects['{oid}']: kind='textbox' requires non-empty 'text' or 'runs'."
+                )
         elif kind == "shape":
             st = obj.get("shape_type", "rounded_rect")
             if not _is_in(st, valid_shape_types):

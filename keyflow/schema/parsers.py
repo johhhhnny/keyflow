@@ -23,6 +23,7 @@ from keyflow.schema.models import (
     StoryModelSpec,
     StyleConfigSpec,
     TableSpec,
+    TextRunSpec,
 )
 
 
@@ -213,6 +214,16 @@ def parse_deck(raw: dict[str, Any]) -> DeckSpec:
                         if isinstance(obj_raw.get("geometry"), dict)
                         else None
                     ),
+                    runs=[
+                        TextRunSpec(
+                            text=str(r.get("text", "")),
+                            bold=r.get("bold"),
+                            color_hex=str(r["color_hex"]) if r.get("color_hex") else None,
+                            font_size=float(r["font_size"]) if r.get("font_size") is not None else None,
+                        )
+                        for r in obj_raw.get("runs", [])
+                        if isinstance(r, dict)
+                    ],
                     image=(
                         ImageSpec(
                             src=str(obj_raw["image"]["src"]),

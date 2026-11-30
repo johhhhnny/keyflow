@@ -189,6 +189,9 @@ Every scene is a canvas. Declare `grid` (12 columns by default), split it into n
 - **`image.fit`**: `fill` covers the box and crops the overhang through a native mask, `fit` letterboxes inside the
   box, `stretch` distorts. Images also render in `keyflow preview --html`, so a deck can be reviewed without Keynote. `src` is a path relative to the deck JSON (or `--asset-root` / MCP `input_path`
   directory) or an inline `data:image/...;base64,...` URI, which is what you use for generated bitmaps.
+- **Rich text (`runs`)**: a `textbox` may carry `runs: [{text, bold?, color_hex?, font_size?}, …]` instead of a plain
+  `text`. Unset fields inherit the textbox style, and the audit still measures overflow against the concatenated
+  string. Use it to emphasise one clause — `3.5×`, a product name, a warning — without breaking the line.
 - **Nesting with `parent`**: set `parent: "<shape id>"` on an object to place it inside that container. Children
   stack one layer above their parent automatically, so a dashed panel and its pills never trip the overlap audit.
 - **Geometry frame**: `geometry` is normalized inside the scene's **safe area** (x spans 80..1840pt of a 1920pt

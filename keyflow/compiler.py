@@ -388,6 +388,28 @@ def _render_slide(
             fill=t_fill,
             alignment=_ALIGN_MAP.get(tb.align, AlignmentType.CENTER),
         )
+        runs = getattr(tb, "runs", ())
+        if runs and tb_obj.object.textbox is not None:
+            tb_obj.object.textbox.text = Text(
+                text_runs=[
+                    TextRun(
+                        string=run.text,
+                        style=CharacterProperties(
+                            font_name=theme.font_body,
+                            font_size=float(run.font_size or tb.font_size),
+                            bold=bool(tb.bold if run.bold is None else run.bold),
+                            character_fill=Fill(
+                                color=Color(
+                                    rgba=_rgba(hex_to_rgb_float(run.color_hex))
+                                    if run.color_hex
+                                    else t_color
+                                )
+                            ),
+                        ),
+                    )
+                    for run in runs
+                ]
+            )
         if getattr(tb, "rotation", 0.0) and tb_obj.object.textbox is not None:
             tb_obj.object.textbox.geometry.angle = float(tb.rotation)
         layered_items.append((getattr(tb, "z_index", 0), seq, [tb_obj]))

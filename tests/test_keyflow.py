@@ -1742,6 +1742,93 @@ def test_reserved_canvas_object_ids_are_rejected() -> None:
         assert any(needle in err for err in res.errors), res.errors
 
 
+
+def _rich_text_deck(runs: list[dict] | None = None, text: str | None = None) -> dict[str, Any]:
+    obj: dict[str, Any] = {
+        "id": "headline",
+        "kind": "textbox",
+        "step": 1,
+        "geometry": {"x": 0.08, "y": 0.35, "width": 0.84, "height": 0.18},
+        "font_size": 40,
+        "bold": False,
+        "color_hex": "#E6E8EC",
+        "align": "left",
+    }
+    if runs is not None:
+        obj["runs"] = runs
+    if text is not None:
+        obj["text"] = text
+    return {
+        "title": "Rich text",
+        "theme": "slate_dark",
+        "scenes": [{
+            "id": "s",
+            "title": "Rich text",
+            "layout": "canvas",
+            "show_title": False,
+            "objects": [obj],
+            "frames": [{"visible_objects": ["headline"], "notes": "富文本"}],
+        }],
+    }
+
+
+def test_text_runs_compile_into_styled_keyx_runs(tmp_path: Path) -> None:
+    raw = _rich_text_deck(runs=[
+        {"text": "把 」"},
+        {"text": "每一页", "bold": True, "color_hex": "#F4C44E"},
+        {"text": "「 都锁在坐标里"},
+    ])
+    assert validate_deck(raw).valid is True
+    assert audit_deck(raw, strict=True).passed is True
+
+    out = tmp_path / "rich.keyx"
+    compile_deck(raw, out)
+    with zipfile.ZipFile(out) as bundle:
+        main = json.loads(bundle.read("main.json"))
+    tb = next(
+        c["object"]["textbox"] for c in main["slides"][0]["contents"] if "textbox" in c["object"]
+    )
+    runs = tb["text"]["text_runs"]
+    assert [r["string"] for r in runs] == ["把 」", "每一页", "「 都锁在坐标里"]
+    assert [bool((r["style"] or {}).get("bold")) for r in runs] == [False, True, False]
+    assert all((r["style"] or {}).get("font_size") == 40 for r in runs)
+    accent = runs[1]["style"]["character_fill"]["color"]["rgba"]
+    assert round(accent["red"], 2) == 0.96 and round(accent["green"], 2) == 0.77
+    # 未指定颜色的 run 继承文本框颜色
+    base = runs[0]["style"]["character_fill"]["color"]["rgba"]
+    assert round(base["red"], 2) == 0.9
+
+
+def test_text_runs_override_font_size_and_drive_overflow_estimate() -> None:
+    raw = _rich_text_deck(runs=[{"text": "小 "}, {"text": "48", "font_size": 48}, {"text": " 大"}])
+    paced = pace_deck(raw)
+    deck = parse_deck(paced)
+    frames = resolve_scene(deck.scenes[0], deck.slide_width, deck.slide_height)
+    tb = frames[0].textboxes[0]
+    assert tb.text == "小 48 大", "audit 需要完整文本用于溢出估算"
+    assert [r.font_size for r in tb.runs] == [None, 48, None]
+
+
+def test_text_runs_validation_rejects_bad_runs() -> None:
+    cases = {
+        "non-empty list": _rich_text_deck(runs=[]),
+        "missing 'text'": _rich_text_deck(runs=[{"bold": True}]),
+        "invalid hex": _rich_text_deck(runs=[{"text": "x", "color_hex": "orange"}]),
+        "[10, 140]": _rich_text_deck(runs=[{"text": "x", "font_size": 400}]),
+    }
+    for needle, deck in cases.items():
+        res = validate_deck(deck)
+        assert res.valid is False, needle
+        assert any(needle in err for err in res.errors), (needle, res.errors)
+
+    unknown = _rich_text_deck(runs=[{"text": "x", "italic": True}])
+    res = validate_deck(unknown)
+    assert res.valid is False and any("italic" in e for e in res.errors)
+
+    # 只有 runs 没有 text 也应合法
+    runs_only = _rich_text_deck(runs=[{"text": "仅 runs"}])
+    assert validate_deck(runs_only).valid is True
+
 def test_onepager_fixture_rebuilds_hand_placed_page() -> None:
     """A portrait of a hand-placed two-column page must stay audit-clean and 20 objects wide."""
     fixture = Path("tests/fixtures/onepager_compare.json")

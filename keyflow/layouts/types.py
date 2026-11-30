@@ -132,6 +132,16 @@ class PlacedTable:
 
 
 @dataclass(frozen=True, slots=True)
+class PlacedRun:
+    """One styled span inside a placed textbox."""
+
+    text: str
+    bold: bool | None = None
+    color_hex: str | None = None
+    font_size: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class PlacedTextbox:
     id: str
     text: str
@@ -141,6 +151,7 @@ class PlacedTextbox:
     align: str = "center"
     color_hex: str | None = None
     fill_hex: str | None = None
+    runs: tuple[PlacedRun, ...] = ()
     opacity: float = 1.0
     z_index: int = 0
     group: str | None = None

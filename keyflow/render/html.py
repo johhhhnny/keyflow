@@ -170,7 +170,8 @@ def _text_box(tb: Mapping[str, Any]) -> str:
     paragraph = tb.get("paragraph_properties") or {}
     chars = paragraph.get("character_properties") or {}
     layout = tb.get("layout_properties") or {}
-    text = ((tb.get("text") or {}).get("string")) or ""
+    text_payload = tb.get("text") or {}
+    text = text_payload.get("string") or ""
     justify = _ALIGN.get(str(paragraph.get("alignment") or "left"), "flex-start")
     align_items = _VALIGN.get(str(layout.get("vertical_alignment") or "top"), "flex-start")
     color = _color_of(chars.get("character_fill")) or "#ffffff"
@@ -184,6 +185,21 @@ def _text_box(tb: Mapping[str, Any]) -> str:
         f"font-size:{_fmt(font_size)}px;font-weight:{weight};font-family:{family};"
         f"opacity:{_fmt(opacity)}"
     )
+    runs = text_payload.get("text_runs")
+    if isinstance(runs, list) and runs:
+        body: list[str] = []
+        for run in runs:
+            if not isinstance(run, dict):
+                continue
+            r_style = run.get("style") or {}
+            r_color = _color_of(r_style.get("character_fill")) or color
+            r_size = _num(r_style.get("font_size"), font_size)
+            r_weight = 700 if r_style.get("bold") else weight
+            body.append(
+                f'<span style="color:{r_color};font-size:{_fmt(r_size)}px;font-weight:{r_weight}">'
+                f'{escape(str(run.get("string") or ""))}</span>'
+            )
+        return f'<div class="tb" style="{style}">{"".join(body)}</div>'
     return f'<div class="tb" style="{style}">{escape(text)}</div>'
 
 

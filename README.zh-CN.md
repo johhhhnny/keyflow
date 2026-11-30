@@ -189,6 +189,9 @@ KeyFlow 的版式与分页规则围绕以下几个实际体验问题而定：
   `keyflow preview --html` 里渲染出来，没有 Keynote 也能审稿。`src` 是相对
   剧本 JSON 的路径（或 `--asset-root` / MCP `input_path` 所在目录），也可以直接给
   `data:image/...;base64,...` —— 生成式图片走这条。
+- **段落内富文本（`runs`）**：`textbox` 可以用 `runs: [{text, bold?, color_hex?, font_size?}, …]` 代替纯
+  `text`。未写的字段继承文本框自身样式，审计仍按拼合后的完整文本估算溢出。适合只强调半句——
+  `3.5×`、产品名、警示语——而不打断整行排布。
 - **用 `parent` 表达嵌套**：对象可写 `parent: "<shape id>"` 表示画在容器内部。子对象自动比父容器高一层，
   虚线容器与内部药丸不会再被判重叠。
 - **坐标口径**：`geometry` 是相对场景**安全区**归一化的（1920pt 宽幻灯片中 x 覆盖 80..1840pt；y 覆盖标题带

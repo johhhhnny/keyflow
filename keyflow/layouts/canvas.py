@@ -13,6 +13,7 @@ from keyflow.layouts.types import (
     PlacedEdge,
     PlacedImage,
     PlacedRegionFrame,
+    PlacedRun,
     PlacedShape,
     PlacedTable,
     PlacedTextbox,
@@ -356,13 +357,22 @@ def _resolve_canvas_scene(
                 placed_textboxes.append(
                     PlacedTextbox(
                         id=obj.id,
-                        text=obj.text or "",
+                        text=(obj.text or "") if not obj.runs else "".join(r.text for r in obj.runs),
                         rect=rect,
                         font_size=obj.font_size or 28.0,
                         bold=bool(obj.bold) if obj.bold is not None else False,
                         align=obj.align,
                         color_hex=obj.color_hex,
                         fill_hex=obj.fill_hex,
+                        runs=tuple(
+                            PlacedRun(
+                                text=r.text,
+                                bold=r.bold,
+                                color_hex=r.color_hex,
+                                font_size=r.font_size,
+                            )
+                            for r in obj.runs
+                        ),
                         opacity=opacity,
                         z_index=_stack_z(obj),
                         group=obj.group,
