@@ -543,6 +543,7 @@ def _resolve_canvas_scene(
                 textboxes=placed_textboxes,
                 palette=scene.palette,
                 notes=frame.notes,
+                grouping=frame.grouping,
                 depth=1 if f_idx == 0 else 2,
             )
         )

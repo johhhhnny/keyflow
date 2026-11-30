@@ -495,6 +495,20 @@ def _validate_canvas_scene(
             chain.append(cur)
             cur = object_map.get(cur, {}).get("parent")
 
+    # A group appears and moves as one object, so its members must share a step
+    group_steps: dict[str, set[int]] = {}
+    for oid, obj in object_map.items():
+        pid = obj.get("parent")
+        if isinstance(pid, str) and pid in object_map:
+            steps = group_steps.setdefault(pid, {int(object_map[pid].get("step", 1))})
+            steps.add(int(obj.get("step", 1)))
+    for pid, steps in sorted(group_steps.items()):
+        if len(steps) > 1:
+            warnings.append(
+                f"{prefix}.objects['{pid}']: group members declare different 'step' values {sorted(steps)}; "
+                "the cluster stays ungrouped until every member is visible. Give them one step to keep it atomic."
+            )
+
     # Validate anchor targets & detect anchor cycles
     for oid, obj in object_map.items():
         anc = obj.get("anchor")

@@ -100,6 +100,7 @@ def parse_deck(raw: dict[str, Any]) -> DeckSpec:
                         else None
                     ),
                     object_states=obj_states,
+                    grouping=str(f_raw.get("grouping", "auto")),  # type: ignore[arg-type]
                     show_annotations=bool(f_raw.get("show_annotations", True)),
                     notes=str(f_raw.get("notes", "")),
                     subtitle=f_raw.get("subtitle"),

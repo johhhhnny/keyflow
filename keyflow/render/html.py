@@ -511,17 +511,8 @@ def _render_slide(
     svg_parts: list[str] = []
     html_parts: list[str] = []
     object_count = 0
-    for item in slide.get("contents") or []:
-        obj = item.get("object") or {}
-        kinds = [key for key in obj if key not in ("type_identifier", "version")]
-        if not kinds:
-            continue
-        kind = kinds[0]
-        payload = obj.get(kind)
-        object_count += 1
-        if not isinstance(payload, dict):
-            unsupported[kind] = unsupported.get(kind, 0) + 1
-            continue
+
+    def _emit(kind: str, payload: Mapping[str, Any]) -> None:
         if kind == "textbox":
             markup = _text_box(payload)
             if markup:
@@ -546,9 +537,36 @@ def _render_slide(
             else:
                 unsupported[kind] = unsupported.get(kind, 0) + 1
                 svg_parts.append(_placeholder(chart_payload, chart_kind or kind))
+        elif kind == "group":
+            for child in payload.get("children") or []:
+                child_kind = next((key for key in child if key not in ("type_identifier", "version")), "")
+                child_payload = child.get(child_kind)
+                if child_kind and isinstance(child_payload, dict):
+                    _emit(child_kind, child_payload)
         else:
             unsupported[kind] = unsupported.get(kind, 0) + 1
             svg_parts.append(_placeholder(payload, kind))
+
+    for item in slide.get("contents") or []:
+        obj = item.get("object") or {}
+        kinds = [key for key in obj if key not in ("type_identifier", "version")]
+        if not kinds:
+            continue
+        kind = kinds[0]
+        payload = obj.get(kind)
+        object_count += 1
+        if not isinstance(payload, dict):
+            unsupported[kind] = unsupported.get(kind, 0) + 1
+            continue
+        if kind == "group":
+            # Groups carry no paint of their own: children keep absolute geometry.
+            for child in payload.get("children") or []:
+                child_kind = next((key for key in child if key not in ("type_identifier", "version")), "")
+                child_payload = child.get(child_kind)
+                if child_kind and isinstance(child_payload, dict):
+                    _emit(child_kind, child_payload)
+            continue
+        _emit(kind, payload)
 
     size = slide.get("_slide_size") or {}
     width = _num(size.get("width"), 1920.0)

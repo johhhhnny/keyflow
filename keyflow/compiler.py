@@ -36,6 +36,7 @@ from creator_studio_doc_format.core import (
     Fill,
     Flavor,
     Geometry,
+    Group,
     Gradient,
     KeynoteTheme,
     KeyxDocument,
@@ -294,6 +295,136 @@ def _make_region_frame_objects(
     return objs
 
 
+def _object_rect(obj: CanvasObject) -> tuple[float, float, float, float] | None:
+    """Read (x, y, w, h) from any canvas primitive, including nested groups."""
+    for attr in ("shape", "textbox", "image", "table", "chart", "group"):
+        model = getattr(obj, attr, None)
+        geometry = getattr(model, "geometry", None) if model is not None else None
+        if geometry is None or geometry.position is None or geometry.size is None:
+            continue
+        return (
+            float(geometry.position.x),
+            float(geometry.position.y),
+            float(geometry.size.width),
+            float(geometry.size.height),
+        )
+    return None
+
+
+def _assemble_groups(
+    items: list[tuple[int, int, str, list[SlideObject]]],
+    parent_of: Mapping[str, str] | None,
+    slide_prefix: str,
+    *,
+    mode: str = "auto",
+) -> list[list[SlideObject]]:
+    """Fold objects that declare ``parent`` into native .keyx Group objects.
+
+    A group is emitted only when every member is on the slide in this frame: a
+    partially revealed cluster stays flat, because a group appears and moves as
+    one object.
+    """
+    if not items or not parent_of or mode == "split":
+        return [objs for *_, objs in items]
+
+    objs_of: dict[str, list[SlideObject]] = {oid: objs for _, _, oid, objs in items}
+    present = set(objs_of)
+    # Grouping is all-or-nothing: only a complete cluster becomes one object, so a
+    # frame that reveals members one by one keeps them flat until the last arrives.
+    declared: dict[str, list[str]] = {}
+    for oid, pid in parent_of.items():
+        if pid:
+            declared.setdefault(pid, []).append(oid)
+    children: dict[str, list[str]] = {
+        pid: [kid for kid in kids if kid in present]
+        for pid, kids in declared.items()
+        if pid in present and all(kid in present for kid in kids)
+    }
+    if not children:
+        return [objs for *_, objs in items]
+
+    def build(pid: str, stack: frozenset[str]) -> list[SlideObject] | None:
+        if pid in stack:
+            return None
+        kids = [k for k in children.get(pid, []) if k not in stack]
+        if not kids:
+            return None
+        members: list[SlideObject] = list(objs_of.get(pid, []))
+        for kid in kids:
+            nested = build(kid, stack | {pid}) if kid in children else None
+            members.extend(nested if nested else objs_of.get(kid, []))
+        if len(members) < 2:
+            return None
+        rects = [r for r in (_object_rect(so.object) for so in members) if r is not None]
+        if not rects:
+            return None
+        x0 = min(r[0] for r in rects)
+        y0 = min(r[1] for r in rects)
+        x1 = max(r[0] + r[2] for r in rects)
+        y1 = max(r[1] + r[3] for r in rects)
+        return [
+            SlideObject(
+                object=CanvasObject(
+                    group=Group(
+                        identifier=f"{slide_prefix}_{pid}_group",
+                        geometry=Geometry(
+                            position=Position(x=x0, y=y0),
+                            size=Size(width=x1 - x0, height=y1 - y0),
+                        ),
+                        children=[so.object for so in members],
+                    )
+                )
+            )
+        ]
+
+    roots = [pid for pid in children if parent_of.get(pid) not in children]
+    built = {pid: build(pid, frozenset()) for pid in roots}
+    roots = [pid for pid in roots if built.get(pid)]
+    if not roots:
+        return [objs for *_, objs in items]
+
+    consumed: set[str] = set()
+
+    def mark(pid: str) -> None:
+        for kid in children.get(pid, []):
+            consumed.add(kid)
+            mark(kid)
+
+    for pid in roots:
+        mark(pid)
+    first_index = {}
+    for idx, (_, _, oid, _) in enumerate(items):
+        for pid in roots:
+            if oid == pid or oid in _descendants(children, pid):
+                first_index.setdefault(pid, idx)
+
+    out: list[list[SlideObject]] = []
+    emitted: set[str] = set()
+    for idx, (_, _, oid, objs) in enumerate(items):
+        for pid in roots:
+            if first_index.get(pid) == idx and pid not in emitted:
+                out.append(built[pid])  # type: ignore[arg-type]
+                emitted.add(pid)
+        if oid in consumed and oid not in roots:
+            continue
+        if oid in roots:
+            continue
+        out.append(objs)
+    return out
+
+
+def _descendants(children: Mapping[str, list[str]], pid: str) -> set[str]:
+    out: set[str] = set()
+    stack = list(children.get(pid, []))
+    while stack:
+        cur = stack.pop()
+        if cur in out:
+            continue
+        out.add(cur)
+        stack.extend(children.get(cur, []))
+    return out
+
+
 def _render_slide(
     slide_num: int,
     frame: ResolvedFrame,
@@ -302,6 +433,7 @@ def _render_slide(
     *,
     style_config: StyleConfigSpec | None = None,
     asset_root: str | Path | None = None,
+    parent_of: Mapping[str, str] | None = None,
 ) -> Slide:
     slide_prefix = f"s{slide_num}"
     contents: list[SlideObject] = []
@@ -347,29 +479,29 @@ def _render_slide(
         contents.extend(_make_region_frame_objects(slide_prefix, rf, theme))
 
     connector_rects: dict[str, BoxRect] = {}
-    layered_items: list[tuple[int, int, list[SlideObject]]] = []
+    layered_items: list[tuple[int, int, str, list[SlideObject]]] = []
     seq = 0
     for shape in frame.shapes:
         sh_obj = _make_shape_object(slide_prefix, shape, theme)
         if getattr(shape, "rotation", 0.0) and sh_obj.object.shape is not None:
             sh_obj.object.shape.geometry.angle = float(shape.rotation)
-        layered_items.append((getattr(shape, "z_index", 0), seq, [sh_obj]))
+        layered_items.append((getattr(shape, "z_index", 0), seq, shape.id, [sh_obj]))
         seq += 1
         connector_rects[shape.id] = shape.rect
 
     for chart in frame.charts:
-        layered_items.append((getattr(chart, "z_index", 0), seq, _make_chart_objects(slide_prefix, chart, theme)))
+        layered_items.append((getattr(chart, "z_index", 0), seq, chart.id, _make_chart_objects(slide_prefix, chart, theme)))
         seq += 1
         connector_rects[chart.id] = chart.rect
 
     for table in frame.tables:
-        layered_items.append((getattr(table, "z_index", 0), seq, _make_table_objects(slide_prefix, table, theme)))
+        layered_items.append((getattr(table, "z_index", 0), seq, table.id, _make_table_objects(slide_prefix, table, theme)))
         seq += 1
         connector_rects[table.id] = table.rect
 
     for image in getattr(frame, "images", ()):
         image_objs = make_image_objects(slide_prefix, image, theme, base_dir=asset_root)
-        layered_items.append((getattr(image, "z_index", 0), seq, image_objs))
+        layered_items.append((getattr(image, "z_index", 0), seq, image.id, image_objs))
         seq += 1
         connector_rects[image.id] = image.rect
 
@@ -412,7 +544,7 @@ def _render_slide(
             )
         if getattr(tb, "rotation", 0.0) and tb_obj.object.textbox is not None:
             tb_obj.object.textbox.geometry.angle = float(tb.rotation)
-        layered_items.append((getattr(tb, "z_index", 0), seq, [tb_obj]))
+        layered_items.append((getattr(tb, "z_index", 0), seq, tb.id, [tb_obj]))
         seq += 1
         connector_rects[tb.id] = tb.rect
 
@@ -432,12 +564,14 @@ def _render_slide(
                     s_obj.object.shape.geometry.angle = float(box.rotation)
                 elif s_obj.object.textbox is not None:
                     s_obj.object.textbox.geometry.angle = float(box.rotation)
-        layered_items.append((getattr(box, "z_index", 0), seq, objs))
+        layered_items.append((getattr(box, "z_index", 0), seq, box.id, objs))
         seq += 1
         connector_rects[box.id] = box.rect
 
     layered_items.sort(key=lambda item: (item[0], item[1]))
-    for _, _, item_objs in layered_items:
+    for item_objs in _assemble_groups(
+        layered_items, parent_of, slide_prefix, mode=getattr(frame, "grouping", "auto")
+    ):
         contents.extend(item_objs)
 
     for edge in frame.edges:
@@ -743,6 +877,11 @@ def compile_deck(
                     scene_bg,
                     style_config=eff_style,
                     asset_root=asset_root,
+                    parent_of={
+                        obj.id: str(obj.parent)
+                        for obj in scene.objects
+                        if getattr(obj, "parent", None)
+                    },
                 )
             )
             slide_counter += 1

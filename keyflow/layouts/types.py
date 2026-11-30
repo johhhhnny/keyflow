@@ -226,6 +226,7 @@ class ResolvedFrame:
     images: list[PlacedImage] = field(default_factory=list)
     palette: dict[str, object] | None = None
     notes: str = ""
+    grouping: str = "auto"
     depth: int = 1
 
 

@@ -7,6 +7,7 @@ import io
 import json
 import zipfile
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -1800,6 +1801,142 @@ def _merge_deck(merges: list[dict] | None = None) -> dict[str, Any]:
         }],
     }
 
+
+
+def _group_deck(nested: bool = False, mixed_steps: bool = False) -> dict[str, Any]:
+    objects: list[dict[str, Any]] = [
+        {"id": "panel", "kind": "shape", "step": 1, "dashed": True,
+         "geometry": {"x": 0.1, "y": 0.2, "width": 0.5, "height": 0.4}},
+        {"id": "label", "kind": "textbox", "step": 2 if mixed_steps else 1, "parent": "panel",
+         "text": "面板标题", "font_size": 28,
+         "geometry": {"x": 0.15, "y": 0.24, "width": 0.4, "height": 0.08}},
+        {"id": "pill", "kind": "shape", "step": 1, "parent": "panel", "shape_type": "pill",
+         "fill_hex": "#2A2B30", "geometry": {"x": 0.15, "y": 0.4, "width": 0.25, "height": 0.1}},
+        {"id": "loose", "kind": "card", "step": 1, "label": "外部卡片",
+         "geometry": {"x": 0.65, "y": 0.25, "width": 0.25, "height": 0.2}},
+    ]
+    if nested:
+        objects.append(
+            {"id": "inner_panel", "kind": "shape", "step": 1, "parent": "panel", "dashed": True,
+             "geometry": {"x": 0.15, "y": 0.55, "width": 0.2, "height": 0.1}}
+        )
+        objects.append(
+            {"id": "inner_text", "kind": "textbox", "step": 1, "parent": "inner_panel",
+             "text": "嵌套", "font_size": 20,
+             "geometry": {"x": 0.17, "y": 0.57, "width": 0.16, "height": 0.06}}
+        )
+    scene: dict[str, Any] = {
+        "id": "s", "title": "Group", "layout": "canvas", "show_title": False,
+        "objects": objects,
+    }
+    if not mixed_steps:  # 混合 step 时让 pace 自己拆帧
+        scene["frames"] = [{"visible_objects": [o["id"] for o in objects], "notes": "分组"}]
+    return {"title": "Group", "theme": "slate_dark", "scenes": [scene]}
+
+
+def _compiled_objects(deck: dict[str, Any], tmp_path: Path) -> list[dict[str, Any]]:
+    out = tmp_path / "g.keyx"
+    compile_deck(deck, out)
+    with zipfile.ZipFile(out) as bundle:
+        main = json.loads(bundle.read("main.json"))
+    return main["slides"][0]["contents"]
+
+
+def test_parent_objects_compile_into_native_group(tmp_path: Path) -> None:
+    deck = _group_deck()
+    assert validate_deck(deck).valid is True
+    contents = _compiled_objects(deck, tmp_path)
+
+    kinds = [next(iter(c["object"])) for c in contents]
+    assert kinds.count("group") == 1
+    group = next(c["object"]["group"] for c in contents if "group" in c["object"])
+    assert group["identifier"] == "s1_panel_group"
+    assert len(group["children"]) == 3
+    child_ids = sorted(next(iter(ch.values()))["identifier"] for ch in group["children"])
+    assert child_ids == ["s1_label", "s1_panel", "s1_pill"]
+
+    # 组几何 = 成员包围盒（这里由虚线面板决定）
+    assert round(group["geometry"]["position"]["x"], 1) == round(80.0 + 0.1 * 1760.0, 1)
+    assert round(group["geometry"]["size"]["height"], 1) == round(0.4 * 948.0, 1)
+
+    # 组外的卡片保持平铺
+    assert any("shape" in c["object"] and c["object"]["shape"]["identifier"] == "s1_loose" for c in contents)
+
+
+def test_nested_parent_compiles_into_nested_groups(tmp_path: Path) -> None:
+    contents = _compiled_objects(_group_deck(nested=True), tmp_path)
+    outer = next(c["object"]["group"] for c in contents if "group" in c["object"])
+    inner_groups = [ch for ch in outer["children"] if "group" in ch]
+    assert len(inner_groups) == 1
+    inner = inner_groups[0]["group"]
+    assert inner["identifier"] == "s1_inner_panel_group"
+    assert len(inner["children"]) == 2
+
+
+def test_group_members_with_mixed_steps_warn_and_stay_flat_until_visible(tmp_path: Path) -> None:
+    deck = _group_deck(mixed_steps=True)
+    res = validate_deck(deck)
+    assert res.valid is True
+    assert any("group members declare different 'step'" in w for w in res.warnings)
+
+    # 第一帧只有 step 1 的成员 → 不分组
+    paced = pace_deck(deck)
+    first_frame = paced["scenes"][0]["frames"][0]
+    assert "label" not in first_frame["visible_objects"]
+    out = tmp_path / "paced.keyx"
+    compile_deck(paced, out)
+    with zipfile.ZipFile(out) as bundle:
+        main = json.loads(bundle.read("main.json"))
+    first_slide_kinds = [next(iter(c["object"])) for c in main["slides"][0]["contents"]]
+    assert "group" not in first_slide_kinds
+
+    # 全部可见后才会出现组
+    last_slide_kinds = [next(iter(c["object"])) for c in main["slides"][-1]["contents"]]
+    assert "group" in last_slide_kinds
+
+
+def test_frame_grouping_split_keeps_cluster_flat_and_auto_groups_it(tmp_path: Path) -> None:
+    deck = _group_deck()
+    deck["scenes"][0]["frames"] = [
+        {"visible_objects": ["panel", "pill", "loose"], "grouping": "split", "notes": "拆开"},
+        {"visible_objects": ["panel", "pill", "label", "loose"], "grouping": "auto", "notes": "完整"},
+    ]
+    assert validate_deck(deck).valid is True
+    out = tmp_path / "split.keyx"
+    compile_deck(deck, out)
+    with zipfile.ZipFile(out) as bundle:
+        main = json.loads(bundle.read("main.json"))
+
+    first = [next(iter(c["object"])) for c in main["slides"][0]["contents"]]
+    second = [next(iter(c["object"])) for c in main["slides"][1]["contents"]]
+    assert "group" not in first, "split 帧必须保持平铺，便于单独动某个子对象"
+    assert "group" in second, "成员齐全且 auto 时应合成组"
+
+    # 组内成员沿用本页的 identifier 前缀（s2_*），与平铺帧的几何完全一致
+    flat_ids = {next(iter(c["object"].values())).get("identifier") for c in main["slides"][0]["contents"]}
+    grouped = next(c["object"]["group"] for c in main["slides"][1]["contents"] if "group" in c["object"])
+    child_ids = {next(iter(ch.values())).get("identifier") for ch in grouped["children"]}
+    assert child_ids == {"s2_panel", "s2_label", "s2_pill"}, child_ids
+    stripped = {i.replace("s1_", "", 1) for i in flat_ids}
+    assert {"panel", "pill"} <= stripped, "同一批对象在两帧里是同一组几何，只差是否成组"
+
+
+def test_frame_grouping_grouped_rejects_incomplete_cluster() -> None:
+    deck = _group_deck()
+    deck["scenes"][0]["frames"] = [
+        {"visible_objects": ["panel", "pill", "loose"], "grouping": "grouped", "notes": "缺成员"},
+    ]
+    res = validate_deck(deck)
+    assert res.valid is False
+    assert any("grouping='grouped'" in err for err in res.errors), res.errors
+
+
+def test_invalid_frame_grouping_value_is_rejected() -> None:
+    deck = _group_deck()
+    deck["scenes"][0]["frames"] = [{"visible_objects": ["panel", "loose"], "grouping": "merge"}]
+    res = validate_deck(deck)
+    assert res.valid is False
+    assert any("grouping" in err for err in res.errors)
 
 def test_table_merges_compile_to_cell_ranges_and_blank_covered_cells(tmp_path: Path) -> None:
     raw = _merge_deck()

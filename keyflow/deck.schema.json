@@ -959,6 +959,16 @@
                 "notes": {
                   "type": "string",
                   "default": ""
+                },
+                "grouping": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "grouped",
+                    "split"
+                  ],
+                  "default": "auto",
+                  "description": "How objects that declare 'parent' are treated on this frame: 'auto' groups a cluster once every member is visible, 'grouped' always prefers a native .keyx Group, 'split' keeps members as separate objects (use it for frames that pull a cluster apart)."
                 }
               }
             }

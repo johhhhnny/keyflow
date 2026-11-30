@@ -46,6 +46,7 @@ ChartReveal = Literal["whole", "by_series", "by_category"]
 ChartRenderMode = Literal["auto", "vector", "native"]
 ImageFit = Literal["fill", "fit", "stretch"]
 TableReveal = Literal["whole", "by_row", "by_column"]
+FrameGrouping = Literal["auto", "grouped", "split"]
 ShapeType = Literal["rounded_rect", "rect", "ellipse", "pill", "custom"]
 TextAlign = Literal["left", "center", "right"]
 
@@ -270,6 +271,7 @@ class FrameSpec:
     visible_objects: list[str] | None = None
     focus_objects: list[str] | None = None
     object_states: dict[str, dict[str, Any]] = field(default_factory=dict)
+    grouping: FrameGrouping = "auto"
     show_annotations: bool = True
     notes: str = ""
     subtitle: str | None = None

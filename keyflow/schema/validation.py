@@ -164,11 +164,34 @@ def validate_deck(raw: dict[str, Any]) -> ValidationResult:
             errors.append(f"{prefix}: 'frames' must be a non-empty list when provided.")
             continue
 
+        grouped_members: dict[str, set[str]] = {}
+        for obj in s.get("objects") or []:
+            if isinstance(obj, dict) and isinstance(obj.get("parent"), str):
+                pid = obj["parent"]
+                grouped_members.setdefault(pid, {pid}).add(str(obj.get("id")))
+
         for f_idx, f in enumerate(frames):
             if not isinstance(f, dict):
                 errors.append(f"{prefix}.frames[{f_idx}]: frame entry must be an object.")
                 continue
             _check_allowed_keys(f, "frame", f"{prefix}.frames[{f_idx}]", errors)
+            grouping = f.get("grouping", "auto")
+            if not isinstance(grouping, str) or grouping not in ("auto", "grouped", "split"):
+                errors.append(
+                    f"{prefix}.frames[{f_idx}].grouping: invalid value {grouping!r} "
+                    "(expected 'auto', 'grouped' or 'split')."
+                )
+            if f.get("grouping") == "grouped":
+                visible_now = {str(x) for x in (f.get("visible_objects") or [])}
+                for pid, members in grouped_members.items():
+                    if members & visible_now and not members <= visible_now:
+                        missing = ", ".join(sorted(members - visible_now))
+                        errors.append(
+                            f"{prefix}.frames[{f_idx}]: grouping='grouped' needs the whole cluster of "
+                            f"'{pid}' on this frame; missing: {missing}. Use grouping='split' to keep "
+                            "them as separate objects here."
+                        )
+
             for list_field, valid_pool in (
                 ("visible_objects", object_ids),
                 ("focus_objects", object_ids),
