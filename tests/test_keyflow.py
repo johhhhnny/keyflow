@@ -1723,6 +1723,32 @@ def test_parent_validation_rejects_bad_relationships() -> None:
 
 
 
+
+def test_caption_stacked_on_image_is_not_a_collision() -> None:
+    def deck(caption: dict[str, float]) -> dict:
+        return {
+            "title": "On photo", "theme": "slate_dark",
+            "scenes": [{
+                "id": "s", "title": "On photo", "layout": "canvas", "show_title": False,
+                "objects": [
+                    {"id": "photo", "kind": "image", "step": 1,
+                     "image": {"src": "px.png", "fit": "fill"},
+                     "geometry": {"x": 0.05, "y": 0.1, "width": 0.9, "height": 0.6}},
+                    {"id": "caption", "kind": "textbox", "step": 1, "text": "压在图上",
+                     "geometry": caption},
+                ],
+                "frames": [{"visible_objects": ["photo", "caption"], "notes": "叠加"}],
+            }],
+        }
+
+    inside = deck({"x": 0.1, "y": 0.3, "width": 0.4, "height": 0.1})
+    assert audit_deck(inside, strict=True).passed is True
+
+    straddling = deck({"x": 0.1, "y": 0.65, "width": 0.4, "height": 0.2})
+    rep = audit_deck(straddling, strict=True)
+    assert rep.passed is False
+    assert any(f.category == "overlap" for f in rep.errors)
+
 def test_image_can_host_children(tmp_path: Path) -> None:
     deck = {
         "title": "Caption", "theme": "slate_dark",

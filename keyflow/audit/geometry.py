@@ -29,6 +29,15 @@ def _overlap_area(a: BoxRect, b: BoxRect, tol: float = OVERLAP_TOLERANCE_PT) -> 
     return ox > tol and oy > tol
 
 
+def _contains(outer: BoxRect, inner: BoxRect, tol: float = OVERLAP_TOLERANCE_PT) -> bool:
+    return (
+        inner.x >= outer.x - tol
+        and inner.y >= outer.y - tol
+        and inner.x + inner.w <= outer.x + outer.w + tol
+        and inner.y + inner.h <= outer.y + outer.h + tol
+    )
+
+
 def _max_rect_delta(a: BoxRect, b: BoxRect) -> float:
     return max(abs(a.x - b.x), abs(a.y - b.y), abs(a.w - b.w), abs(a.h - b.h))
 
@@ -388,12 +397,20 @@ def _audit_frame(
     for o in (*frame.boxes, *frame.shapes, *frame.charts, *frame.tables, *frame.textboxes, *getattr(frame, "images", ())):
         z_map[o.id] = getattr(o, "z_index", 0)
     box_ids = {b.id for b in top_cards} | {g.id for g in dashed_groups}
+    image_rects = {img.id: img.rect for img in getattr(frame, "images", ())}
+    textbox_ids = {tb.id for tb in frame.textboxes}
     for i, (id_a, rect_a) in enumerate(canvas_rects):
         for id_b, rect_b in canvas_rects[i + 1 :]:
             if id_a in box_ids and id_b in box_ids:
                 continue  # Already checked in box/group section above
             if z_map.get(id_a, 0) != z_map.get(id_b, 0):
                 continue  # Intentional z-index layering
+            # A caption sitting fully on a photo is the composition, not a collision;
+            # textboxes are appended after images, so it already paints on top.
+            if id_a in image_rects and id_b in textbox_ids and _contains(rect_a, rect_b):
+                continue
+            if id_b in image_rects and id_a in textbox_ids and _contains(rect_b, rect_a):
+                continue
             if _overlap_area(rect_a, rect_b):
                 ctx.add(
                     "error",
