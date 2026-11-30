@@ -28,6 +28,7 @@ _STYLE_KEYS = {
     "density",
     "allowed_kinds",
     "blueprints",
+    "provenance",
 }
 _DENSITY_KEYS = {"max_objects", "max_cards", "hero_max_objects", "hero_font_size"}
 _BLUEPRINT_KEYS = {"id", "description", "objects"}
@@ -68,6 +69,7 @@ class StyleSpec:
     density: DensityRule = field(default_factory=DensityRule)
     allowed_kinds: frozenset[str] = frozenset()
     blueprints: tuple[Blueprint, ...] = ()
+    provenance: str = ""
 
     def blueprint(self, blueprint_id: str) -> Blueprint:
         for bp in self.blueprints:
@@ -152,6 +154,7 @@ def style_from_dict(raw: dict[str, Any], *, source: str = "<memory>") -> StyleSp
         density=density,
         allowed_kinds=frozenset(str(k) for k in (raw.get("allowed_kinds") or [])),
         blueprints=tuple(blueprints),
+        provenance=str(raw.get("provenance", "")),
     )
 
 

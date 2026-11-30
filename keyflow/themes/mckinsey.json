@@ -1,0 +1,149 @@
+{
+  "name": "mckinsey",
+  "description": "McKinsey-style consulting (ported from codex-ppt-skill 麦肯锡风格, MIT): ink blue-gray on pale field, hairlines, no decorative accent.",
+  "bg_rgb": [
+    246,
+    248,
+    250
+  ],
+  "title_rgb": [
+    0.1412,
+    0.2039,
+    0.2784
+  ],
+  "subtitle_rgb": [
+    0.2784,
+    0.3333,
+    0.4118
+  ],
+  "card_fill_rgb": [
+    1.0,
+    1.0,
+    1.0
+  ],
+  "card_border_rgb": [
+    0.6078,
+    0.6667,
+    0.749
+  ],
+  "subcard_fill_rgb": [
+    0.9451,
+    0.9569,
+    0.9725
+  ],
+  "accent_fill_rgb": [
+    0.9294,
+    0.9451,
+    0.9686
+  ],
+  "accent_border_rgb": [
+    0.2314,
+    0.4314,
+    0.6471
+  ],
+  "success_fill_rgb": [
+    0.9333,
+    0.9647,
+    0.9451
+  ],
+  "success_border_rgb": [
+    0.1843,
+    0.4196,
+    0.3098
+  ],
+  "warn_fill_rgb": [
+    0.9725,
+    0.9373,
+    0.9255
+  ],
+  "warn_border_rgb": [
+    0.5412,
+    0.2314,
+    0.1804
+  ],
+  "group_fill_rgba": [
+    0.1412,
+    0.2039,
+    0.2784,
+    0.05
+  ],
+  "group_border_rgb": [
+    0.6078,
+    0.6667,
+    0.749
+  ],
+  "arrow_rgb": [
+    0.1412,
+    0.2039,
+    0.2784
+  ],
+  "text_rgb": [
+    0.1412,
+    0.2039,
+    0.2784
+  ],
+  "sublabel_rgb": [
+    0.4196,
+    0.4471,
+    0.502
+  ],
+  "badge_text_rgb": [
+    0.1843,
+    0.3647,
+    0.549
+  ],
+  "metric_text_rgb": [
+    0.1412,
+    0.2039,
+    0.2784
+  ],
+  "accent_text_rgb": [
+    0.1843,
+    0.3647,
+    0.549
+  ],
+  "flow_node_fill_rgb": [
+    0.9333,
+    0.949,
+    0.9686
+  ],
+  "segment_palette": [
+    [
+      0.1412,
+      0.2039,
+      0.2784
+    ],
+    [
+      0.2314,
+      0.4314,
+      0.6471
+    ],
+    [
+      0.6588,
+      0.7137,
+      0.7843
+    ],
+    [
+      0.2784,
+      0.3333,
+      0.4118
+    ],
+    [
+      0.4196,
+      0.4471,
+      0.502
+    ]
+  ],
+  "font_title": "Helvetica Neue",
+  "font_body": "PingFang SC",
+  "bg_gradient_end_rgb": [
+    234,
+    238,
+    243
+  ],
+  "bg_gradient_angle": 180.0,
+  "card_corner_px": 4,
+  "elevation_surface_delta": 0.02,
+  "elevation_border_width": 1.0,
+  "elevation_shadow": false
+}

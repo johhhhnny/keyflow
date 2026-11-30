@@ -1,0 +1,145 @@
+{
+  "id": "clean_professional",
+  "name": "Clean Professional",
+  "theme": "clean_professional",
+  "best_for": "产品/运营汇报、方案评审、需要同时清晰与克制的一般商务场景",
+  "visual_direction": "白底、一个蓝色焦点、青色次强调、琥珀只在风险处出现；卡片留白充足，数字比形容词重要",
+  "type_scale": [56, 40, 30, 22, 18],
+  "grid": { "columns": 12, "gap": 24 },
+  "density": { "max_objects": 9, "max_cards": 5, "hero_max_objects": 6, "hero_font_size": 50 },
+  "allowed_kinds": ["card", "callout", "textbox", "shape", "chart", "table", "image"],
+  "provenance": "codex-ppt-skill references/清爽专业风.md (MIT) — palette and avoidance rules ported; type scale, density and blueprints authored for KeyFlow",
+  "blueprints": [
+    {
+      "id": "statement_split",
+      "description": "结论加两个证据：一句主张，下面两张并列卡片各带一个数字",
+      "objects": [
+        {
+          "id": "claim",
+          "kind": "textbox",
+          "text": "一句话给出判断",
+          "font_size": 40,
+          "align": "left",
+          "color_hex": "#0F172A",
+          "geometry": { "x": 0.06, "y": 0.10, "width": 0.70, "height": 0.12 }
+        },
+        {
+          "id": "claim_note",
+          "kind": "textbox",
+          "text": "补充范围或口径，一行即可",
+          "font_size": 22,
+          "align": "left",
+          "color_hex": "#475569",
+          "geometry": { "x": 0.06, "y": 0.24, "width": 0.60, "height": 0.06 }
+        },
+        {
+          "id": "proof_1",
+          "kind": "card",
+          "variant": "accent",
+          "label": "证据一",
+          "metric": "38%",
+          "sublabel": "同比",
+          "geometry": { "x": 0.06, "y": 0.40, "width": 0.42, "height": 0.34 }
+        },
+        {
+          "id": "proof_2",
+          "kind": "card",
+          "label": "证据二",
+          "metric": "2.1×",
+          "sublabel": "对比基线",
+          "geometry": { "x": 0.52, "y": 0.40, "width": 0.42, "height": 0.34 }
+        }
+      ]
+    },
+    {
+      "id": "kpi_row",
+      "description": "三个关键数字并排，上方一句话总结",
+      "objects": [
+        {
+          "id": "heading",
+          "kind": "textbox",
+          "text": "本期三个关键结果",
+          "font_size": 30,
+          "align": "left",
+          "color_hex": "#0F172A",
+          "geometry": { "x": 0.06, "y": 0.08, "width": 0.60, "height": 0.08 }
+        },
+        {
+          "id": "kpi_1",
+          "kind": "card",
+          "label": "收入",
+          "metric": "¥12.4M",
+          "sublabel": "+18% QoQ",
+          "geometry": { "x": 0.06, "y": 0.30, "width": 0.28, "height": 0.36 }
+        },
+        {
+          "id": "kpi_2",
+          "kind": "card",
+          "label": "毛利",
+          "metric": "42%",
+          "sublabel": "+3.1pt",
+          "geometry": { "x": 0.36, "y": 0.30, "width": 0.28, "height": 0.36 }
+        },
+        {
+          "id": "kpi_3",
+          "kind": "card",
+          "label": "流失",
+          "metric": "1.8%",
+          "sublabel": "-0.4pt",
+          "geometry": { "x": 0.66, "y": 0.30, "width": 0.28, "height": 0.36 }
+        }
+      ]
+    },
+    {
+      "id": "process_chain",
+      "description": "四步流程：一条细线串起四个编号卡，下方一句结论",
+      "objects": [
+        {
+          "id": "chain_rule",
+          "kind": "shape",
+          "shape_type": "rect",
+          "fill_hex": "#CBD5E1",
+          "geometry": { "x": 0.08, "y": 0.34, "width": 0.84, "height": 0.002 }
+        },
+        {
+          "id": "step_1",
+          "kind": "card",
+          "label": "入选",
+          "metric": "01",
+          "geometry": { "x": 0.06, "y": 0.40, "width": 0.20, "height": 0.26 }
+        },
+        {
+          "id": "step_2",
+          "kind": "card",
+          "label": "试点",
+          "metric": "02",
+          "geometry": { "x": 0.28, "y": 0.40, "width": 0.20, "height": 0.26 }
+        },
+        {
+          "id": "step_3",
+          "kind": "card",
+          "label": "放量",
+          "metric": "03",
+          "geometry": { "x": 0.50, "y": 0.40, "width": 0.20, "height": 0.26 }
+        },
+        {
+          "id": "step_4",
+          "kind": "card",
+          "variant": "accent",
+          "label": "沉淀",
+          "metric": "04",
+          "geometry": { "x": 0.72, "y": 0.40, "width": 0.20, "height": 0.26 }
+        },
+        {
+          "id": "takeaway",
+          "kind": "textbox",
+          "text": "一句话点出这条链路的关键约束",
+          "font_size": 22,
+          "align": "left",
+          "color_hex": "#475569",
+          "geometry": { "x": 0.06, "y": 0.74, "width": 0.80, "height": 0.07 }
+        }
+      ]
+    }
+  ]
+}

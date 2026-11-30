@@ -1,0 +1,149 @@
+{
+  "name": "clean_professional",
+  "description": "Clean professional (ported from codex-ppt-skill 清爽专业风, MIT): white field, one blue focus, teal secondary, amber only for risk.",
+  "bg_rgb": [
+    248,
+    250,
+    252
+  ],
+  "title_rgb": [
+    0.0588,
+    0.0902,
+    0.1647
+  ],
+  "subtitle_rgb": [
+    0.2784,
+    0.3333,
+    0.4118
+  ],
+  "card_fill_rgb": [
+    1.0,
+    1.0,
+    1.0
+  ],
+  "card_border_rgb": [
+    0.5804,
+    0.6392,
+    0.7216
+  ],
+  "subcard_fill_rgb": [
+    0.9451,
+    0.9608,
+    0.9765
+  ],
+  "accent_fill_rgb": [
+    0.9373,
+    0.9647,
+    1.0
+  ],
+  "accent_border_rgb": [
+    0.1451,
+    0.3882,
+    0.9216
+  ],
+  "success_fill_rgb": [
+    0.9255,
+    0.9922,
+    0.9608
+  ],
+  "success_border_rgb": [
+    0.0588,
+    0.4627,
+    0.4314
+  ],
+  "warn_fill_rgb": [
+    1.0,
+    0.9843,
+    0.9216
+  ],
+  "warn_border_rgb": [
+    0.7059,
+    0.3255,
+    0.0353
+  ],
+  "group_fill_rgba": [
+    0.2,
+    0.2549,
+    0.3333,
+    0.05
+  ],
+  "group_border_rgb": [
+    0.5804,
+    0.6392,
+    0.7216
+  ],
+  "arrow_rgb": [
+    0.2,
+    0.2549,
+    0.3333
+  ],
+  "text_rgb": [
+    0.1176,
+    0.1608,
+    0.2314
+  ],
+  "sublabel_rgb": [
+    0.3922,
+    0.4549,
+    0.5451
+  ],
+  "badge_text_rgb": [
+    0.1137,
+    0.3059,
+    0.8471
+  ],
+  "metric_text_rgb": [
+    0.1451,
+    0.3882,
+    0.9216
+  ],
+  "accent_text_rgb": [
+    0.1137,
+    0.3059,
+    0.8471
+  ],
+  "flow_node_fill_rgb": [
+    0.9373,
+    0.9647,
+    1.0
+  ],
+  "segment_palette": [
+    [
+      0.1137,
+      0.3059,
+      0.8471
+    ],
+    [
+      0.9608,
+      0.6196,
+      0.0431
+    ],
+    [
+      0.0588,
+      0.4627,
+      0.4314
+    ],
+    [
+      0.5804,
+      0.6392,
+      0.7216
+    ],
+    [
+      0.0314,
+      0.5686,
+      0.698
+    ]
+  ],
+  "font_title": "Helvetica Neue",
+  "font_body": "PingFang SC",
+  "bg_gradient_end_rgb": [
+    238,
+    242,
+    247
+  ],
+  "bg_gradient_angle": 180.0,
+  "card_corner_px": 10,
+  "elevation_surface_delta": 0.02,
+  "elevation_border_width": 1.2,
+  "elevation_shadow": false
+}

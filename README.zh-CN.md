@@ -223,7 +223,7 @@ KeyFlow 的版式与分页规则围绕以下几个实际体验问题而定：
 { "title": "Q3 复盘", "style": "slate_dark", "scenes": [/* … */] }
 ```
 
-内置三套：`slate_dark`（深色技术/数据）、`paper_light`（浅色文档/研究）、`midnight_indigo`（深靛蓝叙事）。每套包含：
+内置五套：`slate_dark`（深色技术/数据）、`paper_light`（浅色文档/研究）、`midnight_indigo`（深靛蓝叙事），以及从 [codex-ppt-skill](https://github.com/ningzimu/codex-ppt-skill)（MIT）移植的 `clean_professional`（清爽专业）与 `mckinsey`（咨询风）——移植的是调色与禁忌，字号阶梯、密度与构图是按编译器口径重写的。每套包含：
 
 - **`type_scale`**：唯一允许的字号阶梯，例如 `92, 58, 40, 28, 22, 18`。
 - **`density`**：`max_objects`（一页对象上限）、`max_cards`（卡片上限）、`hero_max_objects` / `hero_font_size`（全幅主张页的独立配额）。

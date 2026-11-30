@@ -8,6 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added: ported styles from codex-ppt-skill
+
+`clean_professional` and `mckinsey` are ported from codex-ppt-skill's
+`references/` (MIT): their palettes and avoidance rules came across directly,
+but the borders and categorical colors had to be re-tuned — their palettes are
+drawn for raster rendering, and a 1.23:1 border or a 1.06:1 series pair fails
+our machine contract (2.2:1 borders, 1.35:1 adjacent series). Type scale, density
+budgets and blueprints were authored here, because the source describes taste in
+prose and a compiler needs numbers. Each style records its `provenance`.
+
 ### Added: design systems (`style`)
 
 A theme says which colors; a style says how the deck looks. Three ship built in

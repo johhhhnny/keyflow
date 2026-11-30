@@ -1,0 +1,273 @@
+{
+  "id": "mckinsey",
+  "name": "McKinsey Consulting",
+  "theme": "mckinsey",
+  "best_for": "咨询式汇报、董事会材料、需要高信息密度与理性气质的策略论证",
+  "visual_direction": "浅灰纸面、墨蓝文字、发丝线分区；结论先行，编号与标签承担结构，不靠装饰色",
+  "type_scale": [
+    48,
+    36,
+    28,
+    20,
+    16
+  ],
+  "grid": {
+    "columns": 12,
+    "gap": 20
+  },
+  "density": {
+    "max_objects": 11,
+    "max_cards": 6,
+    "hero_max_objects": 8,
+    "hero_font_size": 44
+  },
+  "allowed_kinds": [
+    "card",
+    "textbox",
+    "shape",
+    "chart",
+    "table",
+    "image"
+  ],
+  "provenance": "codex-ppt-skill references/麦肯锡风格.md (MIT) — palette, hairline language and density posture ported; type scale and blueprints authored for KeyFlow",
+  "blueprints": [
+    {
+      "id": "executive_summary",
+      "description": "执行摘要：一句结论加三条编号发现，底部一条结论带",
+      "objects": [
+        {
+          "id": "headline",
+          "kind": "textbox",
+          "text": "结论要先说，再给三条支撑",
+          "font_size": 36,
+          "align": "left",
+          "color_hex": "#243447",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.08,
+            "width": 0.8,
+            "height": 0.09
+          }
+        },
+        {
+          "id": "finding_1",
+          "kind": "card",
+          "label": "发现一",
+          "sublabel": "一句话证据",
+          "metric": "01",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.22,
+            "width": 0.27,
+            "height": 0.3
+          }
+        },
+        {
+          "id": "finding_2",
+          "kind": "card",
+          "label": "发现二",
+          "sublabel": "一句话证据",
+          "metric": "02",
+          "geometry": {
+            "x": 0.36,
+            "y": 0.22,
+            "width": 0.27,
+            "height": 0.3
+          }
+        },
+        {
+          "id": "finding_3",
+          "kind": "card",
+          "label": "发现三",
+          "sublabel": "一句话证据",
+          "metric": "03",
+          "geometry": {
+            "x": 0.66,
+            "y": 0.22,
+            "width": 0.27,
+            "height": 0.3
+          }
+        },
+        {
+          "id": "so_what",
+          "kind": "shape",
+          "shape_type": "rect",
+          "fill_hex": "#EDF1F7",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.6,
+            "width": 0.87,
+            "height": 0.16
+          }
+        },
+        {
+          "id": "so_what_text",
+          "kind": "textbox",
+          "text": "So what：因此应当……",
+          "font_size": 20,
+          "align": "left",
+          "color_hex": "#243447",
+          "geometry": {
+            "x": 0.08,
+            "y": 0.635,
+            "width": 0.82,
+            "height": 0.09
+          },
+          "parent": "so_what"
+        }
+      ]
+    },
+    {
+      "id": "two_by_two",
+      "description": "2×2 定位图：十字发丝轴加四象限卡片，适合取舍类论证",
+      "objects": [
+        {
+          "id": "axis_v",
+          "kind": "shape",
+          "shape_type": "rect",
+          "fill_hex": "#C9D2DE",
+          "geometry": {
+            "x": 0.46,
+            "y": 0.1,
+            "width": 0.002,
+            "height": 0.72
+          }
+        },
+        {
+          "id": "axis_h",
+          "kind": "shape",
+          "shape_type": "rect",
+          "fill_hex": "#C9D2DE",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.455,
+            "width": 0.8,
+            "height": 0.002
+          }
+        },
+        {
+          "id": "q_tl",
+          "kind": "card",
+          "label": "高价值 · 低难度",
+          "sublabel": "先做",
+          "variant": "accent",
+          "geometry": {
+            "x": 0.07,
+            "y": 0.13,
+            "width": 0.36,
+            "height": 0.28
+          }
+        },
+        {
+          "id": "q_tr",
+          "kind": "card",
+          "label": "高价值 · 高难度",
+          "sublabel": "评估投入",
+          "geometry": {
+            "x": 0.49,
+            "y": 0.13,
+            "width": 0.36,
+            "height": 0.28
+          }
+        },
+        {
+          "id": "q_bl",
+          "kind": "card",
+          "label": "低价值 · 低难度",
+          "sublabel": "顺手做",
+          "geometry": {
+            "x": 0.07,
+            "y": 0.5,
+            "width": 0.36,
+            "height": 0.28
+          }
+        },
+        {
+          "id": "q_br",
+          "kind": "card",
+          "label": "低价值 · 高难度",
+          "sublabel": "不做",
+          "geometry": {
+            "x": 0.49,
+            "y": 0.5,
+            "width": 0.36,
+            "height": 0.28
+          }
+        }
+      ]
+    },
+    {
+      "id": "value_chain",
+      "description": "价值链：四个环节横向排列，下方一条毛利归属说明",
+      "objects": [
+        {
+          "id": "chain_1",
+          "kind": "card",
+          "label": "上游",
+          "metric": "32%",
+          "sublabel": "毛利占比",
+          "geometry": {
+            "x": 0.05,
+            "y": 0.24,
+            "width": 0.21,
+            "height": 0.34
+          }
+        },
+        {
+          "id": "chain_2",
+          "kind": "card",
+          "label": "制造",
+          "metric": "28%",
+          "sublabel": "毛利占比",
+          "geometry": {
+            "x": 0.28,
+            "y": 0.24,
+            "width": 0.21,
+            "height": 0.34
+          }
+        },
+        {
+          "id": "chain_3",
+          "kind": "card",
+          "label": "渠道",
+          "metric": "25%",
+          "sublabel": "毛利占比",
+          "geometry": {
+            "x": 0.51,
+            "y": 0.24,
+            "width": 0.21,
+            "height": 0.34
+          }
+        },
+        {
+          "id": "chain_4",
+          "kind": "card",
+          "variant": "accent",
+          "label": "服务",
+          "metric": "15%",
+          "sublabel": "毛利占比",
+          "geometry": {
+            "x": 0.74,
+            "y": 0.24,
+            "width": 0.21,
+            "height": 0.34
+          }
+        },
+        {
+          "id": "chain_note",
+          "kind": "textbox",
+          "text": "口语化解释放在这里：谁在补贴谁",
+          "font_size": 20,
+          "align": "left",
+          "color_hex": "#475569",
+          "geometry": {
+            "x": 0.05,
+            "y": 0.66,
+            "width": 0.8,
+            "height": 0.07
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -42,6 +42,8 @@ def _cmd_styles(_: argparse.Namespace) -> int:
         print(f"    type scale: {scale}")
         print(f"    {style.visual_direction}")
         print(f"    blueprints: {blueprints}")
+        if style.provenance:
+            print(f"    ported from: {style.provenance}")
     return 0
 
 
@@ -67,6 +69,7 @@ def _cmd_style(args: argparse.Namespace) -> int:
                         "hero_font_size": spec.density.hero_font_size,
                     },
                     "allowed_kinds": sorted(spec.allowed_kinds),
+                    "provenance": spec.provenance,
                     "blueprints": [
                         {"id": bp.id, "description": bp.description} for bp in spec.blueprints
                     ],
