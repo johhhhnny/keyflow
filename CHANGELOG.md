@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
-## [Unreleased]
+## [0.4.0] - 2026-12-01
 
 ### Removed: code left behind by the deleted layouts, and a field nothing read
 
@@ -205,3 +205,4 @@ when a declared field has no consumer -- the trap `elevation_shadow` fell into.
 - **CLI, Stdio MCP Server & CI**:
   - `keyflow` CLI and `keyflow-mcp` JSON-RPC 2.0 stdio server (`list_themes`, `extract_outline`, `pace_storyboard`, `validate_storyboard`, `compile_keyx`, `preview_keyx`).
   - Initial `pytest` suite and GitHub Actions CI matrix across Ubuntu & macOS (Python 3.13 / 3.14).
+[0.4.0]: https://github.com/johhhhnny/keyflow/releases/tag/v0.4.0
