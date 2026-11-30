@@ -60,7 +60,6 @@ def validate_deck(raw: dict[str, Any]) -> ValidationResult:
 
     claim_ids: set[str] = set()
     valid_claim_types = {"thesis", "fact", "relation", "inference", "counter_evidence", "conclusion", "example"}
-    valid_confidence = {"high", "medium", "low"}
     if raw.get("story_model") is not None:
         sm = raw["story_model"]
         if not isinstance(sm, dict):
@@ -91,9 +90,6 @@ def validate_deck(raw: dict[str, Any]) -> ValidationResult:
                     ctext = cl.get("claim")
                     if not isinstance(ctext, str) or not ctext.strip():
                         errors.append(f"story_model.claims['{cid}']: missing 'claim'.")
-                    conf = cl.get("confidence")
-                    if conf is not None and (not isinstance(conf, str) or conf not in valid_confidence):
-                        errors.append(f"story_model.claims['{cid}']: invalid confidence '{conf}'.")
 
     raw_scenes = raw.get("scenes")
     if not isinstance(raw_scenes, list) or not raw_scenes:

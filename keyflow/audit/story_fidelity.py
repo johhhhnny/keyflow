@@ -15,6 +15,12 @@ def _badge_is_factual(badge: str | None) -> bool:
     return any(upper.startswith(prefix) for prefix in _FACTUAL_BADGES)
 
 
+def _clip(text: str, limit: int = 56) -> str:
+    """Shorten a claim for a one-line finding message."""
+    flat = " ".join(text.split())
+    return flat if len(flat) <= limit else flat[: limit - 1] + "…"
+
+
 def _audit_story_fidelity(
     deck: DeckSpec,
     scene_ranges: list[tuple[str, int, int]],
@@ -83,7 +89,10 @@ def _audit_story_fidelity(
                     slide_num=1,
                     scene_id="",
                     frame_index=0,
-                    message=f"Fact claim '{cl.id}' is missing 'source_quote' or 'source_id'.",
+                    message=(
+                        f"Fact claim '{cl.id}' ({_clip(cl.claim)!r}) is missing "
+                        "'source_quote' or 'source_id'."
+                    ),
                     suggestion=f"Attach a verbatim 'source_quote' or 'source_id' to fact claim '{cl.id}'.",
                     target_id=cl.id,
                     suggested_action="add_source_quote",
@@ -99,7 +108,10 @@ def _audit_story_fidelity(
                     slide_num=1,
                     scene_id="",
                     frame_index=0,
-                    message=f"Critical {cl.type} claim '{cl.id}' in story_model is not referenced by any scene.",
+                    message=(
+                        f"Critical {cl.type} claim '{cl.id}' ({_clip(cl.claim)!r}) "
+                        "in story_model is not referenced by any scene."
+                    ),
                     suggestion=f"Reference '{cl.id}' via 'evidence_refs' in a scene so Stage 0 key arguments are not dropped.",
                     target_id=cl.id,
                     suggested_action="reference_claim_in_scene",

@@ -2074,6 +2074,38 @@ def _compiled_panel(deck: dict[str, Any], tmp_path: Path, **kwargs: Any) -> dict
 
 
 
+
+def test_story_claim_text_reaches_findings_and_confidence_is_gone() -> None:
+    def deck(**extra: object) -> dict:
+        claim = {
+            "id": "c1",
+            "type": "fact",
+            "claim": "Q3 毛利率提升到 42% 而竞争对手普遍下滑",
+            "metric_scope": "gross_margin",
+        }
+        deal = {
+            "title": "Story", "theme": "slate_dark",
+            "story_model": {"core_question": "为什么毛利逆势上升？", "claims": [claim]},
+            "scenes": [{
+                "id": "s", "title": "Story", "layout": "canvas", "show_title": False,
+                "objects": [{"id": "c", "kind": "card", "step": 1, "label": "毛利",
+                             "geometry": {"x": 0.1, "y": 0.2, "width": 0.3, "height": 0.2}}],
+                "frames": [{"visible_objects": ["c"], "notes": "x"}],
+            }],
+        }
+        deal["story_model"]["claims"][0].update(extra)
+        return deal
+
+    rep = audit_deck(deck())
+    unsourced = [f for f in rep.warnings if f.category == "unsourced_fact"]
+    assert unsourced, "a fact claim without a source must warn"
+    assert "毛利率" in unsourced[0].message, unsourced[0].message
+
+    # confidence 与 type 语义重复且无人读取，已从 schema 移除
+    res = validate_deck(deck(confidence="high"))
+    assert res.valid is False
+    assert any("confidence" in err or "unknown property" in err for err in res.errors), res.errors
+
 def test_audit_surfaces_schema_warnings_and_strict_fails_on_them() -> None:
     deck = {
         "title": "Warn", "theme": "slate_dark",

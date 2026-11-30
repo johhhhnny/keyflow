@@ -91,7 +91,6 @@ def parse_deck(raw: dict[str, Any]) -> DeckSpec:
                 source_quote=str(cl["source_quote"]) if cl.get("source_quote") is not None else None,
                 source_id=str(cl["source_id"]) if cl.get("source_id") is not None else None,
                 metric_scope=str(cl["metric_scope"]) if cl.get("metric_scope") is not None else None,
-                confidence=cl.get("confidence"),
             )
             for cl in sm_raw.get("claims", [])
         ]

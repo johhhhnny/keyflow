@@ -30,7 +30,6 @@ SurfaceStyle = Literal["filled", "ghost", "borderless", "accent_bar"]
 EdgeStyle = Literal["solid", "dashed"]
 PacingMode = Literal["auto", "compact", "manual"]
 EvidenceType = Literal["thesis", "fact", "relation", "inference", "counter_evidence", "conclusion", "example"]
-ConfidenceLevel = Literal["high", "medium", "low"]
 RegionArrange = Literal["stack", "row", "grid"]
 CanvasObjectKind = Literal["chart", "table", "card", "textbox", "shape", "callout", "image"]
 ChartType = Literal["column", "bar", "pie", "donut", "line", "area", "stacked_column", "stacked_bar", "scatter", "waterfall", "football_field", "radar", "progress_bars"]
@@ -53,7 +52,6 @@ class StoryClaimSpec:
     source_quote: str | None = None
     source_id: str | None = None
     metric_scope: str | None = None
-    confidence: ConfidenceLevel | None = None
 
 
 @dataclass(slots=True)

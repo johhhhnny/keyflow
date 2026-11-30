@@ -8,31 +8,27 @@
         "id": "t1",
         "type": "thesis",
         "claim": "当前股价 $162.85（较 52 周高点回撤 33.1%）过度悲观，DCF 公允价值中值 $288.24 隐含 +77.0% 上行空间，维持 BUY 评级。",
-        "source_quote": "当前股票收盘价为 $162.85...DCF 模型给出的公允价值中值为 $288.24...隐含了 +77.0% 的上涨空间...recommendation: BUY",
-        "confidence": "high"
+        "source_quote": "当前股票收盘价为 $162.85...DCF 模型给出的公允价值中值为 $288.24...隐含了 +77.0% 的上涨空间...recommendation: BUY"
       },
       {
         "id": "f1",
         "type": "fact",
         "claim": "TTM 营收 $303.0B 扣除营业成本 $76.7B、研发 $23.6B 与管销 $5.1B 后，实现营业利润 $197.6B（营业利润率 65.2%）。",
         "source_quote": "Revenue 302,969.00 M USD (TTM), Gross Margin 74.67%, Operating Margin 65.21%, Operating Income 197,579.00 M USD",
-        "metric_scope": "ttm_income_usd_b",
-        "confidence": "high"
+        "metric_scope": "ttm_income_usd_b"
       },
       {
         "id": "f2",
         "type": "fact",
         "claim": "DCF 10 年营收增速路径从 Y1 36.8%、Y2 40.0% 线性衰减至 Y10 3.0% 终期增速。",
         "source_quote": "analyst consensus FY1-3 growth 40.0%/40.0%/33.6%, then linear fade to terminal 3.0%; Year 1 applied as 36.8%",
-        "metric_scope": "dcf_10y_growth_pct",
-        "confidence": "high"
+        "metric_scope": "dcf_10y_growth_pct"
       },
       {
         "id": "c1",
         "type": "conclusion",
         "claim": "最终目标价审慎锚定 DCF $288.24（置信度 0.85），若实际增速低于 15.1% 隐含 CAGR 须下修估值。",
-        "source_quote": "最终评级与目标价锚定在较为审慎的 DCF 结果 $288.24 上...若未来实际营收增长无法达到市场暗含的 15.1% 年化增长率预期，可能引发向下修正",
-        "confidence": "high"
+        "source_quote": "最终评级与目标价锚定在较为审慎的 DCF 结果 $288.24 上...若未来实际营收增长无法达到市场暗含的 15.1% 年化增长率预期，可能引发向下修正"
       }
     ]
   },

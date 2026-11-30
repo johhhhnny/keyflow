@@ -12,7 +12,7 @@ Distill the article into atomic semantic units, binding every number or factual 
   "evidence_type": "reported_fact",
   "metric_scope": "Falcon 9 launch mission count share (%)",
   "source_quote": "2026年，Starlink 已经占到猎鹰9号任务的大约79%，而2020年这一比例约为54%。",
-  "confidence": "high"
+  "source_id": "10-K-2025"
 }
 ```
 

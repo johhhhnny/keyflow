@@ -131,14 +131,6 @@
               },
               "metric_scope": {
                 "type": "string"
-              },
-              "confidence": {
-                "type": "string",
-                "enum": [
-                  "high",
-                  "medium",
-                  "low"
-                ]
               }
             }
           }
