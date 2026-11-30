@@ -59,22 +59,6 @@ def _audit_story_fidelity(
         _inspect_refs(scene.id, scene.evidence_refs)
         for obj in scene.objects:
             _inspect_refs(obj.id, obj.evidence_refs, obj.badge)
-            if obj.diagram is not None:
-                for node in obj.diagram.nodes:
-                    _inspect_refs(f"{obj.id}__{node.id}", node.evidence_refs, node.badge)
-                    for child in node.children:
-                        _inspect_refs(f"{obj.id}__{node.id}__{child.id}", child.evidence_refs, child.badge)
-        for node in scene.nodes:
-            _inspect_refs(node.id, node.evidence_refs, node.badge)
-            for child in node.children:
-                _inspect_refs(f"{node.id}__{child.id}", child.evidence_refs, child.badge)
-        if scene.proportion_bar is not None:
-            for item in scene.proportion_bar.items:
-                _inspect_refs(item.id, item.evidence_refs)
-        if scene.matrix is not None:
-            for col in scene.matrix.columns:
-                _inspect_refs(col.id, col.evidence_refs)
-
         if len(scene_scopes) > 1:
             findings.append(
                 AuditFinding(

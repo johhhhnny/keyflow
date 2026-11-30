@@ -370,7 +370,9 @@ def validate_deck(
             layout = resolve_scene_layout(s)
         except ValueError:
             layout = None
-            errors.append(f"{prefix}: missing 'layout'; choose a layout explicitly.")
+            errors.append(
+                f"{prefix}: preset layouts were removed; author this scene as a freeform canvas."
+            )
         else:
             if layout not in valid_layouts:
                 errors.append(f"{prefix}: invalid layout '{layout}'.")

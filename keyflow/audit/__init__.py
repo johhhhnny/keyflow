@@ -14,12 +14,6 @@ from keyflow.audit.geometry import (
     _text_units,
 )
 from keyflow.audit.report import AuditFinding, AuditReport, Severity, select_review_slides
-from keyflow.audit.stability import (
-    _audit_deck_pinned_flow_stability,
-    _audit_scene_anchor_stability,
-    _check_pinned_flow_pair,
-    _emit_jitter,
-)
 from keyflow.audit.story_fidelity import _audit_story_fidelity, _badge_is_factual
 from keyflow.layouts import ResolvedFrame, resolve_scene
 from keyflow.pace import pace_deck
@@ -74,7 +68,6 @@ def audit_deck(
             scene,
             deck.slide_width,
             deck.slide_height,
-            pinned_flow=deck.pinned_flow,
         )
         first_slide = slide_num
         scene_ranges.append((scene.id, first_slide, len(resolved)))
@@ -91,9 +84,7 @@ def audit_deck(
                 theme=scene_theme,
             )
             slide_num += 1
-        _audit_scene_anchor_stability(resolved, first_slide, all_findings)
 
-    _audit_deck_pinned_flow_stability(all_frames, all_findings)
     _audit_story_fidelity(deck, scene_ranges, all_findings)
     _audit_cross_page_consistency(deck, scene_frames_meta, all_findings)
 

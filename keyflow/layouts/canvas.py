@@ -1,42 +1,24 @@
-"""Freeform canvas layout solver and inline diagram/chart/table slot partitioning."""
+"""Freeform canvas layout solver and chart/table slot partitioning."""
 
 from __future__ import annotations
 
 import math
 from typing import Any
 
-from keyflow.layouts.flow import (
-    _solve_flow_dag,
-    _solve_horizontal_flow,
-    _solve_hub_spoke,
-    _solve_vertical_flow,
-)
-from keyflow.layouts.registry import get_layout_solver
 from keyflow.layouts.types import (
     BoxRect,
     PlacedBox,
     PlacedChart,
     PlacedChartSeries,
     PlacedEdge,
-    PlacedPinnedFlow,
     PlacedRegionFrame,
     PlacedShape,
     PlacedTable,
     PlacedTextbox,
     ResolvedFrame,
-    _sequence_curve_control,
     _text_units,
 )
-from keyflow.schema import (
-    CanvasObjectSpec,
-    ChartSpec,
-    DiagramLayout,
-    FrameSpec,
-    NodeSpec,
-    RegionSpec,
-    SceneSpec,
-    TableSpec,
-)
+from keyflow.schema import CanvasObjectSpec, ChartSpec, FrameSpec, RegionSpec, SceneSpec, TableSpec
 
 
 def _compute_chart_axis_bounds(chart: ChartSpec) -> tuple[float | None, float | None]:
@@ -157,153 +139,6 @@ def _partition_region_slots(
     return out
 
 
-def _resolve_inline_diagram(
-    obj: CanvasObjectSpec,
-    slot: BoxRect,
-    opacity: float,
-    state: dict[str, Any] | None = None,
-) -> tuple[list[PlacedBox], list[PlacedEdge]]:
-    """Solve an inline diagram object inside its region slot, locking coordinates across progressive frames."""
-    dg = obj.diagram
-    if dg is None or not dg.nodes:
-        return [], []
-    layout_map: dict[DiagramLayout, str] = {
-        "horizontal": "horizontal_flow",
-        "vertical": "vertical_flow",
-        "dag": "flow_dag",
-        "hub_spoke": "hub_spoke",
-        "sequence": "sequence_timeline",
-    }
-    sub_layout = layout_map[dg.diagram_layout]
-    dummy_scene = SceneSpec(
-        id=obj.id,
-        title="",
-        layout=sub_layout,  # type: ignore[arg-type]
-        nodes=dg.nodes,
-        edges=dg.edges,
-        frames=[
-            FrameSpec(
-                visible_nodes=[n.id for n in dg.nodes],
-                expanded_nodes=[n.id for n in dg.nodes if n.children],
-            )
-        ],
-    )
-    solver = get_layout_solver(sub_layout)
-    outcome = solver(dummy_scene, slot.w, 0.0, slot.h)
-
-    st = state or {}
-    all_node_ids = {n.id for n in dg.nodes}
-    vis_nodes = set(st["visible_nodes"]) if "visible_nodes" in st else all_node_ids
-    exp_nodes = (
-        set(st["expanded_nodes"])
-        if "expanded_nodes" in st
-        else {n.id for n in dg.nodes if n.children}
-    )
-    focus_nodes = set(st["focus_nodes"]) if "focus_nodes" in st else None
-    vis_edges_spec = st.get("visible_edges", "auto")
-
-    placed_boxes: list[PlacedBox] = []
-    anchor_rects: dict[str, BoxRect] = {}
-    for node in dg.nodes:
-        if node.id not in vis_nodes:
-            continue
-        geo = outcome.geos[node.id]
-        is_exp = bool(node.children) and (node.id in exp_nodes)
-        base_rect = geo.expanded_rect if is_exp else geo.collapsed_rect
-        shifted = BoxRect(slot.x + base_rect.x, slot.y + base_rect.y, base_rect.w, base_rect.h)
-        full_id = f"{obj.id}__{node.id}"
-        anchor_rects[node.id] = shifted
-        n_op = opacity * (1.0 if (focus_nodes is None or node.id in focus_nodes) else 0.42)
-        cap_rect = (
-            BoxRect(
-                slot.x + geo.caption_rect.x,
-                slot.y + geo.caption_rect.y,
-                geo.caption_rect.w,
-                geo.caption_rect.h,
-            )
-            if geo.caption_rect is not None
-            else None
-        )
-        placed_boxes.append(
-            PlacedBox(
-                id=full_id,
-                label=node.label,
-                sublabel=node.sublabel,
-                badge=node.badge,
-                metric=node.metric,
-                rect=shifted,
-                kind="group_dashed" if is_exp else "card",
-                variant=node.variant,
-                opacity=n_op,
-                caption=node.label if (is_exp and node.caption_position != "inside") else None,
-                caption_rect=cap_rect,
-                font_scale=outcome.scale,
-                surface=node.surface,
-            )
-        )
-        if is_exp:
-            for child, crect in geo.child_rects:
-                placed_boxes.append(
-                    PlacedBox(
-                        id=f"{full_id}__{child.id}",
-                        label=child.label,
-                        sublabel=child.sublabel,
-                        badge=child.badge,
-                        metric=child.metric,
-                        rect=BoxRect(slot.x + crect.x, slot.y + crect.y, crect.w, crect.h),
-                        kind="subcard",
-                        variant=child.variant,
-                        opacity=n_op,
-                        font_scale=outcome.scale,
-                        surface=child.surface,
-                    )
-                )
-
-    node_order = {n.id: i for i, n in enumerate(dg.nodes)}
-    placed_edges: list[PlacedEdge] = []
-    for edge in dg.edges:
-        if edge.from_id not in anchor_rects or edge.to_id not in anchor_rects:
-            continue
-        if isinstance(vis_edges_spec, list) and edge.id not in vis_edges_spec:
-            continue
-        rf = anchor_rects[edge.from_id]
-        rt = anchor_rects[edge.to_id]
-        e_op = opacity
-        if focus_nodes is not None and (edge.from_id not in focus_nodes or edge.to_id not in focus_nodes):
-            e_op *= 0.42
-        curve_ctrl: tuple[float, float] | None = None
-        if sub_layout == "sequence_timeline" and edge.from_id != edge.to_id:
-            curve_ctrl = _sequence_curve_control(
-                rf, rt, node_order.get(edge.from_id, 0), node_order.get(edge.to_id, 0), outcome.scale
-            )
-        lrect: BoxRect | None = None
-        if edge.label:
-            if curve_ctrl is not None:
-                mx = curve_ctrl[0]
-                is_upper = curve_ctrl[1] < rf.cy
-                my = curve_ctrl[1] + (-18.0 if is_upper else 20.0) * max(0.8, outcome.scale)
-            else:
-                mx = (rf.cx + rt.cx) / 2.0
-                my = (rf.cy + rt.cy) / 2.0 - 20.0
-            lw = max(84.0, _text_units(edge.label) * 14.0)
-            lrect = BoxRect(mx - lw / 2.0, my - 16.0, lw, 30.0)
-        placed_edges.append(
-            PlacedEdge(
-                id=f"{obj.id}__{edge.id}",
-                from_id=f"{obj.id}__{edge.from_id}",
-                to_id=f"{obj.id}__{edge.to_id}",
-                tail_center=(rf.cx, rf.cy),
-                head_center=(rt.cx, rt.cy),
-                curve_control=curve_ctrl,
-                label=edge.label,
-                label_rect=lrect,
-                style=edge.style,
-                opacity=e_op,
-            )
-        )
-    return placed_boxes, placed_edges
-
-
 def _resolve_canvas_scene(
     scene: SceneSpec,
     canvas_w: float,
@@ -312,9 +147,6 @@ def _resolve_canvas_scene(
     *,
     title_rect: BoxRect | None,
     subtitle_rect: BoxRect | None,
-    placed_ribbon: PlacedPinnedFlow | None,
-    ribbon_title_rect: BoxRect | None = None,
-    ribbon_subtitle_rect: BoxRect | None = None,
 ) -> list[ResolvedFrame]:
     """Resolve a freeform region/grid canvas scene with anchor-locked object coordinates."""
     safe_x = 80.0
@@ -608,11 +440,6 @@ def _resolve_canvas_scene(
                         rotation=rot,
                     )
                 )
-            elif obj.kind == "diagram":
-                d_boxes, d_edges = _resolve_inline_diagram(obj, rect, opacity, state)
-                placed_boxes.extend(d_boxes)
-                placed_edges.extend(d_edges)
-
         for conn in scene.connectors:
             if conn.from_id not in connector_rects or conn.to_id not in connector_rects:
                 continue
@@ -643,23 +470,14 @@ def _resolve_canvas_scene(
                 )
             )
 
-        f_uses_ribbon = bool(
-            placed_ribbon is not None
-            and (frame.show_pinned_flow if frame.show_pinned_flow is not None else scene.show_pinned_flow)
-        )
-        f_ribbon = placed_ribbon if f_uses_ribbon else None
-        f_title_rect = (ribbon_title_rect if ribbon_title_rect is not None else title_rect) if f_uses_ribbon else title_rect
-        f_sub_base = (ribbon_subtitle_rect if ribbon_subtitle_rect is not None else subtitle_rect) if f_uses_ribbon else subtitle_rect
-
         resolved_frames.append(
             ResolvedFrame(
                 scene_id=scene.id,
                 frame_index=f_idx,
                 title=scene.title,
                 subtitle=frame.subtitle if frame.subtitle is not None else scene.subtitle,
-                title_rect=f_title_rect,
-                subtitle_rect=f_sub_base if (frame.subtitle or scene.subtitle) else None,
-                pinned_flow=f_ribbon,
+                title_rect=title_rect,
+                subtitle_rect=subtitle_rect if (frame.subtitle or scene.subtitle) else None,
                 boxes=placed_boxes,
                 edges=placed_edges,
                 region_frames=[rf for rf in region_frames if rf.id in active_regions],

@@ -120,31 +120,17 @@ def _schema_key_sets() -> dict[str, frozenset[str]]:
     raw = json.loads(schema_path.read_text(encoding="utf-8"))
     props = raw.get("properties", {})
     defs = raw.get("$defs", {})
-    pf_props = defs.get("pinned_flow", {}).get("properties", {}) or props.get("pinned_flow", {}).get("properties", {})
     sm_props = props.get("story_model", {}).get("properties", {})
     sc_props = props.get("scenes", {}).get("items", {}).get("properties", {})
-    node_props = defs.get("node", {}).get("properties", {})
-    child_props = node_props.get("children", {}).get("items", {}).get("properties", {})
-    edge_props = defs.get("edge", {}).get("properties", {})
-    pb_props = sc_props.get("proportion_bar", {}).get("properties", {})
-    pb_item_props = pb_props.get("items", {}).get("items", {}).get("properties", {})
-    mx_props = sc_props.get("matrix", {}).get("properties", {})
-    mx_col_props = mx_props.get("columns", {}).get("items", {}).get("properties", {})
-    mx_row_props = mx_col_props.get("rows", {}).get("items", {}).get("properties", {})
     frame_props = sc_props.get("frames", {}).get("items", {}).get("properties", {})
     obj_props = sc_props.get("objects", {}).get("items", {}).get("properties", {})
     chart_props = obj_props.get("chart", {}).get("properties", {})
     table_props = obj_props.get("table", {}).get("properties", {})
-    diagram_props = obj_props.get("diagram", {}).get("properties", {})
     return {
         "deck": frozenset(props),
         "palette": frozenset(defs.get("palette", {}).get("properties", {})),
         "style_config": frozenset(defs.get("style_config", {}).get("properties", {})),
         "slide_size": frozenset(props.get("slide_size", {}).get("properties", {})),
-        "pinned_flow": frozenset(pf_props),
-        "pf_node": frozenset(pf_props.get("nodes", {}).get("items", {}).get("properties", {})),
-        "pf_edge": frozenset(pf_props.get("edges", {}).get("items", {}).get("properties", {})),
-        "pf_group": frozenset(pf_props.get("groups", {}).get("items", {}).get("properties", {})),
         "story_model": frozenset(sm_props),
         "story_claim": frozenset(sm_props.get("claims", {}).get("items", {}).get("properties", {})),
         "scene": frozenset(sc_props),
@@ -154,15 +140,6 @@ def _schema_key_sets() -> dict[str, frozenset[str]]:
         "chart": frozenset(chart_props),
         "chart_series": frozenset(chart_props.get("series", {}).get("items", {}).get("properties", {})),
         "table": frozenset(table_props),
-        "diagram": frozenset(diagram_props),
-        "node": frozenset(node_props),
-        "child": frozenset(child_props),
-        "edge": frozenset(edge_props),
-        "proportion_bar": frozenset(pb_props),
-        "proportion_item": frozenset(pb_item_props),
-        "matrix": frozenset(mx_props),
-        "matrix_column": frozenset(mx_col_props),
-        "matrix_row": frozenset(mx_row_props),
         "frame": frozenset(frame_props),
         "object_state": frozenset(
             frame_props.get("object_states", {}).get("additionalProperties", {}).get("properties", {})

@@ -141,21 +141,6 @@ def _audit_frame(
     if frame.subtitle and frame.subtitle_rect is not None:
         ctx.bounds(frame.subtitle_rect, "Subtitle", target_id="subtitle")
 
-    pf_bottom = 0.0
-    if frame.pinned_flow is not None:
-        for pn in frame.pinned_flow.nodes:
-            pf_bottom = max(pf_bottom, pn.rect.y + pn.rect.h)
-            ctx.bounds(pn.rect, f"pinned_flow node '{pn.id}'", target_id=pn.id)
-        for pg in frame.pinned_flow.groups:
-            pf_bottom = max(pf_bottom, pg.rect.y + pg.rect.h)
-            ctx.bounds(pg.rect, f"pinned_flow group '{pg.id}'", target_id=pg.id, margin_y=8.0)
-            ctx.bounds(
-                pg.legend_rect,
-                f"pinned_flow legend '{pg.id}'",
-                target_id=pg.id,
-                margin_y=6.0,
-            )
-
     solid_cards: list[PlacedBox] = []
     top_cards: list[PlacedBox] = []
     dashed_groups: list[PlacedBox] = []
@@ -240,107 +225,6 @@ def _audit_frame(
                     suggested_action="shorten_edge_label",
                 )
 
-    # Pinned top flow collision with scene header / content
-    if frame.pinned_flow is not None and not frame.pinned_flow.is_centered and pf_bottom > 0.0:
-        header_bottom = pf_bottom
-        pf_top = min(
-            [n.rect.y for n in frame.pinned_flow.nodes]
-            + [g.rect.y for g in frame.pinned_flow.groups]
-            + [g.legend_rect.y for g in frame.pinned_flow.groups]
-        )
-        title_bottom = 0.0
-        if frame.title_rect is not None:
-            title_bottom = max(title_bottom, frame.title_rect.y + frame.title_rect.h)
-        if frame.subtitle and frame.subtitle_rect is not None:
-            title_bottom = max(title_bottom, frame.subtitle_rect.y + frame.subtitle_rect.h)
-        if title_bottom > pf_top + 4.0:
-            ctx.add(
-                "error",
-                "overlap",
-                "Docked pinned_flow overlaps scene title area.",
-                suggestion="Reserve higher top offset when pinned_flow is active.",
-                target_id="title",
-                suggested_action="reserve_pinned_flow_margin",
-            )
-        for box in frame.boxes:
-            if box.rect.y < header_bottom - 4.0:
-                ctx.add(
-                    "error",
-                    "overlap",
-                    f"Docked pinned_flow overlaps box '{box.id}'.",
-                    suggestion=f"Reduce vertical complexity in scene '{frame.scene_id}' so cards fit below pinned_flow.",
-                    target_id=box.id,
-                    suggested_action="reduce_scene_height",
-                )
-
-    # Proportion bar callouts & tiny segments
-    if frame.proportion_bar is not None:
-        pb = frame.proportion_bar
-        vis_labels: list[tuple[str, BoxRect]] = []
-        if pb.summary_box:
-            ctx.bounds(
-                pb.summary_box,
-                "proportion_bar summary_box",
-                target_id="proportion_bar.summary",
-            )
-        for item in pb.items:
-            if not item.visible:
-                continue
-            ctx.bounds(item.label_rect, f"proportion_bar callout '{item.id}'", target_id=item.id)
-            if item.seg_rect.w < 10.0:
-                ctx.add(
-                    "warning",
-                    "crowded_proportion",
-                    f"Proportion segment '{item.id}' is very narrow ({item.seg_rect.w:.1f}px).",
-                    suggestion="Merge tiny tail segments into an 'Other' bucket or narrow axis_min..axis_max range.",
-                    target_id=item.id,
-                    suggested_action="merge_small_segments",
-                )
-            for prev_id, prev_rect in vis_labels:
-                if _overlap_area(prev_rect, item.label_rect, tol=2.0):
-                    ctx.add(
-                        "warning",
-                        "overlap",
-                        f"proportion_bar callouts '{prev_id}' and '{item.id}' overlap.",
-                        suggestion="Shorten proportion item labels or merge adjacent tiny segments.",
-                        target_id=f"{prev_id},{item.id}",
-                        suggested_action="shorten_or_merge_labels",
-                    )
-            vis_labels.append((item.id, item.label_rect))
-
-    # Comparison matrix column & formula checks
-    if frame.comparison_matrix is not None:
-        mx = frame.comparison_matrix
-        if mx.formula_rect is not None:
-            ctx.bounds(
-                mx.formula_rect,
-                "comparison_matrix formula",
-                target_id="comparison_matrix.formula",
-            )
-        cols = mx.columns
-        for idx, col in enumerate(cols):
-            ctx.bounds(col.box_rect, f"matrix column '{col.id}'", target_id=col.id)
-            if mx.formula_rect is not None and _overlap_area(mx.formula_rect, col.box_rect):
-                ctx.add(
-                    "warning",
-                    "overlap",
-                    f"comparison_matrix formula overlaps column '{col.id}'.",
-                    suggestion="Shorten formula text or reduce rows inside matrix columns.",
-                    target_id=col.id,
-                    suggested_action="shorten_formula_or_rows",
-                )
-            for other in cols[idx + 1 :]:
-                if _overlap_area(col.box_rect, other.box_rect):
-                    ctx.add(
-                        "error",
-                        "overlap",
-                        f"comparison_matrix columns '{col.id}' and '{other.id}' overlap.",
-                        suggestion="Keep comparison_matrix to <= 3 columns with concise cell values.",
-                        target_id=f"{col.id},{other.id}",
-                        suggested_action="reduce_matrix_columns",
-                    )
-
-    # Freeform canvas objects: region frames, charts, tables, shapes, textboxes, contrast & collisions
     canvas_rects: list[tuple[str, BoxRect]] = [(b.id, b.rect) for b in top_cards]
     for ga in dashed_groups:
         canvas_rects.append((ga.id, ga.rect))

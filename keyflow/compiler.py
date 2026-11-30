@@ -86,11 +86,7 @@ from keyflow.layout import (
     BoxRect,
     PlacedBox,
     PlacedChart,
-    PlacedComparisonMatrix,
-    PlacedDivider,
     PlacedEdge,
-    PlacedPinnedFlow,
-    PlacedProportionBar,
     PlacedRegionFrame,
     PlacedShape,
     PlacedTable,
@@ -146,341 +142,10 @@ from keyflow.objects.helpers import (  # noqa: F401
 )
 from keyflow.objects.table import _make_table_objects  # noqa: F401
 
-def _make_pinned_flow_objects(
-    slide_prefix: str,
-    pf: PlacedPinnedFlow,
-    theme: ThemePreset,
-) -> list[SlideObject]:
-    objs: list[SlideObject] = []
-    bg_mask = Fill(color=Color(rgba=_rgba_int(theme.bg_rgb)))
-    text_fg = _rgba(theme.text_rgb)
-    caption_fg = _rgba(theme.arrow_rgb)
-
-    for grp in pf.groups:
-        objs.append(
-            _make_dashed_container(
-                f"{slide_prefix}_pf_grp_{grp.id}",
-                grp.rect,
-                theme,
-                corner_px=16.0,
-            )
-        )
-        objs.append(
-            _make_textbox(
-                f"{slide_prefix}_pf_leg_{grp.id}",
-                grp.legend_rect,
-                grp.label,
-                font_name=theme.font_body,
-                font_size=22.0 if not pf.is_centered else 25.0,
-                color=caption_fg,
-                bold=True,
-                fill=bg_mask,
-            )
-        )
-
-    node_rects: dict[str, BoxRect] = {}
-    font_sz = 26.0 if pf.is_centered else 23.0
-    for node in pf.nodes:
-        nid = f"{slide_prefix}_pf_{node.id}"
-        node_rects[node.id] = node.rect
-        fill_rgb = theme.active_flow_fill_rgb if node.is_active else theme.flow_node_fill_rgb
-        border_rgb = theme.active_flow_border_rgb if node.is_active else theme.flow_node_border_rgb
-        objs.append(
-            _make_solid_card(
-                nid,
-                node.rect,
-                fill_rgb=_rgba(fill_rgb),
-                stroke=Stroke(
-                    line=Line(
-                        color=Color(rgba=_rgba(border_rgb)),
-                        width=2.0 if node.is_active else 1.5,
-                        pattern=Pattern.SOLID,
-                    )
-                ),
-                text=node.label,
-                font_name=theme.font_body,
-                font_size=font_sz,
-                text_color=text_fg,
-                corner_px=12.0,
-            )
-        )
-
-    for edge in pf.edges:
-        if edge.from_id not in node_rects or edge.to_id not in node_rects:
-            continue
-        pattern = Pattern.MEDIUM_DASH if edge.style == "dashed" else Pattern.SOLID
-        p0, p1 = _endpoints_between_boxes(node_rects[edge.from_id], node_rects[edge.to_id], outset=10.0)
-        objs.append(
-            _make_open_line_shape(
-                f"{slide_prefix}_pf_e_{edge.id}",
-                p0,
-                p1,
-                color=_rgba(theme.flow_node_border_rgb),
-                width=3.5,
-                pattern=pattern,
-            )
-        )
-
-    return objs
 
 
-def _make_proportion_bar_objects(
-    slide_prefix: str,
-    pb: PlacedProportionBar,
-    theme: ThemePreset,
-) -> list[SlideObject]:
-    objs: list[SlideObject] = []
-    fg = _rgba(theme.arrow_rgb)
-
-    if pb.summary_box:
-        objs.append(_make_dashed_container(f"{slide_prefix}_pb_box", pb.summary_box, theme, corner_px=18.0))
-        if pb.summary_title and pb.summary_caption_rect:
-            objs.append(
-                _make_textbox(
-                    f"{slide_prefix}_pb_cap",
-                    pb.summary_caption_rect,
-                    pb.summary_title,
-                    font_name=theme.font_body,
-                    font_size=28.0,
-                    color=fg,
-                    bold=True,
-                )
-            )
-
-    # Axis spine line & ticks
-    objs.append(
-        _make_open_line_shape(
-            f"{slide_prefix}_pb_axis",
-            pb.axis_start,
-            pb.axis_end,
-            color=fg,
-            width=2.5,
-            pattern=Pattern.SOLID,
-        )
-    )
-
-    for t_idx, (tx, tlabel) in enumerate(pb.ticks):
-        objs.append(
-            _make_open_line_shape(
-                f"{slide_prefix}_pb_tick_{t_idx}",
-                (tx, pb.bar_y - 4.0),
-                (tx, pb.bar_y + pb.bar_h + 10.0),
-                color=fg,
-                width=2.0,
-                pattern=Pattern.SOLID,
-                head=LineEnd.NONE,
-            )
-        )
-        objs.append(
-            _make_textbox(
-                f"{slide_prefix}_pb_tlab_{t_idx}",
-                BoxRect(tx - 26.0, pb.bar_y + pb.bar_h + 16.0, 52.0, 34.0),
-                tlabel,
-                font_name=theme.font_title,
-                font_size=21.0,
-                color=fg,
-                bold=False,
-            )
-        )
-
-    palette = theme.segment_palette
-    for item in pb.items:
-        seg_rgb = palette[item.color_index % len(palette)]
-        if item.chip_rect and item.value_rect:
-            objs.append(
-                _make_solid_card(
-                    f"{slide_prefix}_pb_chip_{item.id}",
-                    item.chip_rect,
-                    fill_rgb=_rgba(theme.chip_fill_rgb),
-                    stroke=Stroke(empty=True),
-                    text=item.label.split(" (", 1)[0],
-                    font_name=theme.font_body,
-                    font_size=24.0,
-                    text_color=_rgba(theme.text_rgb),
-                    corner_px=4.0,
-                )
-            )
-            objs.append(
-                _make_textbox(
-                    f"{slide_prefix}_pb_val_{item.id}",
-                    item.value_rect,
-                    item.display_value,
-                    font_name=theme.font_title,
-                    font_size=25.0,
-                    color=_rgba(theme.metric_text_rgb),
-                    bold=True,
-                )
-            )
-
-        if not item.visible:
-            continue
-
-        objs.append(
-            _make_solid_card(
-                f"{slide_prefix}_pb_seg_{item.id}",
-                item.seg_rect,
-                fill_rgb=_rgba(seg_rgb),
-                stroke=Stroke(empty=True),
-                corner_px=2.0,
-            )
-        )
-        objs.append(
-            _make_open_line_shape(
-                f"{slide_prefix}_pb_arr_{item.id}",
-                item.arrow_tail,
-                item.arrow_head,
-                color=_rgba(seg_rgb),
-                width=2.2,
-                pattern=Pattern.SHORT_DASH,
-            )
-        )
-        objs.append(
-            _make_textbox(
-                f"{slide_prefix}_pb_lab_{item.id}",
-                item.label_rect,
-                item.label,
-                font_name=theme.font_body,
-                font_size=23.0,
-                color=_rgba(seg_rgb),
-                bold=True,
-            )
-        )
-
-    return objs
 
 
-def _make_comparison_matrix_objects(
-    slide_prefix: str,
-    mx: PlacedComparisonMatrix,
-    theme: ThemePreset,
-) -> list[SlideObject]:
-    objs: list[SlideObject] = []
-    fg = _rgba(theme.arrow_rgb)
-
-    if mx.formula and mx.formula_rect:
-        objs.append(
-            _make_textbox(
-                f"{slide_prefix}_mx_formula",
-                mx.formula_rect,
-                mx.formula,
-                font_name=theme.font_title,
-                font_size=38.0,
-                color=fg,
-                bold=False,
-            )
-        )
-
-    for col in mx.columns:
-        objs.append(_make_dashed_container(f"{slide_prefix}_mx_col_{col.id}", col.box_rect, theme, corner_px=18.0))
-        objs.append(
-            _make_textbox(
-                f"{slide_prefix}_mx_cap_{col.id}",
-                col.caption_rect,
-                col.caption,
-                font_name=theme.font_title,
-                font_size=26.0,
-                color=fg,
-                bold=True,
-            )
-        )
-
-        if col.action_banner and col.action_banner_rect:
-            objs.append(
-                _make_solid_card(
-                    f"{slide_prefix}_mx_act_{col.id}",
-                    col.action_banner_rect,
-                    fill_rgb=_rgba(theme.action_banner_rgb),
-                    stroke=Stroke(empty=True),
-                    text=col.action_banner,
-                    font_name=theme.font_body,
-                    font_size=23.0,
-                    text_color=_rgba(theme.text_rgb),
-                    corner_px=4.0,
-                )
-            )
-        if col.action_subtext and col.action_subtext_rect:
-            objs.append(
-                _make_textbox(
-                    f"{slide_prefix}_mx_sub_{col.id}",
-                    col.action_subtext_rect,
-                    col.action_subtext,
-                    font_name=theme.font_body,
-                    font_size=21.0,
-                    color=fg,
-                    bold=True,
-                )
-            )
-        if col.takeaway and col.takeaway_rect:
-            tk_txt_rgb = _readable_text_rgb(theme.takeaway_pill_rgb, theme.text_rgb)
-            objs.append(
-                _make_solid_card(
-                    f"{slide_prefix}_mx_tk_{col.id}",
-                    col.takeaway_rect,
-                    fill_rgb=_rgba(theme.takeaway_pill_rgb),
-                    stroke=Stroke(empty=True),
-                    text=col.takeaway,
-                    font_name=theme.font_body,
-                    font_size=22.0,
-                    text_color=_rgba(tk_txt_rgb),
-                    corner_px=6.0,
-                )
-            )
-
-        for cell_idx, cell in enumerate(col.cells):
-            cid = f"{slide_prefix}_mx_{col.id}_c{cell_idx}"
-            if cell.kind == "chip":
-                objs.append(
-                    _make_solid_card(
-                        cid,
-                        cell.rect,
-                        fill_rgb=_rgba(theme.chip_fill_rgb),
-                        stroke=Stroke(empty=True),
-                        text=cell.text,
-                        font_name=theme.font_body,
-                        font_size=21.0,
-                        text_color=_rgba(theme.text_rgb),
-                        corner_px=4.0,
-                    )
-                )
-            elif cell.kind == "header":
-                objs.append(
-                    _make_textbox(
-                        cid,
-                        cell.rect,
-                        cell.text,
-                        font_name=theme.font_title,
-                        font_size=19.0,
-                        color=_rgba(theme.metric_text_rgb),
-                        bold=True,
-                    )
-                )
-            elif cell.kind == "trend":
-                t_rgb = theme.trend_up_rgb if cell.trend == "up" else theme.trend_down_rgb
-                objs.append(
-                    _make_textbox(
-                        cid,
-                        cell.rect,
-                        cell.text,
-                        font_name=theme.font_title,
-                        font_size=26.0,
-                        color=_rgba(t_rgb),
-                        bold=True,
-                    )
-                )
-            else:
-                objs.append(
-                    _make_textbox(
-                        cid,
-                        cell.rect,
-                        cell.text,
-                        font_name=theme.font_title,
-                        font_size=22.0,
-                        color=fg,
-                        bold=False,
-                    )
-                )
-
-    return objs
 
 
 def _make_edge_objects(
@@ -528,48 +193,6 @@ def _make_edge_objects(
     return objs
 
 
-def _make_divider_objects(
-    slide_prefix: str,
-    idx: int,
-    divider: PlacedDivider,
-    theme: ThemePreset,
-) -> list[SlideObject]:
-    mid_y = (divider.y_top + divider.y_bottom) / 2.0
-    objs: list[SlideObject] = []
-    if divider.label:
-        gap = 34.0
-        segments = [(divider.y_top, mid_y - gap), (mid_y + gap, divider.y_bottom)]
-        badge_rect = BoxRect(divider.x - 40.0, mid_y - 26.0, 80.0, 52.0)
-        objs.append(
-            _make_textbox(
-                f"{slide_prefix}_div_{idx}_vs",
-                badge_rect,
-                divider.label,
-                font_name=theme.font_title,
-                font_size=28.0,
-                color=_rgba(theme.accent_text_rgb),
-                bold=True,
-            )
-        )
-    else:
-        segments = [(divider.y_top, divider.y_bottom)]
-
-    for seg_i, (y0, y1) in enumerate(segments):
-        if y1 <= y0:
-            continue
-        objs.append(
-            _make_open_line_shape(
-                f"{slide_prefix}_div_{idx}_{seg_i}",
-                (divider.x, y0),
-                (divider.x, y1),
-                color=_rgba(theme.divider_rgb),
-                width=2.0,
-                pattern=Pattern.MEDIUM_DASH,
-                head=LineEnd.NONE,
-                opacity=0.65,
-            )
-        )
-    return objs
 
 
 def _ellipse_unit_path() -> str:
@@ -689,8 +312,6 @@ def _render_slide(
     )
     arrow_w = style_config.arrow_width if (style_config and style_config.arrow_width is not None) else DEFAULT_ARROW_WIDTH
 
-    if frame.pinned_flow is not None:
-        contents.extend(_make_pinned_flow_objects(slide_prefix, frame.pinned_flow, theme))
 
     if frame.title_rect is not None:
         box_title_cap = min(title_max, frame.title_rect.h * 0.75)
@@ -722,15 +343,6 @@ def _render_slide(
 
     for rf in frame.region_frames:
         contents.extend(_make_region_frame_objects(slide_prefix, rf, theme))
-
-    for d_idx, divider in enumerate(frame.dividers):
-        contents.extend(_make_divider_objects(slide_prefix, d_idx, divider, theme))
-
-    if frame.proportion_bar is not None:
-        contents.extend(_make_proportion_bar_objects(slide_prefix, frame.proportion_bar, theme))
-
-    if frame.comparison_matrix is not None:
-        contents.extend(_make_comparison_matrix_objects(slide_prefix, frame.comparison_matrix, theme))
 
     connector_rects: dict[str, BoxRect] = {}
     layered_items: list[tuple[int, int, list[SlideObject]]] = []
@@ -1090,7 +702,6 @@ def compile_deck(
             scene,
             deck.slide_width,
             deck.slide_height,
-            pinned_flow=deck.pinned_flow,
         )
         eff_style = _merge_style_config(deck.style_config, scene.style_config)
         for frame in resolved_frames:

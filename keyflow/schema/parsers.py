@@ -9,21 +9,11 @@ from keyflow.schema.models import (
     CanvasObjectSpec,
     ChartSeriesSpec,
     ChartSpec,
-    ChildNodeSpec,
-    ComparisonMatrixSpec,
     CoverSpec,
     DeckSpec,
-    DiagramSpec,
     EdgeSpec,
     FrameSpec,
     GridSpec,
-    MatrixColumnSpec,
-    MatrixRowSpec,
-    NodeSpec,
-    PinnedFlowGroupSpec,
-    PinnedFlowSpec,
-    ProportionBarSpec,
-    ProportionItemSpec,
     RegionSpec,
     SceneSpec,
     SpatialGeometrySpec,
@@ -35,52 +25,6 @@ from keyflow.schema.models import (
 )
 
 
-def _parse_nodes_and_edges(raw_nodes: list[dict[str, Any]], raw_edges: list[dict[str, Any]]) -> tuple[list[NodeSpec], list[EdgeSpec]]:
-    nodes: list[NodeSpec] = []
-    for n_raw in raw_nodes:
-        children = [
-            ChildNodeSpec(
-                id=str(c["id"]),
-                label=str(c["label"]),
-                sublabel=str(c["sublabel"]) if c.get("sublabel") else None,
-                badge=str(c["badge"]) if c.get("badge") else None,
-                metric=str(c["metric"]) if c.get("metric") else None,
-                variant=c.get("variant", "primary"),
-                surface=c.get("surface", "filled"),
-                note=str(c.get("note", "")),
-                evidence_refs=[str(r) for r in c.get("evidence_refs", [])],
-            )
-            for c in n_raw.get("children", [])
-        ]
-        nodes.append(
-            NodeSpec(
-                id=str(n_raw["id"]),
-                label=str(n_raw["label"]),
-                sublabel=str(n_raw["sublabel"]) if n_raw.get("sublabel") else None,
-                badge=str(n_raw["badge"]) if n_raw.get("badge") else None,
-                metric=str(n_raw["metric"]) if n_raw.get("metric") else None,
-                kind=n_raw.get("kind", "card"),
-                variant=n_raw.get("variant", "primary"),
-                surface=n_raw.get("surface", "filled"),
-                children=children,
-                child_layout=n_raw.get("child_layout", "row"),
-                caption_position=n_raw.get("caption_position", "bottom"),
-                note=str(n_raw.get("note", "")),
-                evidence_refs=[str(r) for r in n_raw.get("evidence_refs", [])],
-            )
-        )
-
-    edges = [
-        EdgeSpec(
-            id=str(e["id"]),
-            from_id=str(e["from"]),
-            to_id=str(e["to"]),
-            label=str(e["label"]) if e.get("label") else None,
-            style=e.get("style", "solid"),
-        )
-        for e in raw_edges
-    ]
-    return nodes, edges
 
 
 def _parse_style_config(raw: Any) -> StyleConfigSpec | None:
@@ -94,27 +38,12 @@ def _parse_style_config(raw: Any) -> StyleConfigSpec | None:
     )
 
 
-def _parse_pinned_flow(pf_raw: dict[str, Any]) -> PinnedFlowSpec:
-    pf_nodes, pf_edges = _parse_nodes_and_edges(pf_raw.get("nodes", []), pf_raw.get("edges", []))
-    pf_groups = [
-        PinnedFlowGroupSpec(
-            id=str(g["id"]),
-            label=str(g["label"]),
-            node_ids=[str(nid) for nid in g.get("node_ids", [])],
-        )
-        for g in pf_raw.get("groups", [])
-    ]
-    return PinnedFlowSpec(nodes=pf_nodes, edges=pf_edges, groups=pf_groups)
 
 
 def parse_deck(raw: dict[str, Any]) -> DeckSpec:
     """Parse a raw JSON dictionary into typed DeckSpec dataclasses."""
     if not isinstance(raw, dict):
         raise ValueError("Deck payload must be a JSON object.")
-
-    pinned_flow: PinnedFlowSpec | None = None
-    if raw.get("pinned_flow"):
-        pinned_flow = _parse_pinned_flow(raw["pinned_flow"])
 
     story_model: StoryModelSpec | None = None
     if raw.get("story_model"):
@@ -138,60 +67,6 @@ def parse_deck(raw: dict[str, Any]) -> DeckSpec:
 
     scenes: list[SceneSpec] = []
     for s_raw in raw.get("scenes", []):
-        nodes, edges = _parse_nodes_and_edges(s_raw.get("nodes", []), s_raw.get("edges", []))
-
-        prop_bar: ProportionBarSpec | None = None
-        if s_raw.get("proportion_bar"):
-            pb = s_raw["proportion_bar"]
-            prop_bar = ProportionBarSpec(
-                items=[
-                    ProportionItemSpec(
-                        id=str(it["id"]),
-                        label=str(it["label"]),
-                        value=float(it["value"]),
-                        display_value=str(it["display_value"]) if it.get("display_value") else None,
-                        note=str(it.get("note", "")),
-                        evidence_refs=[str(r) for r in it.get("evidence_refs", [])],
-                    )
-                    for it in pb.get("items", [])
-                ],
-                axis_min=float(pb.get("axis_min", 0.0)),
-                axis_max=float(pb.get("axis_max", 100.0)),
-                axis_step=float(pb.get("axis_step", 10.0)),
-                unit=str(pb.get("unit", "%")),
-                show_summary_list=bool(pb.get("show_summary_list", True)),
-                summary_title=str(pb.get("summary_title", "")),
-            )
-
-        matrix: ComparisonMatrixSpec | None = None
-        if s_raw.get("matrix"):
-            mx = s_raw["matrix"]
-            matrix = ComparisonMatrixSpec(
-                formula=str(mx["formula"]) if mx.get("formula") else None,
-                columns=[
-                    MatrixColumnSpec(
-                        id=str(col["id"]),
-                        caption=str(col["caption"]),
-                        headers=[str(h) for h in col.get("headers", [])],
-                        rows=[
-                            MatrixRowSpec(
-                                chip=str(r["chip"]),
-                                values=[str(v) for v in r.get("values", [])],
-                                trend=r.get("trend"),
-                            )
-                            for r in col.get("rows", [])
-                        ],
-                        action_banner=str(col["action_banner"]) if col.get("action_banner") else None,
-                        action_subtext=str(col["action_subtext"]) if col.get("action_subtext") else None,
-                        takeaway=str(col["takeaway"]) if col.get("takeaway") else None,
-                        is_baseline=bool(col.get("is_baseline", False)),
-                        note=str(col.get("note", "")),
-                        evidence_refs=[str(r) for r in col.get("evidence_refs", [])],
-                    )
-                    for col in mx.get("columns", [])
-                ],
-            )
-
         frames: list[FrameSpec] = []
         for f_raw in s_raw.get("frames") or []:
             raw_obj_states = f_raw.get("object_states") or {}
@@ -211,24 +86,6 @@ def parse_deck(raw: dict[str, Any]) -> DeckSpec:
                 obj_states[str(k)] = parsed_state
             frames.append(
                 FrameSpec(
-                    visible_nodes=[str(x) for x in f_raw.get("visible_nodes", [])],
-                    expanded_nodes=[str(x) for x in f_raw.get("expanded_nodes", [])],
-                    visible_edges=f_raw.get("visible_edges", "auto"),
-                    focus_nodes=(
-                        [str(x) for x in f_raw["focus_nodes"]]
-                        if f_raw.get("focus_nodes") is not None
-                        else None
-                    ),
-                    visible_items=(
-                        [str(x) for x in f_raw["visible_items"]]
-                        if f_raw.get("visible_items") is not None
-                        else None
-                    ),
-                    visible_columns=(
-                        [str(x) for x in f_raw["visible_columns"]]
-                        if f_raw.get("visible_columns") is not None
-                        else None
-                    ),
                     visible_objects=(
                         [str(x) for x in f_raw["visible_objects"]]
                         if f_raw.get("visible_objects") is not None
@@ -241,11 +98,6 @@ def parse_deck(raw: dict[str, Any]) -> DeckSpec:
                     ),
                     object_states=obj_states,
                     show_annotations=bool(f_raw.get("show_annotations", True)),
-                    show_pinned_flow=(
-                        bool(f_raw["show_pinned_flow"])
-                        if f_raw.get("show_pinned_flow") is not None
-                        else None
-                    ),
                     notes=str(f_raw.get("notes", "")),
                     subtitle=f_raw.get("subtitle"),
                 )
@@ -323,19 +175,6 @@ def parse_deck(raw: dict[str, Any]) -> DeckSpec:
                     reveal=tb_raw.get("reveal", "whole"),
                 )
 
-            diagram_spec: DiagramSpec | None = None
-            if obj_raw.get("diagram"):
-                dg_raw = obj_raw["diagram"]
-                dg_nodes, dg_edges = _parse_nodes_and_edges(
-                    dg_raw.get("nodes", []),
-                    dg_raw.get("edges", []),
-                )
-                diagram_spec = DiagramSpec(
-                    diagram_layout=dg_raw.get("diagram_layout", "horizontal"),
-                    nodes=dg_nodes,
-                    edges=dg_edges,
-                )
-
             objects.append(
                 CanvasObjectSpec(
                     id=str(obj_raw["id"]),
@@ -389,7 +228,6 @@ def parse_deck(raw: dict[str, Any]) -> DeckSpec:
                     ),
                     chart=chart_spec,
                     table=table_spec,
-                    diagram=diagram_spec,
                 )
             )
 
@@ -405,12 +243,12 @@ def parse_deck(raw: dict[str, Any]) -> DeckSpec:
         ]
 
         default_pacing = "manual" if frames else "auto"
-        layout = resolve_scene_layout(s_raw)
+        resolve_scene_layout(s_raw)  # rejects non-canvas scenes with a clear message
         scenes.append(
             SceneSpec(
                 id=str(s_raw["id"]),
                 title=str(s_raw["title"]),
-                layout=layout,
+                layout="canvas",
                 subtitle=s_raw.get("subtitle"),
                 source_section=str(s_raw["source_section"]) if s_raw.get("source_section") else None,
                 claim=str(s_raw["claim"]) if s_raw.get("claim") is not None else None,
@@ -423,20 +261,13 @@ def parse_deck(raw: dict[str, Any]) -> DeckSpec:
                 evidence_refs=[str(r) for r in s_raw.get("evidence_refs", [])],
                 pacing=s_raw.get("pacing", default_pacing),
                 intro_note=str(s_raw.get("intro_note", "")),
-                active_flow_node=str(s_raw["active_flow_node"]) if s_raw.get("active_flow_node") else None,
-                show_pinned_flow=bool(s_raw.get("show_pinned_flow", True)),
                 show_title=bool(s_raw.get("show_title", True)),
-                pinned_flow=_parse_pinned_flow(s_raw["pinned_flow"]) if isinstance(s_raw.get("pinned_flow"), dict) else None,
                 palette=dict(s_raw["palette"]) if isinstance(s_raw.get("palette"), dict) else None,
                 style_config=_parse_style_config(s_raw.get("style_config")),
                 grid=grid,
                 regions=regions,
                 objects=objects,
                 connectors=connectors,
-                nodes=nodes,
-                edges=edges,
-                proportion_bar=prop_bar,
-                matrix=matrix,
                 frames=frames,
             )
         )
@@ -465,7 +296,6 @@ def parse_deck(raw: dict[str, Any]) -> DeckSpec:
         slide_width=int(slide_size.get("width", 1920)),
         slide_height=int(slide_size.get("height", 1080)),
         cover=cover_spec,
-        pinned_flow=pinned_flow,
         story_model=story_model,
         style_config=_parse_style_config(raw.get("style_config")),
         scenes=scenes,

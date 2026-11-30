@@ -307,10 +307,6 @@ def _audit_cross_page_consistency(
                     getattr(prev_sc, "show_title", True),
                 )
                 same_layout = cur_sig == prev_sig
-            elif same_layout:
-                cur_sig = (bool(cur_sc.nodes), bool(cur_sc.edges), cur_sc.show_pinned_flow, cur_sc.pinned_flow is not None)
-                prev_sig = (bool(prev_sc.nodes), bool(prev_sc.edges), prev_sc.show_pinned_flow, prev_sc.pinned_flow is not None)
-                same_layout = cur_sig == prev_sig
             if same_layout:
                 streak += 1
                 if streak == 3:
@@ -339,7 +335,7 @@ def _audit_cross_page_consistency(
             if not frames:
                 continue
             lf = frames[-1]
-            scene_has_rich = bool(lf.charts or lf.tables or lf.proportion_bar or lf.comparison_matrix or lf.edges)
+            scene_has_rich = bool(lf.charts or lf.tables or lf.edges)
             scene_cards = [b for b in lf.boxes if b.kind in ("card", "callout") and "__" not in b.id]
             scene_filled = sum(1 for b in scene_cards if getattr(b, "surface", "filled") == "filled")
             if scene_cards and scene_filled == len(scene_cards) and not scene_has_rich:
@@ -414,13 +410,9 @@ def _audit_cross_page_consistency(
         if len(deck.scenes) >= 4 and any(sc.layout == "canvas" for sc in deck.scenes):
             idioms: set[str] = set()
             for sc in deck.scenes:
-                if sc.layout != "canvas":
-                    idioms.add(f"layout:{sc.layout}")
                 for o in sc.objects:
                     if o.kind == "chart" and o.chart is not None:
                         idioms.add(f"chart:{o.chart.chart_type}")
-                    elif o.kind == "diagram" and o.diagram is not None:
-                        idioms.add(f"diagram:{o.diagram.diagram_layout}")
                     elif o.kind == "textbox" and (o.font_size or 0.0) >= 60.0:
                         idioms.add("hero_textbox")
                     elif o.kind == "table":

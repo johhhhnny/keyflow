@@ -12,34 +12,23 @@ from typing import Any, Literal, Sequence
 
 from keyflow.themes import THEMES, is_valid_hex_color, load_theme_file
 
-LayoutMode = Literal[
-    "canvas",
-    "horizontal_flow",
-    "vertical_flow",
-    "comparison",
-    "hub_spoke",
-    "flow_dag",
-    "architecture_evolution",
-    "sequence_timeline",
-    "metrics_cards",
-    "proportion_bar",
-    "comparison_matrix",
-]
+LayoutMode = Literal["canvas"]
 
 CANVAS_STRUCTURE_KEYS = ("objects", "grid", "regions", "connectors")
 
 
 def resolve_scene_layout(scene: dict[str, Any]) -> str:
-    """Resolve explicit scene layout or infer 'canvas' only from non-null canvas keys."""
+    """Return the scene layout; the only supported layout is the freeform canvas."""
     layout = scene.get("layout")
-    if layout is None and any(scene.get(k) is not None for k in CANVAS_STRUCTURE_KEYS):
+    if layout is None:
         return "canvas"
-    if not isinstance(layout, str):
+    if layout != "canvas":
         raise ValueError(
-            f"Scene {scene.get('id', '<unknown>')!r} must specify 'layout'; "
-            "layouts are never inferred from node lists."
+            f"Scene {scene.get('id', '<unknown>')!r} uses layout {layout!r}. "
+            "Preset layouts were removed; author the scene as a freeform canvas "
+            "(objects/grid/regions/connectors)."
         )
-    return layout
+    return "canvas"
 NodeKind = Literal["card", "group_dashed"]
 NodeVariant = Literal["primary", "accent", "muted", "success", "warn"]
 SurfaceStyle = Literal["filled", "ghost", "borderless", "accent_bar"]
@@ -51,13 +40,12 @@ TrendDirection = Literal["up", "down", "neutral"]
 EvidenceType = Literal["thesis", "fact", "relation", "inference", "counter_evidence", "conclusion", "example"]
 ConfidenceLevel = Literal["high", "medium", "low"]
 RegionArrange = Literal["stack", "row", "grid"]
-CanvasObjectKind = Literal["chart", "table", "card", "textbox", "shape", "callout", "diagram"]
+CanvasObjectKind = Literal["chart", "table", "card", "textbox", "shape", "callout"]
 ChartType = Literal["column", "bar", "pie", "donut", "line", "area", "stacked_column", "stacked_bar", "scatter", "waterfall", "football_field", "radar", "progress_bars"]
 ChartReveal = Literal["whole", "by_series", "by_category"]
 ChartRenderMode = Literal["auto", "vector", "native"]
 TableReveal = Literal["whole", "by_row", "by_column"]
 ShapeType = Literal["rounded_rect", "rect", "ellipse", "pill", "custom"]
-DiagramLayout = Literal["horizontal", "vertical", "dag", "hub_spoke", "sequence"]
 TextAlign = Literal["left", "center", "right"]
 
 
@@ -82,38 +70,8 @@ class StoryModelSpec:
     claims: list[StoryClaimSpec] = field(default_factory=list)
 
 
-@dataclass(slots=True)
-class ChildNodeSpec:
-    """A compact sub-concept card nested inside an expanded group container."""
-
-    id: str
-    label: str
-    sublabel: str | None = None
-    badge: str | None = None
-    metric: str | None = None
-    variant: NodeVariant = "primary"
-    surface: SurfaceStyle = "filled"
-    note: str = ""
-    evidence_refs: list[str] = field(default_factory=list)
 
 
-@dataclass(slots=True)
-class NodeSpec:
-    """Top-level concept node in a scene, optionally expandable into a dashed group."""
-
-    id: str
-    label: str
-    sublabel: str | None = None
-    badge: str | None = None
-    metric: str | None = None
-    kind: NodeKind = "card"
-    variant: NodeVariant = "primary"
-    surface: SurfaceStyle = "filled"
-    children: list[ChildNodeSpec] = field(default_factory=list)
-    child_layout: ChildLayout = "row"
-    caption_position: CaptionPosition = "bottom"
-    note: str = ""
-    evidence_refs: list[str] = field(default_factory=list)
 
 
 @dataclass(slots=True)
@@ -127,80 +85,18 @@ class EdgeSpec:
     style: EdgeStyle = "solid"
 
 
-@dataclass(slots=True)
-class PinnedFlowGroupSpec:
-    """A dashed legend container wrapping contiguous nodes inside the Deck pinned_flow ribbon."""
-
-    id: str
-    label: str
-    node_ids: list[str] = field(default_factory=list)
 
 
-@dataclass(slots=True)
-class PinnedFlowSpec:
-    """Deck-level persistent top navigation ribbon shared across scenes."""
-
-    nodes: list[NodeSpec] = field(default_factory=list)
-    edges: list[EdgeSpec] = field(default_factory=list)
-    groups: list[PinnedFlowGroupSpec] = field(default_factory=list)
 
 
-@dataclass(slots=True)
-class ProportionItemSpec:
-    """One quantitative segment in a proportion_bar scene."""
-
-    id: str
-    label: str
-    value: float
-    display_value: str | None = None
-    note: str = ""
-    evidence_refs: list[str] = field(default_factory=list)
 
 
-@dataclass(slots=True)
-class ProportionBarSpec:
-    """Segmented proportion scale primitive with optional left summary list."""
-
-    items: list[ProportionItemSpec] = field(default_factory=list)
-    axis_min: float = 0.0
-    axis_max: float = 100.0
-    axis_step: float = 10.0
-    unit: str = "%"
-    show_summary_list: bool = True
-    summary_title: str = ""
 
 
-@dataclass(slots=True)
-class MatrixRowSpec:
-    """One row inside a comparison_matrix column card."""
-
-    chip: str
-    values: list[str] = field(default_factory=list)
-    trend: TrendDirection | None = None
 
 
-@dataclass(slots=True)
-class MatrixColumnSpec:
-    """One dashed comparison column panel in a comparison_matrix scene."""
-
-    id: str
-    caption: str
-    headers: list[str] = field(default_factory=list)
-    rows: list[MatrixRowSpec] = field(default_factory=list)
-    action_banner: str | None = None
-    action_subtext: str | None = None
-    takeaway: str | None = None
-    is_baseline: bool = False
-    note: str = ""
-    evidence_refs: list[str] = field(default_factory=list)
 
 
-@dataclass(slots=True)
-class ComparisonMatrixSpec:
-    """Multi-column structured numeric comparison primitive."""
-
-    formula: str | None = None
-    columns: list[MatrixColumnSpec] = field(default_factory=list)
 
 
 @dataclass(slots=True)
@@ -272,13 +168,6 @@ class TableSpec:
     reveal: TableReveal = "whole"
 
 
-@dataclass(slots=True)
-class DiagramSpec:
-    """Inline node-and-edge diagram placed inside a canvas region."""
-
-    diagram_layout: DiagramLayout = "horizontal"
-    nodes: list[NodeSpec] = field(default_factory=list)
-    edges: list[EdgeSpec] = field(default_factory=list)
 
 
 @dataclass(slots=True)
@@ -338,24 +227,16 @@ class CanvasObjectSpec:
     anchor: AnchorSpec | None = None
     chart: ChartSpec | None = None
     table: TableSpec | None = None
-    diagram: DiagramSpec | None = None
 
 
 @dataclass(slots=True)
 class FrameSpec:
     """One progressive visual frame within a scene."""
 
-    visible_nodes: list[str] = field(default_factory=list)
-    expanded_nodes: list[str] = field(default_factory=list)
-    visible_edges: list[str] | Literal["auto"] = "auto"
-    focus_nodes: list[str] | None = None
-    visible_items: list[str] | None = None
-    visible_columns: list[str] | None = None
     visible_objects: list[str] | None = None
     focus_objects: list[str] | None = None
     object_states: dict[str, dict[str, Any]] = field(default_factory=dict)
     show_annotations: bool = True
-    show_pinned_flow: bool | None = None
     notes: str = ""
     subtitle: str | None = None
 
@@ -376,7 +257,7 @@ class SceneSpec:
 
     id: str
     title: str
-    layout: LayoutMode
+    layout: LayoutMode = "canvas"
     subtitle: str | None = None
     source_section: str | None = None
     claim: str | None = None
@@ -385,20 +266,13 @@ class SceneSpec:
     evidence_refs: list[str] = field(default_factory=list)
     pacing: PacingMode = "auto"
     intro_note: str = ""
-    active_flow_node: str | None = None
-    show_pinned_flow: bool = True
     show_title: bool = True
-    pinned_flow: PinnedFlowSpec | None = None
     palette: dict[str, Any] | None = None
     style_config: StyleConfigSpec | None = None
     grid: GridSpec | None = None
     regions: list[RegionSpec] = field(default_factory=list)
     objects: list[CanvasObjectSpec] = field(default_factory=list)
     connectors: list[EdgeSpec] = field(default_factory=list)
-    nodes: list[NodeSpec] = field(default_factory=list)
-    edges: list[EdgeSpec] = field(default_factory=list)
-    proportion_bar: ProportionBarSpec | None = None
-    matrix: ComparisonMatrixSpec | None = None
     frames: list[FrameSpec] = field(default_factory=list)
 
 
@@ -426,7 +300,6 @@ class DeckSpec:
     slide_width: int = 1920
     slide_height: int = 1080
     cover: CoverSpec | None = None
-    pinned_flow: PinnedFlowSpec | None = None
     story_model: StoryModelSpec | None = None
     style_config: StyleConfigSpec | None = None
     scenes: list[SceneSpec] = field(default_factory=list)
