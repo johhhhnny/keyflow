@@ -187,15 +187,17 @@ Every scene is a canvas. Declare `grid` (12 columns by default), split it into n
   a normalized `svg_path`), `chart` (13 chart types, including `waterfall`), `table` (native `.keyx` `Table`), and
   `image` (PNG/JPEG/WebP/GIF, carried inside the `.keyx` as Base64 so the file stays self-contained).
 - **`image.fit`**: `fill` covers the box and crops the overhang through a native mask, `fit` letterboxes inside the
-  box, `stretch` distorts. Images also render in `keyflow preview --html`, so a deck can be reviewed without Keynote. `src` is a path relative to the deck JSON (or `--asset-root` / MCP `input_path`
+  box, `stretch` distorts. Images, and all nine native chart types, render in `keyflow preview --html`, so a deck can
+  be reviewed without Keynote. `src` is a path relative to the deck JSON (or `--asset-root` / MCP `input_path`
   directory) or an inline `data:image/...;base64,...` URI, which is what you use for generated bitmaps.
 - **Merged cells (`merges`)**: `table.merges` takes `[{row, col, row_span?, col_span?}, …]` where row `0` is the
   header row. The top-left cell keeps the content and the rest are blanked, matching Keynote's own rule.
 - **Rich text (`runs`)**: a `textbox` may carry `runs: [{text, bold?, color_hex?, font_size?}, …]` instead of a plain
   `text`. Unset fields inherit the textbox style, and the audit still measures overflow against the concatenated
   string. Use it to emphasise one clause — `3.5×`, a product name, a warning — without breaking the line.
-- **Nesting with `parent`**: set `parent: "<shape id>"` on an object to place it inside that container. Children
-  stack one layer above their parent automatically, so a dashed panel and its pills never trip the overlap audit.
+- **Nesting with `parent`**: set `parent: "<object id>"` on an object to place it inside that container — any drawable
+  object works, so a caption can hang off a photo. Children stack one layer above their parent automatically, and a
+  textbox fully covering an image is treated as a caption rather than a collision.
 - **Shadow & reflection**: any `card`, `callout`, `shape`, `textbox` or `image` accepts `shadow: true` /
   `{radius, offset, opacity, angle, color_hex}` and `reflection: true` / `{opacity, fade}`. `shadow: false` opts out
   of the theme's `elevation_shadow`; leaving it unset inherits it. Tables and charts have no shadow in the `.keyx`
@@ -205,6 +207,8 @@ Every scene is a canvas. Declare `grid` (12 columns by default), split it into n
   visible and leaves it flat before that; `"grouped"` insists on grouping and fails validation if the frame is
   missing a member; `"split"` keeps the members as separate objects — use it on frames that pull a cluster apart so
   a child can move or appear on its own.
+- **Hairlines are fine**: `shape` heights/widths may go down to `0.001` (~1pt), so rules, ticks and underlines are
+  drawn at their real thickness instead of being floored to a 20pt block.
 - **Geometry frame**: `geometry` is normalized inside the scene's **safe area** (x spans 80..1840pt of a 1920pt
   slide; y spans the area below the title band down to 72pt above the bottom). Porting a hand-placed layout means
   dividing by that safe width/height, not by the slide size.

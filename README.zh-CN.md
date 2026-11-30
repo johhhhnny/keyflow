@@ -185,8 +185,8 @@ KeyFlow 的版式与分页规则围绕以下几个实际体验问题而定：
 - **7 类对象**：`card`、`callout`、`textbox`、`shape`（`rounded_rect` / `rect` / `ellipse` / `pill` 或归一化
   `svg_path`）、`chart`（13 种图表，含 `waterfall`）、`table`（原生 `.keyx` 表格）、`image`（PNG/JPEG/WebP/GIF，
   以 Base64 内嵌进 `.keyx`，编译产物仍是单文件）。
-- **`image.fit`**：`fill` 铺满并裁切溢出（走原生 mask）、`fit` 在框内等比留白、`stretch` 拉伸。图片同样会在
-  `keyflow preview --html` 里渲染出来，没有 Keynote 也能审稿。`src` 是相对
+- **`image.fit`**：`fill` 铺满并裁切溢出（走原生 mask）、`fit` 在框内等比留白、`stretch` 拉伸。图片与九种原生图表
+  都会在 `keyflow preview --html` 里渲染出来，没有 Keynote 也能审稿。`src` 是相对
   剧本 JSON 的路径（或 `--asset-root` / MCP `input_path` 所在目录），也可以直接给
   `data:image/...;base64,...` —— 生成式图片走这条。
 - **合并单元格（`merges`）**：`table.merges` 接受 `[{row, col, row_span?, col_span?}, …]`，其中 row `0` 是表头行。
@@ -194,14 +194,15 @@ KeyFlow 的版式与分页规则围绕以下几个实际体验问题而定：
 - **段落内富文本（`runs`）**：`textbox` 可以用 `runs: [{text, bold?, color_hex?, font_size?}, …]` 代替纯
   `text`。未写的字段继承文本框自身样式，审计仍按拼合后的完整文本估算溢出。适合只强调半句——
   `3.5×`、产品名、警示语——而不打断整行排布。
-- **用 `parent` 表达嵌套**：对象可写 `parent: "<shape id>"` 表示画在容器内部。子对象自动比父容器高一层，
-  虚线容器与内部药丸不会再被判重叠。
+- **用 `parent` 表达嵌套**：对象可写 `parent: "<object id>"` 表示画在容器内部——任何可绘制对象都能当容器，
+  图注挂在图片上也算。子对象自动比父容器高一层；文本框整体压在图片范围内时按"图上文字"处理，不判重叠。
 - **阴影与倒影**：`card`、`callout`、`shape`、`textbox`、`image` 都支持 `shadow: true` /
   `{radius, offset, opacity, angle, color_hex}` 与 `reflection: true` / `{opacity, fade}`。`shadow: false` 关闭主题的
   `elevation_shadow`，不写则继承。表格与图表在 `.keyx` 格式里没有阴影字段，写在这两者上会给出警告而不是静默忽略。
 - **是否成组由帧决定（`grouping`）**：`parent` 只表达结构关系；这一帧要不要合成一个原生 `Group` 由帧上的
   `grouping` 控制。`"auto"`（默认）在**全部成员**都可见时合成组，之前保持平铺；`"grouped"` 强制成组，缺成员
   直接校验失败；`"split"` 强制平铺——用于需要把组合拆开、让某个子对象单独出现或移动的帧。
+- **细线可用**：`shape` 的宽高下限是 `0.001`（≈1pt），分隔线、刻度、下划线按真实厚度画，不再被抬成 20pt 的色块。
 - **坐标口径**：`geometry` 是相对场景**安全区**归一化的（1920pt 宽幻灯片中 x 覆盖 80..1840pt；y 覆盖标题带
   以下到底边上方 72pt）。要精确复刻手工排的版式，应除以安全区的宽高，而不是幻灯片尺寸。
 - **渐进揭示**来自对象的 `step`，以及对象自身的揭示规则：`chart.reveal`（`whole` / `by_series` /

@@ -1817,7 +1817,7 @@ def test_image_can_host_children(tmp_path: Path) -> None:
     assert validate_deck(deck).valid is True
     (tmp_path / "px.png").write_bytes(
         base64.b64decode(
-            "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAFUlEQVR42mO4wMDwn4GBgYGBgYGBgQEAFQoCAX2wCJ0AAAAASUVORK5CYII="
+            "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAIAAAA8r+mnAAAAGUlEQVR42mO8Y2PDAAMJNgvgbCYGHIB0CQDupAKY6FyRogAAAABJRU5ErkJggg=="
         )
     )
     out = tmp_path / "cap.keyx"
@@ -2328,7 +2328,7 @@ def test_text_overflow_hint_reports_needed_height() -> None:
     assert "need about" in over[0].message and "height" in over[0].message
 
 
-_TINY_PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAFUlEQVR42mO4wMDwn4GBgYGBgYGBgQEAFQoCAX2wCJ0AAAAASUVORK5CYII="
+_TINY_PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAIAAAA8r+mnAAAAGUlEQVR42mO8Y2PDAAMJNgvgbCYGHIB0CQDupAKY6FyRogAAAABJRU5ErkJggg=="
 
 
 def _image_deck(src: str, *, fit: str = "fill") -> dict[str, Any]:

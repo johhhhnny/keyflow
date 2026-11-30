@@ -277,7 +277,7 @@ def _image_obj(identifier: str, *, with_mask: bool = True) -> dict:
             "geometry": {"position": {"x": 200.0, "y": 150.0}, "size": {"width": 480.0, "height": 270.0}},
             "resource": {
                 "base64_encoded": {
-                    "string": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAFUlEQVR42mO4wMDwn4GBgYGBgYGBgQEAFQoCAX2wCJ0AAAAASUVORK5CYII=",
+                    "string": "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAIAAAA8r+mnAAAAGUlEQVR42mO8Y2PDAAMJNgvgbCYGHIB0CQDupAKY6FyRogAAAABJRU5ErkJggg==",
                     "filename": "px.png",
                 }
             },
