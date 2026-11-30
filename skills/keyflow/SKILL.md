@@ -35,11 +35,11 @@ Before authoring any Scene Graph JSON, produce a concise **Stage 0 Narrative Bri
      }
      ```
    - **Full Visual Vocabulary Available When Needed**:
-     - **Object-First Canvas (`layout: "canvas"`, default `use_templates: false`)**: Every visible primitive is an explicit object with an explicit `kind`. Supports two parallel spatial modes on the same slide:
+     - **Object-First Canvas (`layout: "canvas"`)**: Every visible primitive is an explicit object with an explicit `kind`. Supports two parallel spatial modes on the same slide:
        1. **Auto-Region Mode**: 12-column `grid` + non-overlapping `regions` (`stack`, `row`, `grid`) for structured cards, tables, and charts.
        2. **Agent-Directed Spatial Composition Mode**: Place any object freely via normalized `geometry` (`{"x", "y", "width", "height", "rotation"}` in `[0..1]` safe canvas), `anchor` (`{"to", "point", "offset_x", "offset_y", "width", "height"}`), `z_index` (layering order), and `group` (logical composition unit). Different `z_index` layers may overlap intentionally (e.g., background `shape` behind foreground `textbox`/callouts).
-       Available primitives: `card` / `callout` (`surface`: `"filled" | "ghost" | "borderless" | "accent_bar"`, optional `gauge`: `{"type": "ring" | "range", ...}`), `textbox` (`font_size` in `10–140`), `shape` (`rounded_rect`, `rect`, `ellipse`, `pill`, or custom `svg_path`), `chart` (13 types: `column`, `bar`, `pie`, `donut`, `line`, `area`, `stacked_column`, `stacked_bar`, `scatter`, `waterfall`, `football_field`, `radar`, `progress_bars`, with `highlight_categories`, `estimate_from`, `reference_lines`), `table` (`cell_tones`, `target_rows`, `highlight_cols`, `highlight_rows`), inline `diagram`, `connectors`, and custom `palette`.
-     - **10 Built-in Preset Layouts (optional tools, never mandatory defaults)**: `metrics_cards`, `flow_dag`, `pinned_flow`, `proportion_bar`, `comparison_matrix`, `comparison`, `horizontal_flow`, `vertical_flow`, `architecture_evolution`, `sequence_timeline`, `hub_spoke`. Use `use_templates: true` only when enforcing strict preset-only decks.
+       Available primitives: `card` / `callout` (`surface`: `"filled" | "ghost" | "borderless" | "accent_bar"`, optional `gauge`: `{"type": "ring" | "range", ...}`), `textbox` (`font_size` in `10–140`), `shape` (`rounded_rect`, `rect`, `ellipse`, `pill`, or custom `svg_path`), `chart` (13 types: `column`, `bar`, `pie`, `donut`, `line`, `area`, `stacked_column`, `stacked_bar`, `scatter`, `waterfall`, `football_field`, `radar`, `progress_bars`, with `highlight_categories`, `estimate_from`, `reference_lines`), `table` (`cell_tones`, `target_rows`, `highlight_cols`, `highlight_rows`), `connectors`, and custom `palette`.
+     - **Preset layouts were removed**: every scene is a freeform canvas. There is no `layout` other than `"canvas"`, and no `nodes` / `pinned_flow` / `proportion_bar` / `comparison_matrix`; compose the same ideas with typed objects (`card`, `callout`, `chart`, `table`, `shape`, `textbox`) inside `regions`.
 3. **Design the Narrative Arc Across Scenes**:
    For each scene in the Stage 0 brief, define:
    - `visual_intent`: open-ended design description (`audience_takeaway`, `visual_metaphor`, `visual_focus`, `relationships`, `emotional_tone`)
@@ -82,13 +82,13 @@ Translate the Stage 0 brief into clean Stage 1 scenes. Do **not** hand-write `fr
 3. **Optional Cover Slide (`cover`)**:
    Set root `"cover": true` or `"cover": {"kicker": "...", "title": "...", "subtitle": "...", "meta": "...", "align": "left" | "center", "accent_bar": true}` to generate an editorial cover slide as Slide 1 (omitted by default).
 4. **Freeform vs. Template Mode (`use_templates`)**:
-   `use_templates` defaults to `false`, enabling `layout: "canvas"`, `palette`, native/vector `chart`, native `table`, and inline `diagram`. Pass `--use-templates` (CLI) or `use_templates: true` only when validating strict preset-only decks.
+   Every scene is `layout: "canvas"` with `palette`, native/vector `chart`, and native `table`.
 4. **Optional Structural Seed for Long Articles**:
    Run `uv run keyflow outline -i article.md --stage1 -o starter.json` (or MCP `extract_outline`) only as a mechanical starting skeleton — replace generic chapter summaries with your Stage 0 narrative plan.
 5. **Optional Reference Snippets (`keyflow snippets`)**:
-   `uv run keyflow snippets` (or `--show <id>` / MCP `list_snippets`) provides **optional structural reference examples only** (`chart_with_takeaway`, `two_column_counter`, `kpi_waterfall_breakdown`, `architecture_with_table`, `thesis_evidence_matrix`, `unpack_breakdown`)—do **not** reuse them as a default skeleton across slides.
+   `uv run keyflow snippets` (or `--show <id>` / MCP `list_snippets`) provides **optional structural reference examples only** (`chart_with_takeaway`, `two_column_counter`, `kpi_waterfall_breakdown`, `architecture_with_table`, `thesis_evidence_matrix`)—do **not** reuse them as a default skeleton across slides.
    - **In-Place Unpack (`children`)**: When decomposing a concept into 2–4 sub-capabilities ("whole -> parts"), use `node.children` only when an explicit node-based diagram/layout is the best fit; otherwise compose the parent and parts as independently typed canvas objects rather than defaulting to nested cards.
-   - **Nonlinear Flows (`sequence`)**: Inside `canvas` `diagram`, use `diagram_layout: "sequence"` whenever expressing forward-skip or backward-retry loops.
+   - **Nonlinear Flows**: Sequence/retry semantics must be expressed with explicit `connectors` plus `card` objects (the inline `diagram` primitive was removed).
 
 ---
 

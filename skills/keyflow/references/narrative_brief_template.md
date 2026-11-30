@@ -18,11 +18,11 @@ Distill the article into atomic semantic units, binding every number or factual 
 
 | Type | Meaning | Visual Treatment in KeyFlow |
 | :--- | :--- | :--- |
-| `thesis` | Core question or central claim of the piece | Highlight early (`accent` or single-card `metrics_cards` with `badge: "THESIS"`); revisit at conclusion |
-| `fact` / `metric` | Verifiable numbers, dates, or primary observations with explicit `source_quote` | Put exact numbers in `metric` or `proportion_bar` / `comparison_matrix`; keep `badge: "FACT"` and enforce one `metric_scope` per slide |
+| `thesis` | Core question or central claim of the piece | Highlight early (an `accent` `card` with a hero `metric` and `badge: "THESIS"`); revisit at conclusion |
+| `fact` / `metric` | Verifiable numbers, dates, or primary observations with explicit `source_quote` | Put exact numbers in a `card` `metric`, a `chart`, or a `table`; keep `badge: "FACT"` and enforce one `metric_scope` per slide |
 | `relation` | Upstream/downstream dependencies, resource contention, causal forks | `pinned_flow` (macro chain) or branching `flow_dag` (diverging/converging paths) with labeled edges |
 | `inference` | Author deduction, attribution, or projection | Mark with `badge: "INFERENCE"` / `"CLAIM"` or `variant: "warn"` / `"accent"`, and qualify explicitly in `note` |
-| `counter_evidence` | Bottlenecks, exceptions, or rival explanations | Dedicated `comparison` / `comparison_matrix` contrast column (`is_baseline` or `variant: "warn"`) |
+| `counter_evidence` | Bottlenecks, exceptions, or rival explanations | A dedicated contrast `card` column (`variant: "warn"`) beside the baseline card |
 | `conclusion` | Synthesized verdict preserving source qualifiers | Final scene keeping exact scope qualifiers (`"partially"`, `"gradually"`) instead of overclaiming absolutes |
 
 ---
@@ -52,21 +52,21 @@ deck_arc:
   - scene_id: hero_margin_claim
     role: thesis
     claim: "Core hypothesis: compute silicon captures ~70%+ of incremental hardware gross profit."
-    visual_form: "metrics_cards (1–2 hero cards: FACT vs THESIS)"
+    visual_form: "canvas: 1–2 hero cards (FACT vs THESIS), metric at 72pt"
     protagonist: "Hero gross-margin stat + explicit HYPOTHESIS badge"
     transition_intent: "Pin macro chain to top ribbon; highlight GPU node."
 
   - scene_id: profit_split
     role: evidence
     claim: "Compare estimated profit pool share across lithography, foundry, HBM, GPU, and cloud."
-    visual_form: "proportion_bar (with pinned_flow docked on top)"
+    visual_form: "canvas: stacked_column chart in the lower region, headline textbox above"
     protagonist: "GPU segment vs memory/foundry segments"
     transition_intent: "Ground the thesis quantitatively."
 
   - scene_id: pricing_power_vs_counter
     role: contrast
     claim: "High margin reflects CUDA lock-in & scarcity, offset by hyperscaler custom ASIC pressure."
-    visual_form: "comparison_matrix (Bull Thesis vs Counter-Evidence columns)"
+    visual_form: "canvas: two column cards (Bull vs Counter-Evidence) with a table of dimensions"
     protagonist: "Moat metrics vs CapEx/ASIC risk rows"
     transition_intent: "Prevent one-sided cherry-picking before synthesis."
 

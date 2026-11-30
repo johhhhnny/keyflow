@@ -23,7 +23,7 @@ KeyFlow 生成的每页幻灯片都基于同一套锁定坐标与开放路径图
   <img src="docs/images/keyflow_readme_v5.gif" alt="KeyFlow 配合 Keynote 神奇移动效果演示" width="100%" />
 </p>
 
-### 步进拆帧与坐标锁定（`sequence_timeline`）
+### 步进拆帧与坐标锁定
 
 下面 4 页来自同一个场景的连续展开——可以看到**已经出现的元素坐标全程锁定**，新节点、连线与正反弧线按节奏一步步长出来：
 
@@ -149,14 +149,10 @@ uv run keyflow compile -i examples/llm_sampling_stage1.json -o out/LLM_Sampling.
 ```
 
 <details>
-<summary>查看全部 6 份内置示例说明</summary>
+<summary>查看全部 2 份内置示例</summary>
 
-- [examples/agent_skill_stage1.json](examples/agent_skill_stage1.json) — 约 40 行的 Stage 1 精简结构，无需手写分页即可生成 6 页渐进演讲稿
-- [examples/agent_skill_demo.json](examples/agent_skill_demo.json) — 包含完整逐帧定义的 6 帧标准分镜示例
-- [examples/keyflow_readme_deck.json](examples/keyflow_readme_deck.json) — 从文章提炼的双场景分镜示例（结构总览与双侧对比）
-- [examples/genres_showcase_stage1.json](examples/genres_showcase_stage1.json) — 展示架构演进、状态弧线流转与关键指标卡片三种版式
-- [examples/llm_sampling_stage1.json](examples/llm_sampling_stage1.json) — 较复杂的技术原理讲解示例，包含 `pinned_flow`、`comparison_matrix` 与 `proportion_bar`
-- [examples/freeform_canvas_stage1.json](examples/freeform_canvas_stage1.json) — 自由画布综合示例，包含自定义 `palette`、纯矢量渐进柱状图、原生表格与环图，以及逐节点展开的内嵌流程图
+- [examples/freeform_canvas_stage1.json](examples/freeform_canvas_stage1.json) — 自由画布综合示例：自定义 `palette`、纯矢量渐进柱状图、原生表格与环图，按 step 逐层揭示
+- [examples/equity_valuation_bespoke_stage1.json](examples/equity_valuation_bespoke_stage1.json) — 研究报告风格画布页：价格缺口仪表盘、TTM 瀑布图、锁定坐标轴的 DCF 衰减曲线
 
 </details>
 
@@ -185,26 +181,26 @@ KeyFlow 的版式与分页规则围绕以下几个实际体验问题而定：
 
 自由画布是 object-first 的构图方式：每个可见对象必须显式指定 `kind`。建议场景显式指定 `layout`；仅当已声明 `objects`、`grid`、`regions` 或 `connectors` 时，才可推断为 `canvas`。单独的 `nodes` 不会隐式生成流程卡片。基于 12 栏 `grid` 划分互不重叠的 `regions`（支持 `stack`、`row`、`grid` 排列），自由组合原生 `.keyx` 视觉对象：
 
-- **7 类自由对象**：`card`（信息卡片）、`callout`（强调结论）、`textbox`（自由文本）、`shape`（几何与自定义 `svg_path`）、`chart`（10 种数据图表，含 `waterfall` 瀑布图）、`table`（原生 `.keyx` 表格），以及支持逐节点展开的内嵌 `diagram`。
+- **6 类自由对象**：`card`（信息卡片）、`callout`（强调结论）、`textbox`（自由文本）、`shape`（几何与自定义 `svg_path`）、`chart`（13 种数据图表，含 `waterfall` 瀑布图）、`table`（原生 `.keyx` 表格）。
 - **图表双路径编译（`render_mode`: `auto` | `vector` | `native`）**：默认 `auto` 下，静态全量常规图（`reveal: "whole"`）编译为可编辑原生 Keynote `Chart`；逐步呈现（`by_series` / `by_category`）的图表与 `waterfall` 瀑布图编译为纯 `Shape` + `Textbox` 矢量组合并预先锁死各系列槽位宽度，确保 Keynote「神奇移动」跨页精准追踪，已有柱体绝不变窄或跳变。
-- **模板开关（`use_templates`）与证据链审计**：默认关闭（`false`）以开放自由画布、自定义 `palette`（含亮色背景自动对比度适配）及可选 `story_model` 证据/口径一致性审计；若需严格限定只用以下 10 种内置版式，可在 JSON 中设置 `use_templates: true` 或在命令行传入 `--use-templates`。
+- **自定义 palette 与证据链审计**：任意画布场景都支持自定义 `palette`（含亮色背景自动对比度适配）与可选的 `story_model` 证据/口径一致性审计。
 
-### 10 种内置版式（`layout`）
+### 自由画布（唯一的场景版式）
 
-在每个场景中指定 `layout` 后，卡片坐标、间距、箭头路径与标签避让均由工具自动计算：
+每个场景都是画布：声明 `grid`（默认 12 栏），切成互不重叠的 `regions`（`stack` / `row` / `grid`），把带类型的对象
+放进去；或用 `geometry` / `anchor` 直接给坐标。坐标由 KeyFlow 求解并在各渐进帧之间锁定。
 
-| 适用内容 | 推荐版式 (`layout`) | 呈现形式与渐进方式 |
-|---|---|---|
-| 主干流程、执行步骤、生命周期 | `horizontal_flow` | 从左到右依次出现；支持模块原地展开为虚线容器（2 项横排，3–4 项排为 **2×2 网格**） |
-| 上下分层结构、阶段递进、调用链路 | `vertical_flow` | 垂直链路逐层展开，适合表达层级关系与拆解路径 |
-| 带分支判断、并行处理与汇总的流程 | `flow_dag` | 按拓扑层级展开分支（支持连线文字标注），分支节点内同样支持 2×2 网格展开 |
-| 新旧阶段改造、体系迁移、迭代对比 | `architecture_evolution` | 多代结构叠层容器横向演进，附带 `LEGACY`/`CURRENT` 眉标与演进箭头 |
-| 状态流转、阶段跃迁、回退与循环 | `sequence_timeline` | 主轴状态逐步推进；跨步跳转走上方弧线，重试或回退走下方弧线，支持聚光高亮 |
-| 关键数据、核心收益、阶段结论 | `metrics_cards` | 突出大字号数字指标与副标说明（1–4 张单行居中，5–6 张自动排为 3×2 网格） |
-| 比例构成、分布拆解、资源或时间配比 | `proportion_bar` | 彩色分段比例数轴（默认 0–100，可自定义区间）配合向上虚线标注与可选左侧汇总列表 |
-| 多组数值对比、条件消融、公式变化 | `comparison_matrix` | 居中公式或核心结论横幅配合多列虚线数值对照表，支持升降趋势箭头、动作条与结论徽标 |
-| 方案对比、正反分析、双方对照 | `comparison` | 左右对称排布，第二侧出现时自动点亮居中的 `VS` 虚线分隔 |
-| 中心主轴与多角色协同关系 | `hub_spoke` | 先呈现中心核心节点，再将外围要素逐一连入中心 |
+- **6 类对象**：`card`、`callout`、`textbox`、`shape`（`rounded_rect` / `rect` / `ellipse` / `pill` 或归一化
+  `svg_path`）、`chart`（13 种图表，含 `waterfall`）、`table`（原生 `.keyx` 表格）。
+- **渐进揭示**来自对象的 `step`，以及对象自身的揭示规则：`chart.reveal`（`whole` / `by_series` /
+  `by_category`）与 `table.reveal`（`whole` / `by_row` / `by_column`）。
+- **图表双路径（`render_mode`: `auto` | `vector` | `native`）**：默认 `auto` 下，静态全量图表编译为可编辑原生
+  Keynote `Chart`；渐进图表与瀑布图编译为纯 `Shape` + `Textbox` 矢量并预锁系列槽位，柱宽在「神奇移动」中不跳变。
+- **自定义 palette 与 story_model**：任意画布场景都可使用色彩 token（自动明暗文字对比）与可选的证据/口径审计。
+
+十种预设版式（`horizontal_flow`、`vertical_flow`、`comparison`、`hub_spoke`、`flow_dag`、
+`architecture_evolution`、`sequence_timeline`、`metrics_cards`、`proportion_bar`、`comparison_matrix`）已在
+0.4.0 移除；声明它们的旧剧本会在校验阶段报错并给出迁移提示。
 
 ### 主题配色、卡片元素与全局导航
 

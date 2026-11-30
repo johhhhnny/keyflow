@@ -23,7 +23,7 @@ KeyFlow builds every slide on locked coordinates and open-path vector shapes. Op
   <img src="docs/images/keyflow_readme_v5.gif" alt="KeyFlow + Apple Keynote Magic Move demo" width="100%" />
 </p>
 
-### Frame-by-Frame Coordinate Lock (`sequence_timeline`)
+### Frame-by-Frame Coordinate Lock
 
 Notice how every card stays locked in place while concepts, connectors, and curved branches unfold step by step:
 
@@ -149,14 +149,10 @@ uv run keyflow compile -i examples/llm_sampling_stage1.json -o out/LLM_Sampling.
 ```
 
 <details>
-<summary>View all 6 built-in examples</summary>
+<summary>View all 2 built-in examples</summary>
 
-- [examples/agent_skill_stage1.json](examples/agent_skill_stage1.json) — ~40-line Stage 1 summary that compiles into a 6-slide progressive walkthrough with zero manual frames.
-- [examples/agent_skill_demo.json](examples/agent_skill_demo.json) — Complete 6-frame storyboard with explicit per-frame pacing.
-- [examples/keyflow_readme_deck.json](examples/keyflow_readme_deck.json) — Two-scene deck distilled from documentation (overview flow + side-by-side comparison).
-- [examples/genres_showcase_stage1.json](examples/genres_showcase_stage1.json) — Showcases `architecture_evolution`, `sequence_timeline`, and `metrics_cards`.
-- [examples/llm_sampling_stage1.json](examples/llm_sampling_stage1.json) — Full-featured Stage 1 deck combining `pinned_flow`, `comparison_matrix`, and `proportion_bar`.
-- [examples/freeform_canvas_stage1.json](examples/freeform_canvas_stage1.json) — Freeform `canvas` deck combining custom `palette`, pure-`Shape` progressive vector charts, native `Table` & `DonutChart`, and node-by-node inline `diagram` builds.
+- [examples/freeform_canvas_stage1.json](examples/freeform_canvas_stage1.json) — Canvas deck combining a custom `palette`, a pure-`Shape` progressive vector chart, a native `Table`, and a native `DonutChart` revealed step by step.
+- [examples/equity_valuation_bespoke_stage1.json](examples/equity_valuation_bespoke_stage1.json) — Research-style canvas pages: a price-gap dashboard, a TTM waterfall, and a DCF fade curve with locked axes.
 
 </details>
 
@@ -185,26 +181,29 @@ KeyFlow's layouts and pacing rules are built around five practical presentation 
 
 The freeform canvas is the object-first composition mode: every visible object must explicitly select `kind`. Explicitly select `layout` where possible; `canvas` may be inferred only from explicit `objects`, `grid`, `regions`, or `connectors` fields. A `nodes` list alone never implies a card flow. Partition the slide on a 12-column `grid` into non-overlapping `regions` (`stack`, `row`, or `grid`) and compose heterogeneous `.keyx` primitives:
 
-- **7 Object Types**: `card`, `callout`, `textbox`, `shape` (`rounded_rect`, `rect`, `ellipse`, `pill`, or normalized `svg_path`), `chart` (10 chart types, including `waterfall`), `table` (native `.keyx` `Table`), and inline `diagram` (reusing flow/DAG/hub solvers with node-by-node progressive pacing).
+- **6 Object Types**: `card`, `callout`, `textbox`, `shape` (`rounded_rect`, `rect`, `ellipse`, `pill`, or normalized `svg_path`), `chart` (13 chart types, including `waterfall`), and `table` (native `.keyx` `Table`).
 - **Dual-Path Charts (`render_mode`: `auto` | `vector` | `native`)**: Under `auto` (default), static `reveal: "whole"` standard charts compile as editable native Keynote `Chart` objects, while progressive `by_series` / `by_category` charts and `waterfall` charts compile as pure `Shape` + `Textbox` vectors with pre-reserved series slots—keeping earlier bar widths and coordinates 100% locked for Apple Keynote **Magic Move**.
-- **Template Switch (`use_templates`) & Story Model**: Defaults to `false` (enabling `canvas`, custom `palette` tokens with automatic light/dark text contrast, and optional `story_model` evidence/scope-purity auditing); pass `--use-templates` on the CLI or `use_templates: true` in JSON to enforce the 10 preset layouts only.
+- **Custom Palette & Story Model**: `palette` tokens with automatic light/dark text contrast, plus optional `story_model` evidence/scope-purity auditing, apply to every canvas scene.
 
-### 10 Built-in Layouts (`layout`)
+### Freeform Compositional Canvas (the only scene layout)
 
-Declare a `layout` per scene and KeyFlow handles all coordinates, spacing, arrow routing, and label collision avoidance:
+Every scene is a canvas. Declare `grid` (12 columns by default), split it into non-overlapping `regions`
+(`stack`, `row`, or `grid`), and place typed objects in them — or position objects explicitly with
+`geometry` / `anchor`. KeyFlow solves the coordinates and locks them across progressive frames.
 
-| Content Pattern | Recommended `layout` | Visual Structure & Pacing Behavior |
-|---|---|---|
-| Core pipeline, linear steps, lifecycle | `horizontal_flow` | Left-to-right reveal; supports in-place dashed box unpacking (2 items in a row, 3–4 items in a **2×2 grid**) |
-| Layered structure, stage stack, call chain | `vertical_flow` | Top-to-bottom progression for hierarchical layers |
-| Branching paths, parallel lanes, fork-join merges | `flow_dag` | Layered topological layout with edge labels and optional 2×2 parallel subgrids |
-| Version upgrades, migrations, multi-era comparisons | `architecture_evolution` | Stacked architecture columns evolving left-to-right with `LEGACY`/`CURRENT` badges |
-| State transitions, stage jumps, retries & fallbacks | `sequence_timeline` | Horizontal spine; forward skips arc above and backward retries/loops arc below |
-| Key metrics, benchmarks, headline takeaways | `metrics_cards` | Large `metric` hero figures with subtitles (1–4 in a single row, 5–6 in a 3×2 grid) |
-| Distributions, time/cost/resource breakdowns | `proportion_bar` | Color-coded segmented scale (default 0–100, customizable) with staggered callouts and optional left summary list |
-| Parameter comparisons, ablations, formula breakdowns | `comparison_matrix` | Centered formula/thesis banner over dashed comparison tables with `↑`/`↓` trend arrows, action bars, and takeaway pills |
-| Option A vs Option B, pros/cons contrast | `comparison` | Symmetric left/right columns separated by an automatically revealed dashed `VS` divider |
-| Central coordinator with surrounding participants | `hub_spoke` | Anchors the center node first, then connects outer spokes one by one |
+- **6 Object Types**: `card`, `callout`, `textbox`, `shape` (`rounded_rect`, `rect`, `ellipse`, `pill`, or a
+  normalized `svg_path`), `chart` (13 chart types, including `waterfall`), and `table` (native `.keyx` `Table`).
+- **Progressive reveal** comes from object `step` plus each object's own reveal rules: `chart.reveal`
+  (`whole` / `by_series` / `by_category`) and `table.reveal` (`whole` / `by_row` / `by_column`).
+- **Dual-path charts (`render_mode`: `auto` | `vector` | `native`)**: under `auto`, static `reveal: "whole"`
+  charts compile to editable native Keynote `Chart` objects, while progressive charts and `waterfall` compile to
+  pure `Shape` + `Textbox` vectors with pre-reserved series slots, so bar widths stay locked for Magic Move.
+- **Custom palettes & story model**: `palette` tokens (with automatic light/dark text contrast) and the optional
+  `story_model` evidence/scope auditing both work on any canvas scene.
+
+The ten preset layouts (`horizontal_flow`, `vertical_flow`, `comparison`, `hub_spoke`, `flow_dag`,
+`architecture_evolution`, `sequence_timeline`, `metrics_cards`, `proportion_bar`, `comparison_matrix`) were
+removed in 0.4.0; old storyboards that declare them now fail validation with a migration hint.
 
 ### Themes, Card Elements & Global Flow Ribbon
 
