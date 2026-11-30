@@ -27,6 +27,7 @@ def audit_deck(
     strict: bool = False,
 ) -> AuditReport:
     """Run Tier 1 deterministic geometry, stability, contrast, and consistency audit on a deck."""
+    schema_warnings: list[AuditFinding] = []
     if isinstance(deck_or_raw, dict):
         validation = validate_deck(deck_or_raw)
         if not validation.valid:
@@ -46,11 +47,25 @@ def audit_deck(
             return AuditReport(slide_count=0, errors=findings, review_slides=[])
         materialized = pace_deck(deck_or_raw, overwrite_existing=False)
         deck = parse_deck(materialized)
+        schema_warnings = [
+            AuditFinding(
+                severity="warning",
+                category="schema_warning",
+                slide_num=1,
+                scene_id="",
+                frame_index=0,
+                message=warn,
+                suggestion="Address the schema warning reported by `keyflow validate`; "
+                "it usually means a field has no effect here.",
+                suggested_action="fix_schema_warning",
+            )
+            for warn in validation.warnings
+        ]
     else:
         deck = deck_or_raw
 
     base_theme = apply_palette_overrides(get_theme(deck.theme), deck.palette)
-    all_findings: list[AuditFinding] = []
+    all_findings: list[AuditFinding] = list(schema_warnings)
     _audit_theme_aesthetics(base_theme, scene_id=deck.scenes[0].id if deck.scenes else "", slide_num=1, findings=all_findings)
     all_frames: list[ResolvedFrame] = []
     scene_ranges: list[tuple[str, int, int]] = []

@@ -1001,7 +1001,7 @@ def test_surface_filled_ghost_borderless_preserves_geometry_and_contrast(tmp_pat
             "badge": "HERO",
             "metric": "75%",
             "label": "Profit Share",
-            "sublabel": "Borderless keeps geometry & typography",
+            "sublabel": "Geometry kept",
         }
         if color_hex is not None:
             obj["color_hex"] = color_hex
@@ -1275,7 +1275,7 @@ def test_p1_freeform_spatial_composition_z_index_anchor_and_rotation(tmp_path: P
                         "surface": "accent_bar",
                         "variant": "success",
                         "geometry": {"x": 0.02, "y": 0.22, "width": 0.24, "height": 0.50},
-                        "label": "上游：ASML / TSMC / HBM",
+                        "label": "上游",
                     },
                     {
                         "id": "downstream",
@@ -1970,6 +1970,29 @@ def _compiled_panel(deck: dict[str, Any], tmp_path: Path, **kwargs: Any) -> dict
         main = json.loads(bundle.read("main.json"))
     return next(c["object"]["shape"] for c in main["slides"][0]["contents"] if "shape" in c["object"])
 
+
+
+def test_audit_surfaces_schema_warnings_and_strict_fails_on_them() -> None:
+    deck = {
+        "title": "Warn", "theme": "slate_dark",
+        "scenes": [{
+            "id": "s", "title": "Warn", "layout": "canvas", "show_title": False,
+            "objects": [{"id": "c", "kind": "card", "step": 1,
+                         "label": "这一句标签确实明显超过了十八个字符的限制",
+                         "geometry": {"x": 0.1, "y": 0.2, "width": 0.4, "height": 0.2}}],
+            "frames": [{"visible_objects": ["c"], "notes": "x"}],
+        }],
+    }
+    assert any("exceeds 18 chars" in w for w in validate_deck(deck).warnings)
+
+    lax = audit_deck(deck)
+    assert lax.passed is True
+    assert [f.category for f in lax.warnings] == ["schema_warning"]
+    assert "exceeds 18 chars" in lax.warnings[0].message
+
+    strict = audit_deck(deck, strict=True)
+    assert strict.passed is False
+    assert strict.errors[0].category == "schema_warning"
 
 def test_shadow_compiles_to_drop_shadow(tmp_path: Path) -> None:
     deck = _decor_deck({"radius": 24, "offset": 10, "opacity": 0.4, "color_hex": "#101010"})
