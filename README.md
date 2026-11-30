@@ -187,7 +187,7 @@ Every scene is a canvas. Declare `grid` (12 columns by default), split it into n
   a normalized `svg_path`), `chart` (13 chart types, including `waterfall`), `table` (native `.keyx` `Table`), and
   `image` (PNG/JPEG/WebP/GIF, carried inside the `.keyx` as Base64 so the file stays self-contained).
 - **`image.fit`**: `fill` covers the box and crops the overhang through a native mask, `fit` letterboxes inside the
-  box, `stretch` distorts. `src` is a path relative to the deck JSON (or `--asset-root` / MCP `input_path`
+  box, `stretch` distorts. Images also render in `keyflow preview --html`, so a deck can be reviewed without Keynote. `src` is a path relative to the deck JSON (or `--asset-root` / MCP `input_path`
   directory) or an inline `data:image/...;base64,...` URI, which is what you use for generated bitmaps.
 - **Nesting with `parent`**: set `parent: "<shape id>"` on an object to place it inside that container. Children
   stack one layer above their parent automatically, so a dashed panel and its pills never trip the overlap audit.

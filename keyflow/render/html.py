@@ -1,0 +1,597 @@
+"""Dependency-free HTML/SVG preview renderer for compiled ``.keyx`` files.
+
+``keyflow preview`` exports PNGs by driving Apple Keynote through AppleScript,
+so on a machine without Keynote a compiled deck cannot be looked at at all.
+This module reads the very same archive instead (``main.json`` plus
+``presets.json``) and emits one self-contained HTML document whose sections are
+positioned with the slide's own points, so a deck can be reviewed in any
+browser and screenshotted in CI without Keynote.
+
+Fidelity notes:
+
+- geometry, colors, bezier paths, stroke widths, font sizes, alignment and
+  opacity are read straight from the archive, so object placement matches
+  Keynote to the point;
+- fonts are resolved by the browser, and Keynote's text insets are not
+  modelled, so glyph positions and wrapping differ slightly;
+- ``table`` objects are rendered (cell fills, borders, text); ``chart`` objects
+  are not rendered yet: they become a labelled placeholder and are counted in
+  :attr:`RenderResult.unsupported`.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import zipfile
+from dataclasses import dataclass
+from html import escape
+from pathlib import Path
+from typing import Any, Mapping
+
+# Declared with single quotes: FONT_STACK is interpolated into a double-quoted
+# ``style="..."`` attribute, so an inner double quote would truncate the style.
+FONT_STACK = (
+    "'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', "
+    "system-ui, sans-serif"
+)
+
+# Dash pattern -> (dash, gap, ...) expressed as multiples of the stroke width.
+_DASH_PATTERNS: dict[str, tuple[float, ...]] = {
+    "medium_dash": (3.0, 2.0),
+    "short_dash": (2.0, 2.0),
+    "long_dash": (5.0, 3.0),
+    "dash_dot": (4.0, 2.0, 0.8, 2.0),
+    "dot": (0.8, 1.6),
+}
+
+_ALIGN = {"left": "flex-start", "center": "center", "right": "flex-end", "justified": "flex-start"}
+_VALIGN = {"top": "flex-start", "center": "center", "bottom": "flex-end"}
+
+
+def _family(font_name: Any) -> str:
+    """Return a CSS font stack that starts with ``font_name`` when it adds information."""
+    name = str(font_name).strip() if font_name else ""
+    if not name or name in FONT_STACK:
+        return FONT_STACK
+    return f"'{name}', {FONT_STACK}"
+
+
+@dataclass(frozen=True)
+class RenderResult:
+    """Outcome of an HTML preview render."""
+
+    html_path: Path
+    slide_count: int
+    object_count: int
+    unsupported: Mapping[str, int]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "html": str(self.html_path),
+            "slides": self.slide_count,
+            "objects": self.object_count,
+            "unsupported": dict(sorted(self.unsupported.items())),
+        }
+
+
+def _num(value: Any, default: float = 0.0) -> float:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _fmt(value: float) -> str:
+    text = f"{value:.2f}".rstrip("0").rstrip(".")
+    return text or "0"
+
+
+def _rgba(payload: Any) -> str | None:
+    """Return a CSS color for ``{"rgba": {...}}`` fill/color payloads."""
+    if not isinstance(payload, dict):
+        return None
+    rgba = payload.get("rgba")
+    if not isinstance(rgba, dict):
+        return None
+    red = _num(rgba.get("red"))
+    green = _num(rgba.get("green"))
+    blue = _num(rgba.get("blue"))
+    alpha = _num(rgba.get("alpha"), 1.0)
+    return "rgba({},{},{},{})".format(
+        int(round(red * 255)), int(round(green * 255)), int(round(blue * 255)), round(alpha, 3)
+    )
+
+
+def _color_of(container: Any) -> str | None:
+    """Extract a color from ``{"color": {"rgba": …}}`` style containers."""
+    if not isinstance(container, dict):
+        return None
+    return _rgba(container.get("color"))
+
+
+def _geometry(obj: Mapping[str, Any]) -> tuple[float, float, float, float]:
+    geometry = obj.get("geometry") or {}
+    position = geometry.get("position") or {}
+    size = geometry.get("size") or {}
+    return (
+        _num(position.get("x")),
+        _num(position.get("y")),
+        _num(size.get("width")),
+        _num(size.get("height")),
+    )
+
+
+def _stroke_line(stroke: Any) -> tuple[str | None, float, str]:
+    """Return (color, width, dash attribute) for a ``stroke.line`` payload."""
+    if not isinstance(stroke, dict):
+        return None, 0.0, ""
+    line = stroke.get("line")
+    if not isinstance(line, dict):
+        return None, 0.0, ""
+    color = _rgba(line.get("color"))
+    width = _num(line.get("width"), 1.0)
+    pattern = _DASH_PATTERNS.get(str(line.get("pattern") or ""))
+    dash = ""
+    if pattern:
+        values = " ".join(_fmt(width * factor) for factor in pattern)
+        dash = f' stroke-dasharray="{values}"'
+    return color, width, dash
+
+
+def _background(presets: list[Mapping[str, Any]], slide: Mapping[str, Any]) -> str:
+    background = slide.get("background") or {}
+    standard = background.get("standard") or {}
+    preset_id = standard.get("preset_identifier")
+    for preset in presets:
+        if preset.get("identifier") != preset_id:
+            continue
+        gradient = (preset.get("properties") or {}).get("gradient")
+        if not isinstance(gradient, dict):
+            continue
+        stops = []
+        for stop in gradient.get("stops") or []:
+            color = _rgba(stop.get("color"))
+            if color:
+                stops.append(f"{color} {_fmt(_num(stop.get('fraction')) * 100)}%")
+        if not stops:
+            continue
+        flavor = ((gradient.get("flavor") or {}).get("linear") or {})
+        angle = _num(flavor.get("angle"), 135.0)
+        if len(stops) == 1:
+            return stops[0].split(" ")[0]
+        return f"linear-gradient({_fmt(angle)}deg, {', '.join(stops)})"
+    return "#000000"
+
+
+def _text_box(tb: Mapping[str, Any]) -> str:
+    """Render a textbox as an absolutely positioned HTML block."""
+    x, y, width, height = _geometry(tb)
+    paragraph = tb.get("paragraph_properties") or {}
+    chars = paragraph.get("character_properties") or {}
+    layout = tb.get("layout_properties") or {}
+    text = ((tb.get("text") or {}).get("string")) or ""
+    justify = _ALIGN.get(str(paragraph.get("alignment") or "left"), "flex-start")
+    align_items = _VALIGN.get(str(layout.get("vertical_alignment") or "top"), "flex-start")
+    color = _color_of(chars.get("character_fill")) or "#ffffff"
+    font_size = _num(chars.get("font_size"), 24.0)
+    weight = 700 if chars.get("bold") else 400
+    family = _family(chars.get("font_name"))
+    opacity = _num(tb.get("opacity"), 1.0)
+    style = (
+        f"left:{_fmt(x)}px;top:{_fmt(y)}px;width:{_fmt(width)}px;height:{_fmt(height)}px;"
+        f"justify-content:{justify};align-items:{align_items};color:{color};"
+        f"font-size:{_fmt(font_size)}px;font-weight:{weight};font-family:{family};"
+        f"opacity:{_fmt(opacity)}"
+    )
+    return f'<div class="tb" style="{style}">{escape(text)}</div>'
+
+
+def _shape(shape: Mapping[str, Any]) -> str:
+    x, y, width, height = _geometry(shape)
+    bezier = ((shape.get("path") or {}).get("bezier") or {})
+    path = bezier.get("path")
+    if not path or width <= 0 or height <= 0:
+        return ""
+    fill = _color_of(shape.get("fill")) or "none"
+    color, stroke_width, dash = _stroke_line(shape.get("stroke"))
+    stroke = color or "none"
+    opacity = _num(shape.get("opacity"), 1.0)
+    svg = (
+        f'<g transform="translate({_fmt(x)},{_fmt(y)}) scale({_fmt(width)},{_fmt(height)})" '
+        f'opacity="{_fmt(opacity)}">'
+        f'<path d="{escape(str(path))}" fill="{fill}" stroke="{stroke}" '
+        f'stroke-width="{_fmt(stroke_width)}" vector-effect="non-scaling-stroke" '
+        f'stroke-linecap="round" stroke-linejoin="round"{dash}/></g>'
+    )
+    return svg
+
+
+def _polar(cx: float, cy: float, radius: float, angle: float) -> tuple[float, float]:
+    return cx + radius * math.cos(angle), cy + radius * math.sin(angle)
+
+
+def _arc_path(cx: float, cy: float, outer: float, inner: float, start: float, end: float) -> str:
+    """Return an SVG arc band path from ``start`` to ``end`` (radians)."""
+    large = 1 if abs(end - start) > math.pi else 0
+    outer_end = _polar(cx, cy, outer, end)
+    outer_start = _polar(cx, cy, outer, start)
+    if inner <= 0:
+        return (
+            f"M {_fmt(cx)},{_fmt(cy)} L {_fmt(outer_start[0])},{_fmt(outer_start[1])} "
+            f"A {_fmt(outer)},{_fmt(outer)} 0 {large} 1 {_fmt(outer_end[0])},{_fmt(outer_end[1])} Z"
+        )
+    inner_end = _polar(cx, cy, inner, end)
+    inner_start = _polar(cx, cy, inner, start)
+    return (
+        f"M {_fmt(outer_start[0])},{_fmt(outer_start[1])} "
+        f"A {_fmt(outer)},{_fmt(outer)} 0 {large} 1 {_fmt(outer_end[0])},{_fmt(outer_end[1])} "
+        f"L {_fmt(inner_end[0])},{_fmt(inner_end[1])} "
+        f"A {_fmt(inner)},{_fmt(inner)} 0 {large} 0 {_fmt(inner_start[0])},{_fmt(inner_start[1])} Z"
+    )
+
+
+def _pie_chart(chart: Mapping[str, Any], kind: str) -> tuple[list[str], list[str]]:
+    """Render ``pie`` / ``donut`` charts (other chart types stay placeholders)."""
+    x, y, width, height = _geometry(chart)
+    data = chart.get("data") or {}
+    rows = data.get("rows") or []
+    values = [
+        _num(value.get("number"))
+        for value in ((rows[0].get("values") if rows else []) or [])
+    ]
+    colors = [_color_of(entry.get("fill")) or "#888888" for entry in chart.get("chart_colors") or []]
+    total = sum(value for value in values if value > 0)
+    radius = min(width, height) / 2
+    if not values or total <= 0 or radius <= 0:
+        return [], []
+    cx, cy = x + width / 2, y + height / 2
+    inner = radius * 0.55 if kind == "donut" else 0.0
+    series = (chart.get("series") or [{}])[0]
+    label_style = (series.get("value_label_text_style") or {})
+    chars = label_style.get("character_properties") or {}
+    show_labels = bool(series.get("show_value_labels"))
+    label_color = _color_of(chars.get("character_fill")) or "#111111"
+    label_size = _num(chars.get("font_size"), 15.0)
+    family = _family(chars.get("font_name"))
+
+    svg: list[str] = []
+    html: list[str] = []
+    angle = -math.pi / 2
+    for index, value in enumerate(values):
+        if value <= 0:
+            continue
+        sweep = 2 * math.pi * value / total
+        end = angle + sweep
+        color = colors[index % len(colors)] if colors else "#888888"
+        svg.append(
+            f'<path d="{_arc_path(cx, cy, radius, inner, angle, min(end, angle + 2 * math.pi - 1e-6))}" '
+            f'fill="{color}" stroke="none"/>'
+        )
+        if show_labels:
+            mid = angle + sweep / 2
+            lx, ly = _polar(cx, cy, (radius + inner) / 2, mid)
+            text = _fmt(value)
+            style = (
+                f"left:{_fmt(lx - 60)}px;top:{_fmt(ly - 14)}px;width:120px;height:28px;"
+                f"justify-content:center;align-items:center;color:{label_color};"
+                f"font-size:{_fmt(label_size)}px;font-weight:700;font-family:{family}"
+            )
+            html.append(f'<div class="tb" style="{style}">{escape(text)}</div>')
+        angle = end
+    return svg, html
+
+
+def _placeholder(obj: Mapping[str, Any], kind: str) -> str:
+    x, y, width, height = _geometry(obj)
+    label = escape(f"{kind} not rendered")
+    return (
+        f'<g><rect x="{_fmt(x)}" y="{_fmt(y)}" width="{_fmt(width)}" height="{_fmt(height)}" '
+        f'fill="rgba(255,0,0,0.06)" stroke="rgba(255,0,0,0.55)" stroke-width="1.5" '
+        f'stroke-dasharray="6 4"/></g>'
+        f'<div class="ph" style="left:{_fmt(x)}px;top:{_fmt(y)}px;width:{_fmt(width)}px;'
+        f'height:{_fmt(height)}px">{label}</div>'
+    )
+
+
+_RESOURCE_MIME = {
+    "png": "image/png",
+    "jpg": "image/jpeg",
+    "jpeg": "image/jpeg",
+    "webp": "image/webp",
+    "gif": "image/gif",
+}
+
+
+def _data_uri(resource: Mapping[str, Any], filename: str) -> str | None:
+    """Turn an embedded Base64 resource into a data URI, or None when it is indirect."""
+    inline = resource.get("base64_encoded")
+    if isinstance(inline, dict) and isinstance(inline.get("string"), str):
+        suffix = (inline.get("filename") or filename).rsplit(".", 1)[-1].lower()
+        mime = _RESOURCE_MIME.get(suffix, "image/png")
+        return f"data:{mime};base64,{inline['string']}"
+    return None
+
+
+def _image(payload: Mapping[str, Any]) -> str:
+    """Render a native image object: mask wrapper plus an <img> carrying the data URI."""
+    fx, fy, fw, fh = _geometry(payload)
+    resource = payload.get("resource") or {}
+    uri = _data_uri(resource, str(payload.get("identifier") or "image.png"))
+    alt = escape(str(payload.get("description") or ""))
+
+    mask = payload.get("mask")
+    if isinstance(mask, dict):
+        mx, my, mw, mh = _geometry(mask) if mask.get("geometry") else (fx, fy, fw, fh)
+    else:
+        mx, my, mw, mh = fx, fy, fw, fh
+
+    stroke = payload.get("stroke") or {}
+    line = stroke.get("line") if isinstance(stroke, dict) else None
+    border = ""
+    if isinstance(line, dict):
+        color = _color_of(line.get("color")) or "rgba(255,255,255,0.35)"
+        width = _num(line.get("width"), 2.0)
+        border = f"outline:{_fmt(width)}px solid {color};outline-offset:-{_fmt(width)}px;"
+    opacity = _num(payload.get("opacity"), 1.0)
+
+    wrapper_style = (
+        f"left:{_fmt(mx)}px;top:{_fmt(my)}px;width:{_fmt(mw)}px;height:{_fmt(mh)}px;"
+        f"overflow:hidden;{'opacity:' + _fmt(opacity) + ';' if opacity < 1 else ''}{border}"
+    )
+    if uri is None:
+        return (
+            f'<div class="img" style="{wrapper_style}"></div>'
+            f'<div class="ph" style="left:{_fmt(mx)}px;top:{_fmt(my)}px;width:{_fmt(mw)}px;'
+            f'height:{_fmt(mh)}px">image data missing</div>'
+        )
+    img_style = (
+        f"position:absolute;left:{_fmt(fx - mx)}px;top:{_fmt(fy - my)}px;"
+        f"width:{_fmt(fw)}px;height:{_fmt(fh)}px;display:block;"
+    )
+    return (
+        f'<div class="img" style="{wrapper_style}">'
+        f'<img src="{uri}" alt="{alt}" style="{img_style}"></div>'
+    )
+
+
+def _table_cell_text(cell: Mapping[str, Any], x: float, y: float, width: float, height: float) -> str:
+    value = cell.get("value")
+    if not isinstance(value, str) or not value:
+        return ""
+    props = cell.get("text_properties") or {}
+    chars = props.get("character_properties") or {}
+    justify = _ALIGN.get(str(props.get("alignment") or "left"), "flex-start")
+    align_items = _VALIGN.get(
+        str((cell.get("cell_properties") or {}).get("vertical_alignment") or "center"), "center"
+    )
+    color = _color_of(chars.get("character_fill")) or "#ffffff"
+    font_size = _num(chars.get("font_size"), 18.0)
+    weight = 700 if chars.get("bold") else 400
+    family = _family(chars.get("font_name"))
+    style = (
+        f"left:{_fmt(x)}px;top:{_fmt(y)}px;width:{_fmt(width)}px;height:{_fmt(height)}px;"
+        f"justify-content:{justify};align-items:{align_items};color:{color};"
+        f"font-size:{_fmt(font_size)}px;font-weight:{weight};font-family:{family}"
+    )
+    return f'<div class="tb" style="{style}">{escape(value)}</div>'
+
+
+def _table(obj: Mapping[str, Any]) -> tuple[list[str], list[str]]:
+    """Render a native table: cell fills, borders and text."""
+    x, y, width, height = _geometry(obj)
+    headers = obj.get("column_headers") or []
+    columns = int(_num(obj.get("number_of_columns"), len(headers) or 1))
+    default_col = _num(obj.get("default_column_width"), width / max(columns, 1))
+    col_widths = [
+        _num((headers[i] or {}).get("column_width"), default_col) if i < len(headers) else default_col
+        for i in range(columns)
+    ]
+    total = sum(col_widths) or width
+    col_widths = [w * width / total for w in col_widths]
+
+    rows = obj.get("content") or []
+    row_heights = [_num(row.get("row_height"), 0.0) for row in rows]
+    total_height = sum(row_heights)
+    if total_height > 0 and abs(total_height - height) > 0.5:
+        row_heights = [h * height / total_height for h in row_heights]
+    elif total_height <= 0 and rows:
+        row_heights = [height / len(rows)] * len(rows)
+
+    svg: list[str] = []
+    html: list[str] = []
+    top = y
+    for row_index, row in enumerate(rows):
+        row_height = row_heights[row_index] if row_index < len(row_heights) else 0.0
+        left = x
+        hidden = str(row.get("visibility_state") or "visible") == "hidden"
+        cells = [] if hidden else (row.get("cells") or [])
+        for col_index, cell in enumerate(cells):
+            if col_index >= len(col_widths):
+                break
+            col_width = col_widths[col_index]
+            fill = _color_of((cell.get("cell_properties") or {}).get("fill"))
+            if fill:
+                svg.append(
+                    f'<rect x="{_fmt(left)}" y="{_fmt(top)}" width="{_fmt(col_width)}" '
+                    f'height="{_fmt(row_height)}" fill="{fill}"/>'
+                )
+            html.append(_table_cell_text(cell, left, top, col_width, row_height))
+            left += col_width
+        top += row_height
+
+    visual = obj.get("visual_properties") or {}
+    stroke_sets = [
+        visual.get("body_stroke_properties"),
+        visual.get("header_row_stroke_properties"),
+    ]
+    for strokes in stroke_sets:
+        if not isinstance(strokes, dict):
+            continue
+        for key in ("border_stroke", "horizontal_border_stroke", "vertical_border_stroke"):
+            color, stroke_width, dash = _stroke_line(strokes.get(key))
+            if not color:
+                continue
+            if key in ("border_stroke",):
+                svg.append(
+                    f'<rect x="{_fmt(x)}" y="{_fmt(y)}" width="{_fmt(width)}" height="{_fmt(height)}" '
+                    f'fill="none" stroke="{color}" stroke-width="{_fmt(stroke_width)}"{dash}/>'
+                )
+            elif key == "horizontal_border_stroke":
+                edge = y
+                for row_height in [0.0, *row_heights, 0.0][1:-1]:
+                    edge += row_height
+                    svg.append(
+                        f'<line x1="{_fmt(x)}" y1="{_fmt(edge)}" x2="{_fmt(x + width)}" '
+                        f'y2="{_fmt(edge)}" stroke="{color}" stroke-width="{_fmt(stroke_width)}"{dash}/>'
+                    )
+            else:
+                edge = x
+                for col_width in col_widths[:-1]:
+                    edge += col_width
+                    svg.append(
+                        f'<line x1="{_fmt(edge)}" y1="{_fmt(y)}" x2="{_fmt(edge)}" '
+                        f'y2="{_fmt(y + height)}" stroke="{color}" stroke-width="{_fmt(stroke_width)}"{dash}/>'
+                    )
+    return svg, html
+
+
+def _render_slide(
+    slide: Mapping[str, Any],
+    presets: list[Mapping[str, Any]],
+    unsupported: dict[str, int],
+) -> tuple[str, int]:
+    svg_parts: list[str] = []
+    html_parts: list[str] = []
+    object_count = 0
+    for item in slide.get("contents") or []:
+        obj = item.get("object") or {}
+        kinds = [key for key in obj if key not in ("type_identifier", "version")]
+        if not kinds:
+            continue
+        kind = kinds[0]
+        payload = obj.get(kind)
+        object_count += 1
+        if not isinstance(payload, dict):
+            unsupported[kind] = unsupported.get(kind, 0) + 1
+            continue
+        if kind == "textbox":
+            markup = _text_box(payload)
+            if markup:
+                html_parts.append(markup)
+        elif kind == "shape":
+            markup = _shape(payload)
+            if markup:
+                svg_parts.append(markup)
+        elif kind == "image":
+            html_parts.append(_image(payload))
+        elif kind == "table":
+            table_svg, table_html = _table(payload)
+            svg_parts.extend(table_svg)
+            html_parts.extend(part for part in table_html if part)
+        elif kind == "chart":
+            chart_kind = next((key for key in payload if key not in ("type_identifier", "version")), "")
+            chart_payload = payload.get(chart_kind) or {}
+            if chart_kind in ("pie", "donut") and isinstance(chart_payload, dict):
+                chart_svg, chart_html = _pie_chart(payload[chart_kind], chart_kind)
+                svg_parts.extend(chart_svg)
+                html_parts.extend(chart_html)
+            else:
+                unsupported[kind] = unsupported.get(kind, 0) + 1
+                svg_parts.append(_placeholder(chart_payload, chart_kind or kind))
+        else:
+            unsupported[kind] = unsupported.get(kind, 0) + 1
+            svg_parts.append(_placeholder(payload, kind))
+
+    size = slide.get("_slide_size") or {}
+    width = _num(size.get("width"), 1920.0)
+    height = _num(size.get("height"), 1080.0)
+    section = (
+        f'<section class="slide" style="width:{_fmt(width)}px;height:{_fmt(height)}px;'
+        f'background:{_background(presets, slide)}">'
+        f'<svg class="vec" viewBox="0 0 {_fmt(width)} {_fmt(height)}" '
+        f'width="{_fmt(width)}" height="{_fmt(height)}">{"".join(svg_parts)}</svg>'
+        f'{"".join(html_parts)}</section>'
+    )
+    return section, object_count
+
+
+_DOCUMENT = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{title}</title>
+<style>
+  html, body {{ margin: 0; padding: 0; background: #1a1a1c; }}
+  .slide {{ position: relative; overflow: hidden; margin: {gap}px auto; box-shadow: 0 2px 18px rgba(0,0,0,.45); }}
+  .vec {{ position: absolute; inset: 0; }}
+  .tb {{ position: absolute; display: flex; line-height: 1.25; letter-spacing: .2px;
+        white-space: pre-wrap; word-break: break-word; }}
+  .ph {{ position: absolute; display: flex; align-items: center; justify-content: center;
+        font: 12px {font}; color: rgba(255,90,90,.9); }}
+  .img {{ position: absolute; }}
+  .img img {{ max-width: none; }}
+</style>
+</head>
+<body>
+{slides}
+</body>
+</html>
+"""
+
+
+def render_keyx_html(
+    keyx_path: str | Path,
+    out_path: str | Path,
+    *,
+    title: str | None = None,
+    gap: int = 24,
+) -> RenderResult:
+    """Render every slide of ``keyx_path`` into a single self-contained HTML file.
+
+    Args:
+        keyx_path: compiled presentation to read.
+        out_path: destination ``.html`` file (parent directories are created).
+        title: document title; defaults to ``"<stem> preview"``.
+        gap: vertical gap in points between rendered slides.
+
+    Returns:
+        :class:`RenderResult` with slide/object counts and unsupported kinds.
+    """
+    source = Path(keyx_path)
+    if not source.exists():
+        raise FileNotFoundError(f"KeyFlow presentation not found: {source}")
+
+    with zipfile.ZipFile(source) as archive:
+        main = json.loads(archive.read("main.json"))
+        presets = (
+            json.loads(archive.read("presets.json")) if "presets.json" in archive.namelist() else []
+        )
+
+    slide_size = main.get("slide_size") or {}
+    slides = main.get("slides") or []
+    unsupported: dict[str, int] = {}
+    sections: list[str] = []
+    object_count = 0
+    for slide in slides:
+        slide = dict(slide)
+        slide["_slide_size"] = slide_size
+        section, count = _render_slide(slide, presets, unsupported)
+        sections.append(section)
+        object_count += count
+
+    document = _DOCUMENT.format(
+        title=escape(title or f"{source.stem} preview"),
+        gap=gap,
+        font=FONT_STACK,
+        slides="\n".join(sections),
+    )
+    destination = Path(out_path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(document, encoding="utf-8")
+    return RenderResult(
+        html_path=destination,
+        slide_count=len(slides),
+        object_count=object_count,
+        unsupported=unsupported,
+    )

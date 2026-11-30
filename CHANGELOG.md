@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **`preview --html`**: the dependency-free HTML renderer now lives in-tree (`keyflow/render/html.py`) and renders `image` objects from their embedded Base64 payload, including mask cropping — a compiled deck can be reviewed in a browser without Keynote.
 - **`image` object**: `kind: "image"` with `image: {src, fit, alt}` places a PNG/JPEG/WebP/GIF on the canvas. Bytes are embedded in the `.keyx` as Base64, so the compiled document stays a single self-contained file; `src` is either a path relative to the storyboard (or `--asset-root` / MCP `input_path` directory) or an inline `data:` URI. `fit: "fill"` covers the box and crops through a native Keynote mask, `"fit"` letterboxes, `"stretch"` distorts. Image dimensions are read from the file header, so no imaging dependency is needed. Image rects take part in bounds and overlap auditing.
 - **Canvas `parent`**: an object can declare `parent: "<shape|card|callout id>"` to be drawn inside that container. Children stack one layer above their parent automatically (no manual `z_index`), the overlap audit stops flagging a container against its own children, and validation rejects unknown parents, self-parenting, cycles and non-container parents.
 - A portrait regression fixture (`tests/fixtures/onepager_compare.json`) that rebuilds a hand-placed two-column comparison page with nested pills and captions.

@@ -14,6 +14,7 @@ from keyflow.compiler import compile_deck
 from keyflow.exporter import export_slide_pngs
 from keyflow.outline import extract_outline_from_file
 from keyflow.pace import pace_deck
+from keyflow.render import render_keyx_html
 from keyflow.schema import validate_deck
 from keyflow.snippets import list_snippets, load_snippet
 from keyflow.themes import THEMES
@@ -100,6 +101,11 @@ def _cmd_compile(args: argparse.Namespace) -> int:
 
 
 def _cmd_preview(args: argparse.Namespace) -> int:
+    if getattr(args, "html", False):
+        destination = Path(args.output_dir) / "preview.html"
+        result = render_keyx_html(args.input, destination, title=args.title)
+        print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
+        return 0
     pngs = export_slide_pngs(args.input, args.output_dir)
     print(json.dumps({"previews": [str(p) for p in pngs]}, ensure_ascii=False, indent=2))
     return 0
@@ -204,9 +210,18 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_comp.set_defaults(func=_cmd_compile)
 
-    p_prev = sub.add_parser("preview", help="Export slide PNG previews from a .keyx file via Keynote.")
+    p_prev = sub.add_parser(
+        "preview",
+        help="Export slide previews from a .keyx file: PNGs via Keynote, or a self-contained HTML page.",
+    )
     p_prev.add_argument("-i", "--input", required=True, help="Path to .keyx file.")
-    p_prev.add_argument("-o", "--output-dir", required=True, help="Directory to write PNG slides.")
+    p_prev.add_argument("-o", "--output-dir", required=True, help="Directory to write PNG slides or preview.html.")
+    p_prev.add_argument(
+        "--html",
+        action="store_true",
+        help="Render preview.html instead of Keynote PNGs; works on any OS without Keynote.",
+    )
+    p_prev.add_argument("--title", help="Optional title for the HTML preview document.")
     p_prev.set_defaults(func=_cmd_preview)
 
     p_out = sub.add_parser(
