@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import io
 import json
 import zipfile
@@ -1808,3 +1809,73 @@ def test_text_overflow_hint_reports_needed_height() -> None:
     over = [e for e in report.warnings if e.category == "text_overflow"]
     assert over, [w.to_dict() for w in report.warnings]
     assert "need about" in over[0].message and "height" in over[0].message
+
+
+_TINY_PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAFUlEQVR42mO4wMDwn4GBgYGBgYGBgQEAFQoCAX2wCJ0AAAAASUVORK5CYII="
+
+
+def _image_deck(src: str, *, fit: str = "fill") -> dict[str, Any]:
+    return {
+        "title": "Image smoke",
+        "theme": "slate_dark",
+        "scenes": [{
+            "id": "s1",
+            "title": "Image smoke",
+            "layout": "canvas",
+            "show_title": False,
+            "objects": [{
+                "id": "photo",
+                "kind": "image",
+                "step": 1,
+                "geometry": {"x": 0.1, "y": 0.1, "width": 0.4, "height": 0.2},
+                "image": {"src": src, "fit": fit, "alt": "红蓝方块"},
+            }],
+            "frames": [{"visible_objects": ["photo"], "notes": "图片"}],
+        }],
+    }
+
+
+def test_image_object_compiles_with_base64_resource_and_mask(tmp_path: Path) -> None:
+    (tmp_path / "px.png").write_bytes(base64.b64decode(_TINY_PNG_B64))
+    raw = _image_deck("px.png", fit="fill")
+    assert validate_deck(raw).valid is True
+    assert audit_deck(raw, strict=True).passed is True
+
+    out = tmp_path / "img.keyx"
+    compile_deck(raw, out, asset_root=tmp_path)
+    with zipfile.ZipFile(out) as bundle:
+        main = json.loads(bundle.read("main.json"))
+    images = [c["object"]["image"] for c in main["slides"][0]["contents"] if "image" in c["object"]]
+    assert len(images) == 1
+    img = images[0]
+    assert img["mask"] is not None, "fill must crop through a mask"
+    assert img["geometry"]["size"]["height"] > 189.0, "cover draws taller than the box"
+    payload = img["resource"]["base64_encoded"]["string"]
+    assert base64.b64decode(payload)[:8] == b"\x89PNG\r\n\x1a\n"
+    assert img["description"] == "红蓝方块"
+
+
+def test_image_fit_mode_letterboxes_without_mask(tmp_path: Path) -> None:
+    (tmp_path / "px.png").write_bytes(base64.b64decode(_TINY_PNG_B64))
+    raw = _image_deck("px.png", fit="fit")
+    out = tmp_path / "fit.keyx"
+    compile_deck(raw, out, asset_root=tmp_path)
+    with zipfile.ZipFile(out) as bundle:
+        main = json.loads(bundle.read("main.json"))
+    img = next(c["object"]["image"] for c in main["slides"][0]["contents"] if "image" in c["object"])
+    assert img.get("mask") is None
+    w = img["geometry"]["size"]["width"]
+    h = img["geometry"]["size"]["height"]
+    assert abs(w / h - 2.0) < 0.02, (w, h)
+
+
+def test_image_accepts_data_uri_and_reports_missing_files(tmp_path: Path) -> None:
+    data_uri = f"data:image/png;base64,{_TINY_PNG_B64}"
+    raw = _image_deck(f"{data_uri}")
+    assert validate_deck(raw).valid is True
+    compile_deck(raw, tmp_path / "uri.keyx", asset_root=tmp_path)
+
+    missing = _image_deck("nope.png")
+    with pytest.raises(Exception) as excinfo:
+        compile_deck(missing, tmp_path / "missing.keyx", asset_root=tmp_path)
+    assert "image file not found" in str(excinfo.value)

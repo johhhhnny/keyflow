@@ -11,6 +11,7 @@ from keyflow.layouts.types import (
     PlacedChart,
     PlacedChartSeries,
     PlacedEdge,
+    PlacedImage,
     PlacedRegionFrame,
     PlacedShape,
     PlacedTable,
@@ -311,6 +312,7 @@ def _resolve_canvas_scene(
         placed_charts: list[PlacedChart] = []
         placed_tables: list[PlacedTable] = []
         placed_shapes: list[PlacedShape] = []
+        placed_images: list[PlacedImage] = []
         placed_textboxes: list[PlacedTextbox] = []
         connector_rects: dict[str, BoxRect] = {}
         active_regions: set[str] = set()
@@ -367,6 +369,23 @@ def _resolve_canvas_scene(
                         rotation=rot,
                     )
                 )
+            elif obj.kind == "image":
+                spec = obj.image
+                if spec is not None:
+                    placed_images.append(
+                        PlacedImage(
+                            id=obj.id,
+                            rect=rect,
+                            src=spec.src,
+                            fit=spec.fit,
+                            alt=spec.alt,
+                            border_hex=obj.border_hex,
+                            opacity=opacity,
+                            z_index=_stack_z(obj),
+                            group=obj.group,
+                            rotation=rot,
+                        )
+                    )
             elif obj.kind == "shape":
                 placed_shapes.append(
                     PlacedShape(
@@ -507,6 +526,7 @@ def _resolve_canvas_scene(
                 charts=placed_charts,
                 tables=placed_tables,
                 shapes=placed_shapes,
+                images=placed_images,
                 textboxes=placed_textboxes,
                 palette=scene.palette,
                 notes=frame.notes,

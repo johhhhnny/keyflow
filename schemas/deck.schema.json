@@ -355,7 +355,8 @@
                     "card",
                     "textbox",
                     "shape",
-                    "callout"
+                    "callout",
+                    "image"
                   ]
                 },
                 "region": {
@@ -805,6 +806,34 @@
                   "type": "string",
                   "minLength": 1,
                   "description": "Id of the shape/card that visually contains this object; children stack above their container automatically."
+                },
+                "image": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "src"
+                  ],
+                  "description": "Bitmap carried inside the .keyx. src is a file path (relative to the deck JSON) or a data: URI; fit controls how the bitmap meets the box.",
+                  "properties": {
+                    "src": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "fit": {
+                      "type": "string",
+                      "enum": [
+                        "fill",
+                        "fit",
+                        "stretch"
+                      ],
+                      "default": "fill",
+                      "description": "fill = cover the box and crop the overhang; fit = contain with letterboxing; stretch = distort to the box."
+                    },
+                    "alt": {
+                      "type": "string",
+                      "description": "Accessibility description read by VoiceOver."
+                    }
+                  }
                 }
               }
             }

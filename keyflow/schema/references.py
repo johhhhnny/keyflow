@@ -138,6 +138,7 @@ def _schema_key_sets() -> dict[str, frozenset[str]]:
         "region": frozenset(sc_props.get("regions", {}).get("items", {}).get("properties", {})),
         "canvas_object": frozenset(obj_props),
         "edge": frozenset(defs.get("edge", {}).get("properties", {})),
+        "image": frozenset(obj_props.get("image", {}).get("properties", {})),
         "chart": frozenset(chart_props),
         "chart_series": frozenset(chart_props.get("series", {}).get("items", {}).get("properties", {})),
         "table": frozenset(table_props),

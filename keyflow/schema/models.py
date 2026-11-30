@@ -40,10 +40,11 @@ TrendDirection = Literal["up", "down", "neutral"]
 EvidenceType = Literal["thesis", "fact", "relation", "inference", "counter_evidence", "conclusion", "example"]
 ConfidenceLevel = Literal["high", "medium", "low"]
 RegionArrange = Literal["stack", "row", "grid"]
-CanvasObjectKind = Literal["chart", "table", "card", "textbox", "shape", "callout"]
+CanvasObjectKind = Literal["chart", "table", "card", "textbox", "shape", "callout", "image"]
 ChartType = Literal["column", "bar", "pie", "donut", "line", "area", "stacked_column", "stacked_bar", "scatter", "waterfall", "football_field", "radar", "progress_bars"]
 ChartReveal = Literal["whole", "by_series", "by_category"]
 ChartRenderMode = Literal["auto", "vector", "native"]
+ImageFit = Literal["fill", "fit", "stretch"]
 TableReveal = Literal["whole", "by_row", "by_column"]
 ShapeType = Literal["rounded_rect", "rect", "ellipse", "pill", "custom"]
 TextAlign = Literal["left", "center", "right"]
@@ -194,6 +195,15 @@ class AnchorSpec:
 
 
 @dataclass(slots=True)
+class ImageSpec:
+    """A bitmap placed on the canvas, carried inside the .keyx as base64 data."""
+
+    src: str
+    fit: ImageFit = "fill"
+    alt: str = ""
+
+
+@dataclass(slots=True)
 class CanvasObjectSpec:
     """One freeform visual object aligned to native .keyx primitives."""
 
@@ -227,6 +237,7 @@ class CanvasObjectSpec:
     group: str | None = None
     anchor: AnchorSpec | None = None
     chart: ChartSpec | None = None
+    image: ImageSpec | None = None
     table: TableSpec | None = None
 
 

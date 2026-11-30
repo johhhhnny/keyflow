@@ -182,8 +182,12 @@ KeyFlow 的版式与分页规则围绕以下几个实际体验问题而定：
 每个场景都是画布：声明 `grid`（默认 12 栏），切成互不重叠的 `regions`（`stack` / `row` / `grid`），把带类型的对象
 放进去；或用 `geometry` / `anchor` 直接给坐标。坐标由 KeyFlow 求解并在各渐进帧之间锁定。
 
-- **6 类对象**：`card`、`callout`、`textbox`、`shape`（`rounded_rect` / `rect` / `ellipse` / `pill` 或归一化
-  `svg_path`）、`chart`（13 种图表，含 `waterfall`）、`table`（原生 `.keyx` 表格）。
+- **7 类对象**：`card`、`callout`、`textbox`、`shape`（`rounded_rect` / `rect` / `ellipse` / `pill` 或归一化
+  `svg_path`）、`chart`（13 种图表，含 `waterfall`）、`table`（原生 `.keyx` 表格）、`image`（PNG/JPEG/WebP/GIF，
+  以 Base64 内嵌进 `.keyx`，编译产物仍是单文件）。
+- **`image.fit`**：`fill` 铺满并裁切溢出（走原生 mask）、`fit` 在框内等比留白、`stretch` 拉伸。`src` 是相对
+  剧本 JSON 的路径（或 `--asset-root` / MCP `input_path` 所在目录），也可以直接给
+  `data:image/...;base64,...` —— 生成式图片走这条。
 - **用 `parent` 表达嵌套**：对象可写 `parent: "<shape id>"` 表示画在容器内部。子对象自动比父容器高一层，
   虚线容器与内部药丸不会再被判重叠。
 - **坐标口径**：`geometry` 是相对场景**安全区**归一化的（1920pt 宽幻灯片中 x 覆盖 80..1840pt；y 覆盖标题带

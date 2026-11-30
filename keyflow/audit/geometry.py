@@ -305,6 +305,10 @@ def _audit_frame(
                     suggested_action="adjust_contrast",
                 )
 
+    for img in getattr(frame, "images", ()):
+        ctx.bounds(img.rect, f"Image '{img.id}'", target_id=img.id)
+        canvas_rects.append((img.id, img.rect))
+
     for tb in frame.textboxes:
         ctx.bounds(tb.rect, f"Textbox '{tb.id}'", target_id=tb.id)
         canvas_rects.append((tb.id, tb.rect))
@@ -381,7 +385,7 @@ def _audit_frame(
 
     # Check collisions between heterogeneous freeform objects on the same z_index layer
     z_map: dict[str, int] = {}
-    for o in (*frame.boxes, *frame.shapes, *frame.charts, *frame.tables, *frame.textboxes):
+    for o in (*frame.boxes, *frame.shapes, *frame.charts, *frame.tables, *frame.textboxes, *getattr(frame, "images", ())):
         z_map[o.id] = getattr(o, "z_index", 0)
     box_ids = {b.id for b in top_cards} | {g.id for g in dashed_groups}
     for i, (id_a, rect_a) in enumerate(canvas_rects):

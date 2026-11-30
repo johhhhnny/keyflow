@@ -14,6 +14,7 @@ from keyflow.schema.models import (
     EdgeSpec,
     FrameSpec,
     GridSpec,
+    ImageSpec,
     RegionSpec,
     SceneSpec,
     SpatialGeometrySpec,
@@ -210,6 +211,15 @@ def parse_deck(raw: dict[str, Any]) -> DeckSpec:
                             rotation=float(obj_raw["geometry"].get("rotation", 0.0)),
                         )
                         if isinstance(obj_raw.get("geometry"), dict)
+                        else None
+                    ),
+                    image=(
+                        ImageSpec(
+                            src=str(obj_raw["image"]["src"]),
+                            fit=obj_raw["image"].get("fit", "fill"),
+                            alt=str(obj_raw["image"].get("alt", "")),
+                        )
+                        if isinstance(obj_raw.get("image"), dict) and obj_raw["image"].get("src")
                         else None
                     ),
                     parent=str(obj_raw["parent"]) if obj_raw.get("parent") else None,

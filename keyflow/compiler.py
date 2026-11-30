@@ -118,6 +118,7 @@ from keyflow.objects.charts import (  # noqa: F401
     _make_chart_objects,
     _make_vector_chart_objects,
 )
+from keyflow.objects.media import make_image_objects
 from keyflow.objects.helpers import (  # noqa: F401
     _ALIGN_MAP,
     _BG_PRESET_ID,
@@ -300,6 +301,7 @@ def _render_slide(
     bg: SlideBackground,
     *,
     style_config: StyleConfigSpec | None = None,
+    asset_root: str | Path | None = None,
 ) -> Slide:
     slide_prefix = f"s{slide_num}"
     contents: list[SlideObject] = []
@@ -364,6 +366,12 @@ def _render_slide(
         layered_items.append((getattr(table, "z_index", 0), seq, _make_table_objects(slide_prefix, table, theme)))
         seq += 1
         connector_rects[table.id] = table.rect
+
+    for image in getattr(frame, "images", ()):
+        image_objs = make_image_objects(slide_prefix, image, theme, base_dir=asset_root)
+        layered_items.append((getattr(image, "z_index", 0), seq, image_objs))
+        seq += 1
+        connector_rects[image.id] = image.rect
 
     for tb in frame.textboxes:
         t_color = _rgba(hex_to_rgb_float(tb.color_hex)) if tb.color_hex else _rgba(theme.text_rgb)
@@ -665,6 +673,7 @@ def compile_deck(
     *,
     theme_override: str | None = None,
     overrides: Mapping[str, Any] | str | Path | None = None,
+    asset_root: str | Path | None = None,
 ) -> Path:
     """Validate, pace if needed, lay out, and compile a KeyFlow deck specification into a .keyx file."""
     if isinstance(deck_or_raw, dict):
@@ -704,7 +713,16 @@ def compile_deck(
         )
         eff_style = _merge_style_config(deck.style_config, scene.style_config)
         for frame in resolved_frames:
-            slides.append(_render_slide(slide_counter, frame, scene_theme, scene_bg, style_config=eff_style))
+            slides.append(
+                _render_slide(
+                    slide_counter,
+                    frame,
+                    scene_theme,
+                    scene_bg,
+                    style_config=eff_style,
+                    asset_root=asset_root,
+                )
+            )
             slide_counter += 1
 
     if overrides is not None:

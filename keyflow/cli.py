@@ -83,6 +83,7 @@ def _cmd_compile(args: argparse.Namespace) -> int:
         args.output,
         theme_override=args.theme,
         overrides=args.overrides,
+        asset_root=(Path(args.asset_root).expanduser() if getattr(args, "asset_root", None) else Path(args.input).resolve().parent),
     )
     pngs: list[Path] | None = None
     if args.preview_dir:
@@ -190,6 +191,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_comp.add_argument("--theme", help=f"Override theme preset ({', '.join(sorted(THEMES))}) or .json theme file.")
     p_comp.add_argument("--preview-dir", help="Optional directory to export PNG slide previews via Keynote.")
     p_comp.add_argument("--overrides", help="Optional JSON patch file keyed by slide object identifier.")
+    p_comp.add_argument("--asset-root", help="Directory for relative image paths (default: the storyboard's own directory).")
     p_comp.add_argument(
         "--fail-on-audit",
         action="store_true",

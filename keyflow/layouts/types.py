@@ -148,6 +148,22 @@ class PlacedTextbox:
 
 
 @dataclass(frozen=True, slots=True)
+class PlacedImage:
+    """A bitmap placed on the slide."""
+
+    id: str
+    rect: BoxRect
+    src: str
+    fit: str = "fill"
+    alt: str = ""
+    border_hex: str | None = None
+    opacity: float = 1.0
+    z_index: int = 0
+    group: str | None = None
+    rotation: float = 0.0
+
+
+@dataclass(frozen=True, slots=True)
 class PlacedShape:
     id: str
     shape_type: str
@@ -161,9 +177,6 @@ class PlacedShape:
     surface: SurfaceStyle = "filled"
     align: TextAlign = "center"
     gauge: dict[str, Any] | None = None
-    z_index: int = 0
-    group: str | None = None
-    rotation: float = 0.0
     dashed: bool = False
     variant: NodeVariant = "primary"
     opacity: float = 1.0
@@ -198,6 +211,7 @@ class ResolvedFrame:
     tables: list[PlacedTable] = field(default_factory=list)
     shapes: list[PlacedShape] = field(default_factory=list)
     textboxes: list[PlacedTextbox] = field(default_factory=list)
+    images: list[PlacedImage] = field(default_factory=list)
     palette: dict[str, object] | None = None
     notes: str = ""
     depth: int = 1

@@ -322,6 +322,7 @@ def dispatch_tool(
             out_dest,
             theme_override=theme_override,
             overrides=eff_overrides,
+            asset_root=(Path(args["input_path"]).resolve().parent if args.get("input_path") else root),
         )
         pngs: list[Path] | None = None
         if preview_dest is not None:

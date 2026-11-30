@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 from typing import Any
 
 from keyflow.schema.references import (
@@ -15,6 +16,9 @@ from keyflow.schema.references import (
     _schema_key_sets,
 )
 from keyflow.themes import is_valid_hex_color
+
+
+_IMAGE_SUFFIXES = re.compile(r"\.(png|jpe?g|webp|gif)$", re.IGNORECASE)
 
 
 def _validate_canvas_scene(
@@ -113,7 +117,8 @@ def _validate_canvas_scene(
                         else:
                             occupied_cells[(rr, cc)] = rid
 
-    valid_kinds = {"chart", "table", "card", "textbox", "shape", "callout"}
+    valid_kinds = {"chart", "table", "card", "textbox", "shape", "callout", "image"}
+    valid_image_fits = {"fill", "fit", "stretch"}
     valid_variants = {"primary", "accent", "muted", "success", "warn"}
     valid_surfaces = {"filled", "ghost", "borderless", "accent_bar"}
     valid_chart_types = {"column", "bar", "pie", "donut", "line", "area", "stacked_column", "stacked_bar", "scatter", "waterfall", "football_field", "radar", "progress_bars"}
@@ -231,7 +236,30 @@ def _validate_canvas_scene(
             if obj.get(hex_field) is not None and not is_valid_hex_color(str(obj[hex_field])):
                 errors.append(f"{prefix}.objects['{oid}'].{hex_field}: invalid hex color '{obj[hex_field]}'.")
 
-        if kind in ("card", "callout"):
+        if kind == "image":
+            img = obj.get("image")
+            if not isinstance(img, dict):
+                errors.append(f"{prefix}.objects['{oid}']: kind='image' requires an 'image' object.")
+            else:
+                _check_allowed_keys(img, "image", f"{prefix}.objects['{oid}'].image", errors)
+                src = img.get("src")
+                if not isinstance(src, str) or not src.strip():
+                    errors.append(f"{prefix}.objects['{oid}'].image: missing 'src'.")
+                elif not src.startswith("data:") and not _IMAGE_SUFFIXES.search(src):
+                    warnings.append(
+                        f"{prefix}.objects['{oid}'].image.src: '{src}' is not a PNG/JPEG/WebP/GIF file; "
+                        "Keynote may not render it."
+                    )
+                fit = img.get("fit", "fill")
+                if not _is_in(fit, valid_image_fits):
+                    errors.append(
+                        f"{prefix}.objects['{oid}'].image.fit: invalid fit '{fit}' "
+                        f"(expected one of {sorted(valid_image_fits)})."
+                    )
+                if img.get("alt") is not None and not isinstance(img["alt"], str):
+                    errors.append(f"{prefix}.objects['{oid}'].image.alt must be a string.")
+
+        elif kind in ("card", "callout"):
             lbl = obj.get("label")
             if not isinstance(lbl, str) or not lbl:
                 errors.append(f"{prefix}.objects['{oid}']: kind='{kind}' requires 'label'.")
