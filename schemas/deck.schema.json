@@ -492,12 +492,12 @@
                     },
                     "width": {
                       "type": "number",
-                      "minimum": 0.01,
+                      "minimum": 0.001,
                       "maximum": 1
                     },
                     "height": {
                       "type": "number",
-                      "minimum": 0.01,
+                      "minimum": 0.001,
                       "maximum": 1
                     },
                     "rotation": {
@@ -549,12 +549,12 @@
                     },
                     "width": {
                       "type": "number",
-                      "minimum": 0.01,
+                      "minimum": 0.001,
                       "maximum": 1
                     },
                     "height": {
                       "type": "number",
-                      "minimum": 0.01,
+                      "minimum": 0.001,
                       "maximum": 1
                     }
                   }

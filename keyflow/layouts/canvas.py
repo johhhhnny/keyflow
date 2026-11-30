@@ -238,11 +238,14 @@ def _resolve_canvas_scene(
     for obj in spatial_objs:
         if obj.geometry is not None:
             g = obj.geometry
+            # Shapes may be hairlines (rules, ticks); everything else keeps a
+            # 20px floor so text and images stay legible.
+            floor = 1.0 if getattr(obj, "kind", "") == "shape" else 20.0
             obj_rects[obj.id] = BoxRect(
                 safe_x + g.x * safe_w,
                 safe_y + g.y * safe_h,
-                max(20.0, g.width * safe_w),
-                max(20.0, g.height * safe_h),
+                max(floor, g.width * safe_w),
+                max(floor, g.height * safe_h),
             )
 
     # Derive stacking depth from the declared parent chain so a container never

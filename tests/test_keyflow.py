@@ -1725,6 +1725,31 @@ def test_parent_validation_rejects_bad_relationships() -> None:
 
 
 
+
+def test_hairline_shapes_are_allowed(tmp_path: Path) -> None:
+    deck = {
+        "title": "Rules", "theme": "slate_dark",
+        "scenes": [{
+            "id": "s", "title": "Rules", "layout": "canvas", "show_title": False,
+            "objects": [{"id": "rule", "kind": "shape", "step": 1, "shape_type": "rect",
+                         "fill_hex": "#5C616B",
+                         "geometry": {"x": 0.1, "y": 0.5, "width": 0.8, "height": 0.001}},
+                        {"id": "tick", "kind": "shape", "step": 1, "shape_type": "rect",
+                         "fill_hex": "#5C616B",
+                         "geometry": {"x": 0.1, "y": 0.6, "width": 0.001, "height": 0.2}}],
+            "frames": [{"visible_objects": ["rule", "tick"], "notes": "细线"}],
+        }],
+    }
+    assert validate_deck(deck).valid is True
+    out = tmp_path / "rules.keyx"
+    compile_deck(deck, out)
+    with zipfile.ZipFile(out) as bundle:
+        main = json.loads(bundle.read("main.json"))
+    sizes = [c["object"]["shape"]["geometry"]["size"] for c in main["slides"][0]["contents"]
+             if "shape" in c["object"]]
+    assert min(s["height"] for s in sizes) <= 2.0
+    assert min(s["width"] for s in sizes) <= 2.0
+
 def test_fields_that_only_one_kind_honours_are_flagged_not_dropped() -> None:
     base_obj = {"id": "c", "kind": "card", "step": 1, "label": "标题",
                 "geometry": {"x": 0.1, "y": 0.2, "width": 0.3, "height": 0.2}}

@@ -18,6 +18,9 @@ from keyflow.schema.references import (
 from keyflow.themes import is_valid_hex_color
 
 
+# A shape may be a hairline rule/tick; 0.001 is ~1px on a 1080p canvas.
+MIN_GEOMETRY_SPAN = 0.001
+
 _SHADOW_KINDS = {"shape", "card", "callout", "textbox", "image"}
 
 
@@ -333,7 +336,7 @@ def _validate_canvas_scene(
             else:
                 for gk in ("x", "y", "width", "height"):
                     gv = _as_float(geo.get(gk))
-                    lo = 0.01 if gk in ("width", "height") else 0.0
+                    lo = MIN_GEOMETRY_SPAN if gk in ("width", "height") else 0.0
                     if gv is None or gv < lo or gv > 1.0:
                         errors.append(f"{prefix}.objects['{oid}'].geometry.{gk}: must be in [{lo}, 1.0].")
                 if geo.get("rotation") is not None:
