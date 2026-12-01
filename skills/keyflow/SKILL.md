@@ -80,16 +80,33 @@ Translate the Stage 0 brief into clean Stage 1 scenes. Do **not** hand-write `fr
 
    | The point is… | Primitive |
    | --- | --- |
-   | a magnitude on a scale | `chart` (`column`, `bar`, `line`; `value_label_size` defaults to 26 pt, axis 18) |
+   | a magnitude on a scale | `chart` — pick the form from the table below, not by habit |
    | a set of enumerated rows / a comparison matrix | `table` (`highlight_rows`, `merges`, `cell_tones`) |
    | a subject, product, screenshot or photo | `image` (`fit: fill/fit/stretch`) |
    | one claim, or two lines of prose | `textbox` — plain typography, no container |
    | 2–5 discrete items that each need a frame | `card` (one line) |
    | one conclusion that closes a page | `callout` |
 
+   **Chart forms are not interchangeable.** `column`/`bar` answer "how do these quantities compare",
+   and they are the only form a two-column table of numbers can become — which is why decks that start
+   from a table end up with twelve column charts. Read the question first:
+
+   | The page asks… | Form | Shape of the data |
+   | --- | --- | --- |
+   | how do these categories compare now? | `column` / `bar` | one series, 3–7 categories |
+   | how did it change over time? | `line` (points) / `area` (a stock or share) | ordered categories, 4+ periods |
+   | what composes the total, and how does it shift? | `stacked_column` / `stacked_bar` | 2–3 series that sum per category |
+   | what share is each part? | `pie` / `donut` | one series, ≤5 slices, sums to a whole |
+   | which step contributed how much? | `waterfall` | deltas around a start and an end |
+   | what is the plausible range, and where do we sit? | `football_field` | Low / Mid / High series + `reference_lines` |
+   | how far along a goal are we? | `progress_bars` | one series of amounts or targets |
+   | how does a profile compare across dimensions? | `radar` | 2 series over 5+ axes |
+   | do two measures move together? | `scatter` | paired series |
+
    Three consecutive scenes built only from cards and text raise `primitive_monotony`; a deck of five or
-   more scenes that never uses a chart, table or image raises `no_structural_primitive`. Both are
-   critique-tier: they do not fail `--strict`, but they are the reviewer's "万物皆卡" detector.
+   more scenes that never uses a chart, table or image raises `no_structural_primitive`; three or more
+   charts where 70 % share one form raise `chart_monotony`. All three are critique-tier: they do not
+   fail `--strict`, but they are the reviewer's "万物皆卡 / 万物皆柱" detector.
 
    When a card is intentionally selected, keep it to **one short `label` line** (1–4 words / ≤ 12 CJK chars). Do **not** pack `badge + label + sublabel` onto cards, and do **not** add epistemic badges (`"FACT"`, `"INFERENCE"`, `"THESIS"`, `"COUNTER"`)—express the author's intent through visual hierarchy, contrast, and spatial relationships, and move all explanations into `note` (Presenter Notes). A `badge` is an eyebrow naming the subject — a unit, a year, a segment — never an epistemic
 label; `audit` raises `epistemic_badge` for `FACT` / `THESIS` / `INFERENCE` / `论点` / `推测` and
@@ -119,7 +136,7 @@ above a conclusion only ever repeated the genre — 范式 / 论点 / 取舍 / �
 4. **Optional Structural Seed for Long Articles**:
    Run `uv run keyflow outline -i article.md --stage1 -o starter.json` (or MCP `extract_outline`) only as a mechanical starting skeleton — replace generic chapter summaries with your Stage 0 narrative plan.
 5. **Optional Reference Snippets (`keyflow snippets`)**:
-   `uv run keyflow snippets` (or `--show <id>` / MCP `list_snippets`) provides **optional structural reference examples only** (`chart_with_takeaway`, `two_column_counter`, `kpi_waterfall_breakdown`, `architecture_with_table`, `thesis_evidence_matrix`)—do **not** reuse them as a default skeleton across slides.
+   `uv run keyflow snippets` (or `--show <id>` / MCP `list_snippets`) provides **optional structural reference examples only** (`chart_with_takeaway`, `two_column_counter`, `kpi_waterfall_breakdown`, `architecture_with_table`, `thesis_evidence_matrix`, `trend_area_milestones`, `range_football_field`, `progress_to_target`)—the last three exist because `column` was the only chart form with a worked example. Do **not** reuse them as a default skeleton across slides.
    - **Whole -> Parts**: When decomposing a concept into 2–4 sub-capabilities, compose the parent and the parts as independently typed canvas objects (`card`, `callout`, `shape` + `connectors`) rather than defaulting to nested cards or node trees.
    - **Nonlinear Flows**: Sequence/retry semantics must be expressed with explicit `connectors` plus `card` objects (the inline `diagram` primitive was removed).
 

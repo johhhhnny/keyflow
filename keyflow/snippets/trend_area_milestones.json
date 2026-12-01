@@ -1,0 +1,73 @@
+{
+  "id": "trend_area_milestones",
+  "name": "趋势面积图 + 里程碑（Trend Area + Milestone）",
+  "description": "一条累计曲线配一个里程碑结论：适合规模、存量、渗透率随时间增长。",
+  "use_case": "当页面的重点是「这几年涨到哪」而不是「这几项谁大」，用 area 而不是 column。",
+  "scene": {
+    "id": "trend_area",
+    "title": "从 1000 到 5000，增长不是线性的",
+    "subtitle": "每个刻度是一个可核对的时点",
+    "layout": "canvas",
+    "objects": [
+      {
+        "id": "trend_head",
+        "kind": "textbox",
+        "text": "从 1000 到 5000，增长不是线性的",
+        "font_size": 40,
+        "align": "left",
+        "bold": true,
+        "geometry": {
+          "x": 0.04,
+          "y": 0.06,
+          "width": 0.9,
+          "height": 0.08
+        }
+      },
+      {
+        "id": "trend_chart",
+        "kind": "chart",
+        "chart": {
+          "chart_type": "area",
+          "unit": "颗",
+          "categories": [
+            "2021.01",
+            "2022.01",
+            "2022.08",
+            "2023.08"
+          ],
+          "series": [
+            {
+              "name": "在轨卫星",
+              "values": [
+                1000,
+                2000,
+                3000,
+                5000
+              ]
+            }
+          ],
+          "reveal": "by_category"
+        },
+        "geometry": {
+          "x": 0.04,
+          "y": 0.2,
+          "width": 0.92,
+          "height": 0.5
+        }
+      },
+      {
+        "id": "trend_takeaway",
+        "kind": "callout",
+        "variant": "accent",
+        "label": "增量主要发生在 2022 年之后",
+        "sublabel": "前 12 个月只加了 1000 颗",
+        "geometry": {
+          "x": 0.04,
+          "y": 0.78,
+          "width": 0.92,
+          "height": 0.16
+        }
+      }
+    ]
+  }
+}

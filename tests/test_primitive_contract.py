@@ -98,6 +98,24 @@ def test_primitive_monotony_is_quiet_when_a_table_shows_up() -> None:
     assert "primitive_monotony" not in _categories(report)
 
 
+def _chart_scene(sid: str, chart_type: str) -> dict:
+    return _scene(sid, [{
+        "id": f"c_{sid}", "kind": "chart",
+        "chart": {"chart_type": chart_type, "categories": ["A", "B"],
+                  "series": [{"name": "S", "values": [1, 2]}]},
+    }])
+
+
+def test_chart_monotony_flags_one_form_for_every_question() -> None:
+    deck = _deck([_chart_scene("a", "column"), _chart_scene("b", "column"), _chart_scene("c", "column")])
+    assert "chart_monotony" in _categories(audit_deck(deck))
+
+
+def test_chart_monotony_is_quiet_when_forms_differ() -> None:
+    deck = _deck([_chart_scene("a", "column"), _chart_scene("b", "line"), _chart_scene("c", "waterfall")])
+    assert "chart_monotony" not in _categories(audit_deck(deck))
+
+
 def test_deck_without_any_structural_primitive_is_flagged() -> None:
     report = audit_deck(_deck(_card_scenes(5)))
     assert "no_structural_primitive" in _categories(report)

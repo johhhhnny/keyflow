@@ -88,7 +88,7 @@ def test_mcp_lifecycle_methods_and_malformed_stdin() -> None:
     pyproject_version = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
     init = handle_request({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
     assert init is not None
-    assert init["result"]["serverInfo"]["version"] == __version__ == pyproject_version == "0.6.3"
+    assert init["result"]["serverInfo"]["version"] == __version__ == pyproject_version == "0.6.4"
 
     assert handle_request({"jsonrpc": "2.0", "id": 2, "method": "ping"}) == {
         "jsonrpc": "2.0",
@@ -892,7 +892,7 @@ def test_phase4_snippets_validate_audit_compile_and_cli_mcp(tmp_path: Path) -> N
     from keyflow.snippets import instantiate_snippet, list_snippets
 
     items = list_snippets()
-    assert len(items) == 5
+    assert len(items) == 8
 
     scenes = [
         instantiate_snippet(item["id"], scene_id=f"sc_{item['id']}", title=item["name"])
@@ -916,7 +916,7 @@ def test_phase4_snippets_validate_audit_compile_and_cli_mcp(tmp_path: Path) -> N
     assert cli_main(["snippets"]) == 0
     assert cli_main(["snippets", "--show", "chart_with_takeaway"]) == 0
     mcp_list = dispatch_tool("list_snippets", {})
-    assert len(mcp_list["snippets"]) == 5
+    assert len(mcp_list["snippets"]) == 8
     mcp_one = dispatch_tool("list_snippets", {"name": "kpi_waterfall_breakdown"})
     assert mcp_one["scene"]["layout"] == "canvas"
 

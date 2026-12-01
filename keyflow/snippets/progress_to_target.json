@@ -1,0 +1,70 @@
+{
+  "id": "progress_to_target",
+  "name": "目标进度条（Progress to Target）",
+  "description": "每一行是「当前值 / 目标值」的完成度，直接读百分比而不是比长度。",
+  "use_case": "当页面要回答「离目标还差多少」，进度条比柱状图少一次心算。",
+  "scene": {
+    "id": "progress_target",
+    "title": "三项降本，进度差得很远",
+    "subtitle": "每条的长度 = 当前值 / 目标值",
+    "layout": "canvas",
+    "objects": [
+      {
+        "id": "pb_head",
+        "kind": "textbox",
+        "text": "三项降本，进度差得很远",
+        "font_size": 40,
+        "align": "left",
+        "bold": true,
+        "geometry": {
+          "x": 0.04,
+          "y": 0.06,
+          "width": 0.9,
+          "height": 0.08
+        }
+      },
+      {
+        "id": "pb_chart",
+        "kind": "chart",
+        "chart": {
+          "chart_type": "progress_bars",
+          "unit": "%",
+          "categories": [
+            "材料",
+            "发动机",
+            "劳动力"
+          ],
+          "series": [
+            {
+              "name": "完成度",
+              "values": [
+                75,
+                40,
+                25
+              ]
+            }
+          ]
+        },
+        "geometry": {
+          "x": 0.04,
+          "y": 0.2,
+          "width": 0.92,
+          "height": 0.5
+        }
+      },
+      {
+        "id": "pb_takeaway",
+        "kind": "callout",
+        "variant": "accent",
+        "label": "发动机只走到 40%",
+        "sublabel": "劳动力几乎还没开始",
+        "geometry": {
+          "x": 0.04,
+          "y": 0.78,
+          "width": 0.92,
+          "height": 0.16
+        }
+      }
+    ]
+  }
+}

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections import Counter
+
 from keyflow.audit.report import AuditFinding
 from keyflow.layouts import ResolvedFrame
 from keyflow.schema import DeckSpec
@@ -505,6 +507,44 @@ def _audit_cross_page_consistency(
                     suggested_action="vary_primitives",
                 )
             )
+
+        # 4b-2. Chart monotony: "has a chart" is not variety — the form has to change too.
+        chart_types = [
+            str(obj.chart.chart_type)
+            for sc in deck.scenes
+            if sc.layout == "canvas"
+            for obj in sc.objects
+            if obj.kind == "chart" and obj.chart is not None
+        ]
+        if len(chart_types) >= 3:
+            counts = Counter(chart_types)
+            dominant, hits = counts.most_common(1)[0]
+            if hits / len(chart_types) >= 0.7:
+                first_chart_slide = next(
+                    (first for _sid, first, frames in scene_frames if frames and frames[-1].charts),
+                    1,
+                )
+                findings.append(
+                    AuditFinding(
+                        severity="warning",
+                        tier="critique",
+                        category="chart_monotony",
+                        slide_num=first_chart_slide,
+                        scene_id=str(getattr(deck.scenes[0], "id", "")),
+                        frame_index=0,
+                        message=(
+                            f"{hits} of {len(chart_types)} charts are '{dominant}'; the deck answers "
+                            "every data question with the same form."
+                        ),
+                        suggestion=(
+                            "Match the form to the question: a trend is 'line'/'area', a step-by-step "
+                            "build is 'waterfall', a range or target band is 'football_field', progress "
+                            "against a goal is 'progress_bars', a profile across dimensions is 'radar', "
+                            "part-to-whole is 'pie'/'donut' or 'stacked_*', correlation is 'scatter'."
+                        ),
+                        suggested_action="vary_chart_forms",
+                    )
+                )
 
         # 4c. Deck-level: a long deck that never uses a structural primitive is a
         # slide-deck-shaped document, not a designed deck.

@@ -8,6 +8,34 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-01
+
+### Fixed: every chart was a column, because nothing ever suggested otherwise
+
+The library shipped 13 chart types and demonstrated four: of all chart objects in the nine
+style blueprints, five snippets and two examples, the types used were `column`, `line`,
+`donut` and `waterfall`. **Nine types had zero worked examples** — `bar`, `pie`, `area`,
+`stacked_column`, `stacked_bar`, `scatter`, `football_field`, `radar`, `progress_bars`.
+The skill's own primitive table read "a magnitude on a scale → `chart` (`column`, `bar`,
+`line`)", and no audit ever looked at `chart_type`. Three mechanisms therefore pointed one
+way: the only copyable pattern was a column chart, the only written advice named column,
+and a deck of twelve column charts passed every gate.
+
+- **`chart_monotony`** (critique): three or more charts where 70 % share one form. The
+  suggestion names the alternative for each question rather than saying "vary it".
+- **A chart-choice table in the skill**: question → form → the shape of data each form
+  needs (a trend is `line`/`area`, a range is `football_field`, progress toward a goal is
+  `progress_bars`, a profile is `radar`, steps are `waterfall`, part-to-whole is
+  `pie`/`donut`/`stacked_*`, correlation is `scatter`).
+- **Three worked snippets** for the forms that had none: `trend_area_milestones` (area),
+  `range_football_field` (Low/Mid/High + reference lines), `progress_to_target`
+  (progress bars). Snippets 5 → 8, each validating, auditing strict and compiling.
+
+The Starship test deck now runs `bar` → `column` → `area`, where the third page is a
+satellite count over time — the question changed from "which is big" to "how did it grow",
+so the form changed.
+
+
 ## [0.6.3] - 2026-12-01
 
 ### Removed: the kicker above a callout

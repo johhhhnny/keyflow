@@ -1,0 +1,102 @@
+{
+  "id": "range_football_field",
+  "name": "区间估值图（Football Field）",
+  "description": "每行一条 Low–Mid–High 区间，叠加参考线标出当前值与目标值。",
+  "use_case": "当页面的重点是「大概值多少、我们站在区间哪个位置」，而不是一个点估计。",
+  "scene": {
+    "id": "range_ff",
+    "title": "四种假设给出的区间，比一个数字更诚实",
+    "subtitle": "参考线：现价 162.85 / 目标 288.24",
+    "layout": "canvas",
+    "objects": [
+      {
+        "id": "ff_head",
+        "kind": "textbox",
+        "text": "四种假设给出的区间，比一个数字更诚实",
+        "font_size": 40,
+        "align": "left",
+        "bold": true,
+        "geometry": {
+          "x": 0.04,
+          "y": 0.06,
+          "width": 0.9,
+          "height": 0.08
+        }
+      },
+      {
+        "id": "ff_chart",
+        "kind": "chart",
+        "chart": {
+          "chart_type": "football_field",
+          "unit": "USD",
+          "categories": [
+            "DCF",
+            "EV/EBITDA",
+            "可比公司",
+            "历史区间"
+          ],
+          "series": [
+            {
+              "name": "Low",
+              "values": [
+                190.0,
+                380.0,
+                210.0,
+                240.0
+              ]
+            },
+            {
+              "name": "High",
+              "values": [
+                410.0,
+                680.0,
+                520.0,
+                610.0
+              ]
+            },
+            {
+              "name": "Mid",
+              "values": [
+                288.2,
+                543.2,
+                350.0,
+                420.0
+              ]
+            }
+          ],
+          "reference_lines": [
+            {
+              "label": "现价",
+              "value": 162.85,
+              "color_hex": "#F59E0B"
+            },
+            {
+              "label": "目标",
+              "value": 288.24,
+              "color_hex": "#10B981"
+            }
+          ]
+        },
+        "geometry": {
+          "x": 0.04,
+          "y": 0.2,
+          "width": 0.92,
+          "height": 0.5
+        }
+      },
+      {
+        "id": "ff_takeaway",
+        "kind": "callout",
+        "variant": "accent",
+        "label": "现价落在所有方法区间之下",
+        "sublabel": "四种方法的下沿都在 190 以上",
+        "geometry": {
+          "x": 0.04,
+          "y": 0.78,
+          "width": 0.92,
+          "height": 0.16
+        }
+      }
+    ]
+  }
+}
