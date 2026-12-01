@@ -103,6 +103,15 @@ Do not author twelve slides blind.
 
 - `keyflow sample -i deck.json -n 3 -o out/sample` compiles only the first N slides (frames, not scenes) and writes `sample.html` — judge style, type scale and density here before writing more.
 - `keyflow verify -i deck.json -o out/verify` compiles the whole deck, writes `contact.html` (every slide as a thumbnail on one page) and prints a per-slide report: empty slides, slides with no textbox, kinds the preview cannot draw, type below 14pt. It exits non-zero on those findings.
+- `keyflow verify ... --vision` also rasterises one PNG per slide (Chrome/Chromium headless) and writes `slides/vision.json` + `slides/vision.md`: the checklist plus the manifest of images.
+
+**Who looks at the images** — degrade in this order, and say which rung you used:
+
+1. **The drafting model has vision** — read `slides/slide_XX.png` directly and answer the checks in `vision.json`.
+2. **The agent provides a vision tool** — hand each PNG to it one at a time with the same checklist; never batch a whole deck into one call and invent per-slide verdicts.
+3. **Neither** — tell the user to open `contact.html` and review it themselves, or state plainly that the visual pass was skipped. Do not claim a visual check you did not perform.
+
+If `verify --vision` reports `"rasterizer": null`, no headless browser was found: point the user at `contact.html` rather than silently dropping the check.
 
 ## Stage 2: Progressive Pacing, Quality-Gated Compile & Fidelity Loop
 

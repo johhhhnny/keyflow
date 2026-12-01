@@ -244,6 +244,25 @@ def _cmd_verify(args: argparse.Namespace) -> int:
     contact = build_contact_sheet(preview.html_path, out_dir / "contact.html", title=args.title or raw.get("title"))
     report = audit_deck(raw, strict=args.strict)
 
+    vision: dict[str, object] = {"requested": bool(args.vision)}
+    if args.vision:
+        from keyflow.render.raster import find_rasterizer, rasterize_slides, write_vision_packet
+
+        chrome = find_rasterizer()
+        pngs = rasterize_slides(preview.html_path, out_dir / "slides") if chrome else None
+        if pngs:
+            packet = write_vision_packet(out_dir / "slides", pngs, title=args.title or raw.get("title"),
+                                         contact_sheet=contact)
+            vision.update({"rasterizer": Path(chrome).name if chrome else None,
+                           "pngs": [str(p) for p in pngs], "packet": str(packet)})
+        else:
+            vision.update({
+                "rasterizer": None,
+                "pngs": [],
+                "next": ("No headless browser found. Review contact.html yourself, or set KEYFLOW_CHROME "
+                         "to a Chrome/Chromium binary to get PNGs."),
+            })
+
     problems = [f for f in findings if f["severity"] == "error"]
     payload = {
         "keyx": str(keyx),
@@ -254,6 +273,7 @@ def _cmd_verify(args: argparse.Namespace) -> int:
         "unsupported": dict(preview.unsupported),
         "slides_report": findings,
         "audit": {"passed": report.passed, "errors": len(report.errors), "warnings": len(report.warnings)},
+        "vision": vision,
     }
     print(json.dumps(payload, ensure_ascii=False, indent=2))
     return 0 if not problems and report.passed else 1
@@ -401,6 +421,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_verify.add_argument("--asset-root", help="Directory for relative image paths (default: the storyboard's own directory).")
     p_verify.add_argument("--title", help="Title for the preview and contact sheet.")
     p_verify.add_argument("--strict", action="store_true", help="Treat audit warnings as failures.")
+    p_verify.add_argument(
+        "--vision",
+        action="store_true",
+        help="Also rasterise one PNG per slide and write a vision packet (needs Chrome/Chromium; degrades to a note).",
+    )
     p_verify.set_defaults(func=_cmd_verify)
 
     p_prev = sub.add_parser(

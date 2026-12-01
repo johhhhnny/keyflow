@@ -237,6 +237,16 @@ uv run keyflow verify -i deck.json -o out/verify       # whole deck + contact sh
 
 `verify` writes `deck.keyx`, `deck.html`, and `contact.html` — every slide as a thumbnail on one page — and prints a per-slide report: empty slides, slides with no textbox, objects the preview cannot draw, type below 14pt. It exits non-zero when something is wrong, so it drops straight into CI.
 
+Add `--vision` to rasterise one PNG per slide (headless Chrome/Chromium) plus a `slides/vision.json` checklist.
+
+**Who looks at the images** — degrade in this order, and say which rung was used:
+
+1. **The drafting model has vision** — read `slides/slide_XX.png` and answer the checklist in `vision.json`.
+2. **The agent provides a vision tool** — hand over one PNG at a time with the same checklist.
+3. **Neither** — ask the user to open `contact.html`, or state that the visual pass was skipped. Never claim a check you did not run.
+
+`--vision` needs headless Chrome/Chromium (auto-detected, or set `KEYFLOW_CHROME`). When none is found the report says `"rasterizer": null`, which means: point the user at the contact sheet.
+
 ### Design Systems: `style`
 
 A `theme` answers "which colors". A `style` answers "how this deck looks": which font sizes are allowed, how much a slide may hold, which primitives the visual direction can carry, and a few compositions worth starting from.

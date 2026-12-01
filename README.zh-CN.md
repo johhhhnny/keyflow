@@ -236,6 +236,16 @@ uv run keyflow verify -i deck.json -o out/verify       # 整册编译 + 缩略�
 
 同时输出逐页报告（JSON）：空页、没有文本框、预览渲染不了的对象、小于 14pt 的字号。发现问题时 `verify` 返回非 0，可以直接挂进 CI。
 
+加 `--vision` 会把每页栅格化成 PNG（Chrome/Chromium 无头模式），并写出 `slides/vision.json` 与 `vision.md`——一份给视觉能力的清单。
+
+**谁来看图**（按顺序降级，并说明用了哪一级）：
+
+1. **模型自带视觉** → 直接读 `slides/slide_XX.png`，按 `vision.json` 里的清单逐条回答；
+2. **agent 提供视觉工具** → 逐张交给它，不要一次塞十几张再编造逐页结论；
+3. **两者都没有** → 让用户打开 `contact.html` 自己看，或明确说明这一步跳过了——**不能声称做过没做过的视觉检查**。
+
+`--vision` 需要 Chrome/Chromium 无头模式（本机已装则自动使用；也可用 `KEYFLOW_CHROME` 指定路径）。找不到时报告里 `"rasterizer": null`，此时把用户引到 `contact.html`，不要静默跳过。
+
 ### 设计系统：`style`
 
 `theme` 只回答"用哪套颜色"。`style` 回答"这份稿子长什么样"——允许哪些字号、一页最多放多少对象、这套视觉方向承载哪些原语，以及几个可以直接套用的构图。
