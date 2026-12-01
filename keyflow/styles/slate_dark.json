@@ -268,6 +268,82 @@
           }
         }
       ]
+    },
+    {
+      "id": "growth_area",
+      "description": "趋势面积：一条累计曲线，强调“涨到哪”而不是“谁大”",
+      "objects": [
+        {
+          "id": "heading",
+          "kind": "textbox",
+          "text": "十八个月涨了五倍",
+          "font_size": 58,
+          "align": "left",
+          "geometry": {
+            "x": 0.04,
+            "y": 0.06,
+            "width": 0.82,
+            "height": 0.09
+          }
+        },
+        {
+          "id": "figure",
+          "kind": "chart",
+          "chart": {
+            "chart_type": "area",
+            "unit": "颗",
+            "categories": [
+              "2021.01",
+              "2022.01",
+              "2022.08",
+              "2023.08"
+            ],
+            "series": [
+              {
+                "name": "在册",
+                "values": [
+                  1000,
+                  2000,
+                  3000,
+                  5000
+                ]
+              }
+            ]
+          },
+          "geometry": {
+            "x": 0.04,
+            "y": 0.22,
+            "width": 0.68,
+            "height": 0.64
+          }
+        },
+        {
+          "id": "reading",
+          "kind": "card",
+          "label": "读法",
+          "sublabel": "先看形状，再看刻度",
+          "variant": "accent",
+          "geometry": {
+            "x": 0.75,
+            "y": 0.24,
+            "width": 0.21,
+            "height": 0.26
+          }
+        },
+        {
+          "id": "note",
+          "kind": "textbox",
+          "text": "口径：期末在册数量",
+          "font_size": 18,
+          "align": "left",
+          "geometry": {
+            "x": 0.75,
+            "y": 0.54,
+            "width": 0.21,
+            "height": 0.1
+          }
+        }
+      ]
     }
   ],
   "typography": {

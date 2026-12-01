@@ -353,6 +353,95 @@
           }
         }
       ]
+    },
+    {
+      "id": "valuation_range",
+      "description": "区间估值：四种方法的 Low–Mid–High，叠加现价与目标参考线",
+      "objects": [
+        {
+          "id": "heading",
+          "kind": "textbox",
+          "text": "估值落在什么区间",
+          "font_size": 36,
+          "align": "left",
+          "geometry": {
+            "x": 0.04,
+            "y": 0.06,
+            "width": 0.82,
+            "height": 0.09
+          }
+        },
+        {
+          "id": "figure",
+          "kind": "chart",
+          "chart": {
+            "chart_type": "football_field",
+            "unit": "USD",
+            "categories": [
+              "DCF",
+              "EV/EBITDA",
+              "可比公司"
+            ],
+            "series": [
+              {
+                "name": "Low",
+                "values": [
+                  190.0,
+                  380.0,
+                  210.0
+                ]
+              },
+              {
+                "name": "High",
+                "values": [
+                  410.0,
+                  680.0,
+                  520.0
+                ]
+              },
+              {
+                "name": "Mid",
+                "values": [
+                  288.2,
+                  543.2,
+                  350.0
+                ]
+              }
+            ],
+            "reference_lines": [
+              {
+                "label": "现价",
+                "value": 162.85,
+                "color_hex": "#F59E0B"
+              },
+              {
+                "label": "目标",
+                "value": 288.24,
+                "color_hex": "#10B981"
+              }
+            ]
+          },
+          "geometry": {
+            "x": 0.04,
+            "y": 0.2,
+            "width": 0.9,
+            "height": 0.62
+          }
+        },
+        {
+          "id": "note",
+          "kind": "textbox",
+          "text": "口径：三种方法各自的下沿与上沿",
+          "font_size": 16,
+          "align": "left",
+          "geometry": {
+            "x": 0.04,
+            "y": 0.86,
+            "width": 0.9,
+            "height": 0.06
+          }
+        }
+      ]
     }
   ],
   "typography": {

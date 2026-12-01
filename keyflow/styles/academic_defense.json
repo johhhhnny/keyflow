@@ -308,6 +308,86 @@
           }
         }
       ]
+    },
+    {
+      "id": "scatter_relation",
+      "description": "两个指标的散点关系：每个点是一次观察，趋势由数据自己说",
+      "objects": [
+        {
+          "id": "heading",
+          "kind": "textbox",
+          "text": "两件事是否真的相关",
+          "font_size": 36,
+          "align": "left",
+          "geometry": {
+            "x": 0.04,
+            "y": 0.06,
+            "width": 0.82,
+            "height": 0.09
+          }
+        },
+        {
+          "id": "figure",
+          "kind": "chart",
+          "chart": {
+            "chart_type": "scatter",
+            "unit": "σ",
+            "categories": [
+              "样本 1",
+              "样本 2",
+              "样本 3",
+              "样本 4",
+              "样本 5",
+              "样本 6"
+            ],
+            "series": [
+              {
+                "name": "观测",
+                "values": [
+                  12,
+                  19,
+                  26,
+                  31,
+                  44,
+                  52
+                ]
+              }
+            ]
+          },
+          "geometry": {
+            "x": 0.04,
+            "y": 0.22,
+            "width": 0.68,
+            "height": 0.64
+          }
+        },
+        {
+          "id": "reading",
+          "kind": "card",
+          "label": "读法",
+          "sublabel": "先看形状，再看刻度",
+          "variant": "accent",
+          "geometry": {
+            "x": 0.75,
+            "y": 0.24,
+            "width": 0.21,
+            "height": 0.26
+          }
+        },
+        {
+          "id": "note",
+          "kind": "textbox",
+          "text": "口径：同一样本期内成对观测",
+          "font_size": 18,
+          "align": "left",
+          "geometry": {
+            "x": 0.75,
+            "y": 0.54,
+            "width": 0.21,
+            "height": 0.1
+          }
+        }
+      ]
     }
   ],
   "typography": {

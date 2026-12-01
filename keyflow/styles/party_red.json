@@ -303,6 +303,78 @@
           "sublabel": "三项抓手"
         }
       ]
+    },
+    {
+      "id": "split_stacked",
+      "description": "百分百堆叠：每一行都归一到 100，比的是比例而不是总量",
+      "objects": [
+        {
+          "id": "heading",
+          "kind": "textbox",
+          "text": "比例怎么变的",
+          "font_size": 42,
+          "align": "left",
+          "geometry": {
+            "x": 0.04,
+            "y": 0.06,
+            "width": 0.82,
+            "height": 0.09
+          }
+        },
+        {
+          "id": "figure",
+          "kind": "chart",
+          "chart": {
+            "chart_type": "stacked_bar",
+            "unit": "%",
+            "categories": [
+              "华东",
+              "华南",
+              "华北",
+              "西部"
+            ],
+            "series": [
+              {
+                "name": "直销",
+                "values": [
+                  62,
+                  48,
+                  71,
+                  35
+                ]
+              },
+              {
+                "name": "渠道",
+                "values": [
+                  38,
+                  52,
+                  29,
+                  65
+                ]
+              }
+            ]
+          },
+          "geometry": {
+            "x": 0.04,
+            "y": 0.2,
+            "width": 0.9,
+            "height": 0.62
+          }
+        },
+        {
+          "id": "note",
+          "kind": "textbox",
+          "text": "口径：每行归一化到 100%",
+          "font_size": 18,
+          "align": "left",
+          "geometry": {
+            "x": 0.04,
+            "y": 0.86,
+            "width": 0.9,
+            "height": 0.06
+          }
+        }
+      ]
     }
   ],
   "typography": {

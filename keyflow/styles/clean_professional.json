@@ -319,6 +319,82 @@
           }
         }
       ]
+    },
+    {
+      "id": "share_pie",
+      "description": "单一构成占比：四块正好一百，适合回答“谁占大头”",
+      "objects": [
+        {
+          "id": "heading",
+          "kind": "textbox",
+          "text": "这一块占了近一半",
+          "font_size": 40,
+          "align": "left",
+          "geometry": {
+            "x": 0.04,
+            "y": 0.06,
+            "width": 0.82,
+            "height": 0.09
+          }
+        },
+        {
+          "id": "figure",
+          "kind": "chart",
+          "chart": {
+            "chart_type": "pie",
+            "unit": "%",
+            "categories": [
+              "主业务",
+              "第二曲线",
+              "服务",
+              "其他"
+            ],
+            "series": [
+              {
+                "name": "占比",
+                "values": [
+                  48,
+                  27,
+                  17,
+                  8
+                ]
+              }
+            ]
+          },
+          "geometry": {
+            "x": 0.04,
+            "y": 0.22,
+            "width": 0.68,
+            "height": 0.64
+          }
+        },
+        {
+          "id": "reading",
+          "kind": "card",
+          "label": "读法",
+          "sublabel": "先看形状，再看刻度",
+          "variant": "accent",
+          "geometry": {
+            "x": 0.75,
+            "y": 0.24,
+            "width": 0.21,
+            "height": 0.26
+          }
+        },
+        {
+          "id": "note",
+          "kind": "textbox",
+          "text": "口径：按收入口径拆分",
+          "font_size": 18,
+          "align": "left",
+          "geometry": {
+            "x": 0.75,
+            "y": 0.54,
+            "width": 0.21,
+            "height": 0.1
+          }
+        }
+      ]
     }
   ],
   "typography": {

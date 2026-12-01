@@ -204,6 +204,69 @@
           }
         }
       ]
+    },
+    {
+      "id": "bar_rank",
+      "description": "排序对比：横向条形按值降序，第一名永远在最上面",
+      "objects": [
+        {
+          "id": "heading",
+          "kind": "textbox",
+          "text": "谁排在最前面",
+          "font_size": 44,
+          "align": "left",
+          "geometry": {
+            "x": 0.04,
+            "y": 0.06,
+            "width": 0.82,
+            "height": 0.09
+          }
+        },
+        {
+          "id": "figure",
+          "kind": "chart",
+          "chart": {
+            "chart_type": "bar",
+            "unit": "万美元",
+            "categories": [
+              "发动机",
+              "劳动力",
+              "结构",
+              "航电"
+            ],
+            "series": [
+              {
+                "name": "成本",
+                "values": [
+                  3900,
+                  3500,
+                  1300,
+                  300
+                ]
+              }
+            ]
+          },
+          "geometry": {
+            "x": 0.04,
+            "y": 0.2,
+            "width": 0.9,
+            "height": 0.62
+          }
+        },
+        {
+          "id": "note",
+          "kind": "textbox",
+          "text": "口径：同一时期、同一单位",
+          "font_size": 16,
+          "align": "left",
+          "geometry": {
+            "x": 0.04,
+            "y": 0.86,
+            "width": 0.9,
+            "height": 0.06
+          }
+        }
+      ]
     }
   ],
   "typography": {

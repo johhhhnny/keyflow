@@ -326,6 +326,88 @@
           }
         }
       ]
+    },
+    {
+      "id": "mix_shift",
+      "description": "构成随时间的移动：堆叠柱看总量，也看内部结构怎么变",
+      "objects": [
+        {
+          "id": "heading",
+          "kind": "textbox",
+          "text": "收入结构三年间的移动",
+          "font_size": 40,
+          "align": "left",
+          "geometry": {
+            "x": 0.04,
+            "y": 0.06,
+            "width": 0.82,
+            "height": 0.09
+          }
+        },
+        {
+          "id": "figure",
+          "kind": "chart",
+          "chart": {
+            "chart_type": "stacked_column",
+            "unit": "%",
+            "categories": [
+              "2021",
+              "2022",
+              "2023"
+            ],
+            "series": [
+              {
+                "name": "存量",
+                "values": [
+                  70,
+                  58,
+                  44
+                ]
+              },
+              {
+                "name": "新业务",
+                "values": [
+                  30,
+                  42,
+                  56
+                ]
+              }
+            ]
+          },
+          "geometry": {
+            "x": 0.04,
+            "y": 0.22,
+            "width": 0.68,
+            "height": 0.64
+          }
+        },
+        {
+          "id": "reading",
+          "kind": "card",
+          "label": "读法",
+          "sublabel": "先看形状，再看刻度",
+          "variant": "accent",
+          "geometry": {
+            "x": 0.75,
+            "y": 0.24,
+            "width": 0.21,
+            "height": 0.26
+          }
+        },
+        {
+          "id": "note",
+          "kind": "textbox",
+          "text": "口径：同一分母，逐年可比",
+          "font_size": 16,
+          "align": "left",
+          "geometry": {
+            "x": 0.75,
+            "y": 0.54,
+            "width": 0.21,
+            "height": 0.1
+          }
+        }
+      ]
     }
   ],
   "typography": {

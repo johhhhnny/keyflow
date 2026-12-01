@@ -317,6 +317,94 @@
           }
         }
       ]
+    },
+    {
+      "id": "profile_radar",
+      "description": "多维画像：五个维度上两张方案的形状对比，一眼看出取舍",
+      "objects": [
+        {
+          "id": "heading",
+          "kind": "textbox",
+          "text": "两种方案在五个维度上的取舍",
+          "font_size": 38,
+          "align": "left",
+          "geometry": {
+            "x": 0.04,
+            "y": 0.06,
+            "width": 0.82,
+            "height": 0.09
+          }
+        },
+        {
+          "id": "figure",
+          "kind": "chart",
+          "chart": {
+            "chart_type": "radar",
+            "unit": "指数",
+            "categories": [
+              "成本",
+              "速度",
+              "质量",
+              "能耗",
+              "维护"
+            ],
+            "series": [
+              {
+                "name": "方案 A",
+                "values": [
+                  80,
+                  92,
+                  118,
+                  70,
+                  96
+                ]
+              },
+              {
+                "name": "方案 B",
+                "values": [
+                  112,
+                  74,
+                  104,
+                  108,
+                  88
+                ]
+              }
+            ]
+          },
+          "geometry": {
+            "x": 0.04,
+            "y": 0.22,
+            "width": 0.68,
+            "height": 0.64
+          }
+        },
+        {
+          "id": "reading",
+          "kind": "card",
+          "label": "读法",
+          "sublabel": "先看形状，再看刻度",
+          "variant": "accent",
+          "geometry": {
+            "x": 0.75,
+            "y": 0.24,
+            "width": 0.21,
+            "height": 0.26
+          }
+        },
+        {
+          "id": "note",
+          "kind": "textbox",
+          "text": "口径：以行业均值 = 100 归一",
+          "font_size": 18,
+          "align": "left",
+          "geometry": {
+            "x": 0.75,
+            "y": 0.54,
+            "width": 0.21,
+            "height": 0.1
+          }
+        }
+      ]
     }
   ],
   "typography": {

@@ -260,6 +260,67 @@
           }
         }
       ]
+    },
+    {
+      "id": "target_progress",
+      "description": "目标进度：每条长度就是完成度，不用心算",
+      "objects": [
+        {
+          "id": "heading",
+          "kind": "textbox",
+          "text": "三项降本走到哪了",
+          "font_size": 56,
+          "align": "left",
+          "geometry": {
+            "x": 0.04,
+            "y": 0.06,
+            "width": 0.82,
+            "height": 0.09
+          }
+        },
+        {
+          "id": "figure",
+          "kind": "chart",
+          "chart": {
+            "chart_type": "progress_bars",
+            "unit": "%",
+            "categories": [
+              "材料",
+              "发动机",
+              "劳动力"
+            ],
+            "series": [
+              {
+                "name": "完成度",
+                "values": [
+                  75,
+                  40,
+                  25
+                ]
+              }
+            ]
+          },
+          "geometry": {
+            "x": 0.04,
+            "y": 0.2,
+            "width": 0.9,
+            "height": 0.62
+          }
+        },
+        {
+          "id": "note",
+          "kind": "textbox",
+          "text": "口径：当前值 ÷ 目标值",
+          "font_size": 16,
+          "align": "left",
+          "geometry": {
+            "x": 0.04,
+            "y": 0.86,
+            "width": 0.9,
+            "height": 0.06
+          }
+        }
+      ]
     }
   ],
   "typography": {
