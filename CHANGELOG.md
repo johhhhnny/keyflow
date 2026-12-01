@@ -8,6 +8,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-01
+
+### Removed: the kicker above a callout
+
+0.6.1 banned epistemic *vocabulary* on badges; the deck still printed 范式 / 取舍 / 风险 / 结论
+above every callout, which is the same thing in different words. A word list cannot close that:
+the slot itself invites a genre label, because a callout is already "the page's conclusion" and
+the line above it has nothing else to say.
+
+The slot is gone in practice: `audit` raises `callout_badge` for **any** kicker on a callout,
+regardless of wording, and the guidance, both READMEs and the example now define a callout as
+`label` (the claim) + `sublabel` (the support). The one legitimate badge in the library — a
+"52W LOW" price-range marker on the equity example — moved into the callout's label and
+sublabel, where the content actually belongs. `epistemic_badge` keeps a wider net for **cards**,
+now including 范式 / 取舍 / 洞察 / 结论 / 主张 / 观点 / 风险 / 机会 / 要点 / 核心.
+
+An earlier attempt made `badge` a schema error on callouts; that broke thirteen fixtures which
+exercise badge rendering and did not remove the pattern from decks that never run the schema
+gate. A critique finding on every callout kicker is the enforceable version.
+
+
 ## [0.6.2] - 2026-12-01
 
 ### Removed: `epistemic_mismatch`

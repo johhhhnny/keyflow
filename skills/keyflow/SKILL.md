@@ -93,7 +93,9 @@ Translate the Stage 0 brief into clean Stage 1 scenes. Do **not** hand-write `fr
 
    When a card is intentionally selected, keep it to **one short `label` line** (1–4 words / ≤ 12 CJK chars). Do **not** pack `badge + label + sublabel` onto cards, and do **not** add epistemic badges (`"FACT"`, `"INFERENCE"`, `"THESIS"`, `"COUNTER"`)—express the author's intent through visual hierarchy, contrast, and spatial relationships, and move all explanations into `note` (Presenter Notes). A `badge` is an eyebrow naming the subject — a unit, a year, a segment — never an epistemic
 label; `audit` raises `epistemic_badge` for `FACT` / `THESIS` / `INFERENCE` / `论点` / `推测` and
-the rest of that vocabulary. Add extra layers only when they serve an explicit visual purpose:
+the rest of that vocabulary. A **callout carries no badge at all** (`callout_badge`): the kicker
+above a conclusion only ever repeated the genre — 范式 / 论点 / 取舍 / 风险 — so the callout is
+`label` (the claim) plus `sublabel` (the support), nothing above it. Add extra layers only when they serve an explicit visual purpose:
    - object `step` pacing for total -> parts decomposition across frames;
    - `metric`: hero number/stat for KPI or single-thesis centerpiece blocks (e.g., `"75%"`, `"10×"`, `"0 依赖"`);
    - `variant`: `"primary"` | `"accent"` (yellow highlight) | `"success"` (teal-green) | `"warn"` (amber) | `"muted"`

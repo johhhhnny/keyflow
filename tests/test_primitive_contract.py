@@ -103,6 +103,27 @@ def test_deck_without_any_structural_primitive_is_flagged() -> None:
     assert "no_structural_primitive" in _categories(report)
 
 
+def test_every_callout_badge_is_flagged() -> None:
+    """Any kicker on a callout repeats the genre; the rule does not depend on wording."""
+    for badge in ("范式", "论点", "取舍", "HERO", "风险"):
+        deck = _deck([_scene("s1", [{"id": "a", "kind": "callout", "label": "价格是唯一约束",
+                                     "sublabel": "便宜才谈得上多行星", "badge": badge}])])
+        assert "callout_badge" in _categories(audit_deck(deck)), badge
+
+
+def test_callout_without_badge_is_clean() -> None:
+    deck = _deck([_scene("s1", [{"id": "a", "kind": "callout", "label": "价格是唯一约束",
+                                 "sublabel": "便宜才谈得上多行星"}])])
+    assert "callout_badge" not in _categories(audit_deck(deck))
+
+
+def test_framing_badge_on_a_card_is_flagged() -> None:
+    """The vocabulary is a net, not the fix: the fix is that callouts have no kicker."""
+    for badge in ("范式", "取舍", "洞察"):
+        deck = _deck([_scene("s1", [{"id": "a", "kind": "card", "label": "要点", "badge": badge}])])
+        assert "epistemic_badge" in _categories(audit_deck(deck)), badge
+
+
 def test_epistemic_badge_is_flagged_on_slides() -> None:
     """Claim type is a story-model property; printing it spends a line on our own confidence."""
     for badge in ("FACT", "THESIS", "推论", "推测"):

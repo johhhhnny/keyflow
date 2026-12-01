@@ -9,7 +9,7 @@ from keyflow.palettes import PALETTES, PaletteSpec, get_palette
 from keyflow.schema import DeckSpec, ValidationResult, parse_deck, validate_deck
 from keyflow.snippets import instantiate_snippet, list_snippets, load_snippet
 
-__version__ = "0.6.2"
+__version__ = "0.6.3"
 
 __all__ = [
     "__version__",

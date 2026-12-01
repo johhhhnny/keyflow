@@ -278,7 +278,8 @@ Nine ship built in: `slate_dark` (dark technical/data), `paper_light` (light edi
   `no_structural_primitive` (5+ pages, no chart/table/image). A card is one line by
   default, two for a KPI (`metric + label`); the third layer belongs in `note`.
   Charts set their own data typography: `chart.value_label_size` (default 26 pt) and
-  `chart.axis_label_size` (18 pt).
+  `chart.axis_label_size` (18 pt). A **callout takes no `badge`** — any kicker above a conclusion
+raises `callout_badge`, because that line only ever repeated the genre (范式 / 论点 / 取舍).
 - **`blueprints`** — reusable compositions such as `hero_statement`, `split_evidence`, `three_up`, `image_hero`, plus one signature composition per ported style (`exhibit`, `side_rail`, `method_flow`, `hero_metric`, `pull_quote`, `banner_opener`).
 - **`typography`** — `line_spacing`, `title_tracking` / `body_tracking`, `title_font`, applied to text that does not override them (`tracking`, `line_spacing`, `italic`, `font_name` work per textbox and per run).
 

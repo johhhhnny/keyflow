@@ -289,7 +289,9 @@ uv run keyflow sample -i deck.json --slides 2,5,9 -o out/pick   # 只编第 2、
 撑满整张卡；`metric + label` 是 KPI 形；第三层（`sublabel`）会被 `card_text_bloat` 指出，正确做法是
 把那段文字移进 `note`（演讲者备注）。`style stamp` 的 blueprint 已经全部是一到两行，26 张三行 KPI 卡
 已改掉。图表的数值字号由 `chart.value_label_size`（默认 26 pt）与 `chart.axis_label_size`（默认 18 pt）
-控制——数值是观众来的理由，不该是 15 pt。
+控制——数值是观众来的理由，不该是 15 pt。**callout 不再接受 `badge`**：结论框上方那行永远只是
+在重复体裁（范式 / 论点 / 取舍），`audit` 会报 `callout_badge`；callout 只有 `label`（主张）和
+`sublabel`（支撑）。
 
 命令行：
 

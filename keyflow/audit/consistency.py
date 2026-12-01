@@ -153,7 +153,10 @@ def _audit_design_critique(
 # something about our own reasoning instead of about the subject.
 EPISTEMIC_BADGES = (
     "FACT", "THESIS", "INFERENCE", "CLAIM", "HYPOTHESIS", "COUNTER", "EVIDENCE", "OPINION",
-    "SPECULATION", "ESTIMATE", "事实", "已证实", "推论", "推断", "论点", "假设", "推测", "反证", "估计",
+    "SPECULATION", "ESTIMATE",
+    "事实", "已证实", "推论", "推断", "论点", "假设", "推测", "反证", "估计",
+    # framing words: they classify the sentence instead of naming its subject
+    "范式", "取舍", "洞察", "结论", "主张", "观点", "风险", "机会", "要点", "核心",
 )
 
 
@@ -179,6 +182,28 @@ def _audit_cross_page_consistency(
         first_slide = scene_frames[sc_idx][1] if sc_idx < len(scene_frames) else 1
         for obj in sc.objects:
             badge_value = getattr(obj, "badge", None)
+            if obj.kind == "callout" and badge_value:
+                # A callout is a claim plus its evidence. The kicker above it only ever
+                # repeated the genre ("范式", "论点", "取舍", "HERO"), so it is redundant by
+                # construction rather than by wording — every callout badge is noise.
+                findings.append(
+                    AuditFinding(
+                        severity="warning",
+                        tier="critique",
+                        category="callout_badge",
+                        slide_num=first_slide,
+                        scene_id=sc.id,
+                        frame_index=0,
+                        target_id=obj.id,
+                        message=f"Callout '{obj.id}' carries the kicker '{badge_value}'.",
+                        suggestion=(
+                            "Drop it: a callout already reads as the page's conclusion. Put the "
+                            "claim in 'label' and the support in 'sublabel' if the kicker was "
+                            "carrying content."
+                        ),
+                        suggested_action="drop_callout_badge",
+                    )
+                )
             if obj.kind in ("card", "callout") and _badge_is_epistemic(badge_value):
                 findings.append(
                     AuditFinding(

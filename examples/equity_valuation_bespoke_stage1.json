@@ -106,8 +106,7 @@
           "surface": "borderless",
           "variant": "primary",
           "step": 3,
-          "badge": "52W LOW 15%",
-          "label": "市场隐含 15.1% 增长预期",
+          "label": "52 周低点 · 隐含 15% 增长",
           "sublabel": "区间 $148.80–$243.37",
           "evidence_refs": [
             "t1",
