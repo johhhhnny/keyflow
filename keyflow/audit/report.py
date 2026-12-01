@@ -97,6 +97,3 @@ def select_review_slides(
     return sorted(chosen)
 
 
-_FACTUAL_BADGES = ("FACT", "REPORTED", "VERIFIED", "DATA", "事实", "已证实")
-
-

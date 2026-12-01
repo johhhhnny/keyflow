@@ -88,7 +88,7 @@ def test_mcp_lifecycle_methods_and_malformed_stdin() -> None:
     pyproject_version = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
     init = handle_request({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
     assert init is not None
-    assert init["result"]["serverInfo"]["version"] == __version__ == pyproject_version == "0.6.1"
+    assert init["result"]["serverInfo"]["version"] == __version__ == pyproject_version == "0.6.2"
 
     assert handle_request({"jsonrpc": "2.0", "id": 2, "method": "ping"}) == {
         "jsonrpc": "2.0",
@@ -603,19 +603,19 @@ def test_freeform_all_native_chart_types_and_shapes_compile(tmp_path: Path) -> N
     assert out.exists()
 
 
-def test_freeform_audit_catches_contrast_bad_pie_and_example_as_fact() -> None:
+def test_freeform_audit_catches_contrast_and_bad_pie() -> None:
     bad = _freeform_canvas_stage1()
     # 1) Contrast violation: dark text on dark fill
     bad["scenes"][0]["objects"][3]["fill_hex"] = "#1A1A1A"
     bad["scenes"][0]["objects"][3]["color_hex"] = "#222222"
-    # 2) Epistemic mismatch: FACT badge referencing example claim
-    bad["scenes"][0]["objects"][3]["badge"] = "FACT"
-    # 3) Negative slice in donut chart
+    # 2) Negative slice in donut chart
     bad["scenes"][1]["objects"][0]["chart"]["series"][0]["values"] = [50, -10, 60]
 
     report = audit_deck(bad)
     err_cats = {e.category for e in report.errors}
-    assert {"low_contrast", "epistemic_mismatch", "invalid_chart_data"}.issubset(err_cats)
+    assert {"low_contrast", "invalid_chart_data"}.issubset(err_cats)
+    # A badge is an eyebrow now; it can no longer move a finding into the error tier.
+    assert "epistemic_mismatch" not in err_cats
 
     # 4) Overlapping grid regions caught by schema validation
     overlap_deck = _freeform_canvas_stage1()

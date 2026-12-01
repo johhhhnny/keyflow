@@ -12,7 +12,7 @@ from keyflow.audit.geometry import (
     _text_units,
 )
 from keyflow.audit.report import AuditFinding, AuditReport, Severity, select_review_slides
-from keyflow.audit.story_fidelity import _audit_story_fidelity, _badge_is_factual
+from keyflow.audit.story_fidelity import _audit_story_fidelity
 from keyflow.audit.style import _audit_style_conformance
 from keyflow.layouts import ResolvedFrame, resolve_scene
 from keyflow.pace import pace_deck

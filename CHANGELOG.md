@@ -8,6 +8,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-01
+
+### Removed: `epistemic_mismatch`
+
+0.6.1 banned epistemic badges but kept the rule that read them: `epistemic_mismatch`
+(error tier, so `--strict` failed on it) compared a factual badge against the claim type
+it referenced. With badges no longer epistemic it was the last mechanism treating one as
+a claim, it duplicated `epistemic_badge` with a harsher severity, and it could only fire
+on a deck that was already wrong in a way the new rule catches. Deleted, along with
+`_FACTUAL_BADGES` (declared twice, in `story_fidelity.py` and `report.py`) and the
+`badge` parameter threaded into `_inspect_refs`.
+
+Story-model classification is unchanged: `unsourced_fact`, `scope_mixing` and
+`dropped_story_claim` still read `claims[].type`. `badge` is now a purely visual eyebrow.
+
+
 ## [0.6.1] - 2026-12-01
 
 ### Removed: epistemic badges from the slide
@@ -34,8 +50,7 @@ says "推论" spends a line to make the deck sound careful instead of making the
 Now: `audit` raises `epistemic_badge` (critique tier) for any card or callout whose badge
 starts with `FACT` / `THESIS` / `INFERENCE` / `CLAIM` / `HYPOTHESIS` / `COUNTER` / `EVIDENCE`
 / `OPINION` / `SPECULATION` / `ESTIMATE` or 事实 / 已证实 / 推论 / 推断 / 论点 / 假设 / 推测 /
-反证 / 估计. `epistemic_mismatch` still blocks a factual badge on an inference claim, but its
-suggestion now says to *remove* the badge. The template, the SKILL and both READMEs state that
+反证 / 估计. The template, the SKILL and both READMEs state that
 a badge names the subject (unit, year, segment), `type` stays in the story model, and the
 example ships no epistemic badge.
 
