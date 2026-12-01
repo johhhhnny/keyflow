@@ -193,7 +193,7 @@ Every scene is a canvas. Declare `grid` (12 columns by default), split it into n
 - **`image.fit`**: `fill` covers the box and crops the overhang through a native mask, `fit` letterboxes inside the
   box, `stretch` distorts. Images, and all nine native chart types, render in `keyflow preview --html`, so a deck can
   be reviewed without Keynote: bars carry value labels, the value axis is ticked on 1/2/2.5/5×10ⁿ steps, and a
-  chart's `unit` is printed in its top-right corner. `src` is a path relative to the deck JSON (or `--asset-root` / MCP `input_path`
+  chart's `unit` is printed as the axis title — the same place Keynote puts it. `src` is a path relative to the deck JSON (or `--asset-root` / MCP `input_path`
   directory) or an inline `data:image/...;base64,...` URI, which is what you use for generated bitmaps.
 - **Merged cells (`merges`)**: `table.merges` takes `[{row, col, row_span?, col_span?}, …]` where row `0` is the
   header row. The top-left cell keeps the content and the rest are blanked, matching Keynote's own rule.

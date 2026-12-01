@@ -12,7 +12,9 @@ These cover three defects found by putting a real 12-slide deck through
 
 from __future__ import annotations
 
+import json
 import re
+import zipfile
 from pathlib import Path
 
 from keyflow.compiler import compile_deck
@@ -125,10 +127,47 @@ def test_value_axis_draws_nice_ticks(tmp_path: Path) -> None:
     assert ticks[-1] >= 39.0, f"axis stops before the largest value: {ticks}"
 
 
-def test_cartesian_chart_keeps_its_unit(tmp_path: Path) -> None:
+def test_cartesian_chart_unit_reaches_the_value_axis(tmp_path: Path) -> None:
+    """The unit belongs on the axis, where Keynote draws it — not on a second caption."""
     for chart_type in ("bar", "column", "line"):
         html = _preview(tmp_path, _deck(chart_type))
-        assert "单位：百万美元" in html, chart_type
+        assert "百万美元" in html, chart_type
+        assert "单位：" not in html, f"{chart_type} invented a caption Keynote does not draw"
+
+
+def test_compiled_chart_puts_the_unit_on_the_value_axis_only(tmp_path: Path) -> None:
+    keyx = compile_deck(_deck("bar"), tmp_path / "deck.keyx")
+    with zipfile.ZipFile(keyx) as archive:
+        main = json.loads(archive.read("main.json"))
+    contents = main["slides"][0]["contents"]
+    charts = [item["object"]["chart"] for item in contents if "chart" in item["object"]]
+    assert len(charts) == 1
+    payload = charts[0]["bar"]
+    assert payload["value_axis"]["title"] == "百万美元"
+    captions = [
+        item["object"]["textbox"]
+        for item in contents
+        if "_unit" in str((item["object"].get("textbox") or {}).get("identifier", ""))
+    ]
+    assert captions == [], "a unit caption would duplicate Keynote's own axis title"
+
+
+def _series(payload: list[dict], kind: str) -> dict:
+    return [item["object"]["chart"][kind]["series"] for item in payload if "chart" in item["object"]][0][0]
+
+
+def _ink(series: dict) -> tuple[float, float, float]:
+    colour = series["value_label_text_style"]["character_properties"]["character_fill"]["color"]["rgba"]
+    return (colour["red"], colour["green"], colour["blue"])
+
+
+def test_bar_value_labels_switch_to_dark_ink_on_a_light_bar(tmp_path: Path) -> None:
+    """Keynote keeps the label inside the bar; white-on-light-blue is unreadable."""
+    with zipfile.ZipFile(compile_deck(_deck("bar"), tmp_path / "bar.keyx")) as archive:
+        payload = json.loads(archive.read("main.json"))["slides"][0]["contents"]
+    series = _series(payload, "bar")
+    assert series["value_label_position"] == "inside"
+    assert sum(_ink(series)) / 3 < 0.4, f"expected dark label ink, got {_ink(series)}"
 
 
 def test_pie_chart_unit_still_renders_on_the_caption(tmp_path: Path) -> None:
@@ -137,5 +176,7 @@ def test_pie_chart_unit_still_renders_on_the_caption(tmp_path: Path) -> None:
 
 
 def test_charts_without_a_unit_emit_no_caption(tmp_path: Path) -> None:
-    html = _preview(tmp_path, _deck("bar", unit=None))
-    assert "单位：" not in html
+    for chart_type in ("bar", "donut"):
+        html = _preview(tmp_path, _deck(chart_type, unit=None))
+        assert "单位：" not in html, chart_type
+        assert "百万美元" not in html, chart_type

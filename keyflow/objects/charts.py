@@ -1395,24 +1395,6 @@ def _make_chart_objects(slide_prefix: str, chart: PlacedChart, theme: PaletteSpe
     field_name, chart_cls = _CHART_MODEL_MAP[chart.chart_type]
     objs, header_h = _make_chart_header_and_legend(slide_prefix, chart, theme)
     is_circ = chart.chart_type in ("pie", "donut")
-    if chart.unit and not is_circ:
-        # Cartesian charts have a value axis but no place for a unit string in the
-        # format, so the caption parks under the axis; skipping it silently dropped
-        # every declared ``unit`` on bar/column/line charts.
-        objs.append(
-            _text(
-                theme,
-                f"{slide_prefix}_{chart.id}_unit",
-                BoxRect(chart.rect.x + chart.rect.w - 230.0, chart.rect.y + 4.0, 220.0, 22.0),
-                f"单位：{chart.unit}",
-                size=15.0,
-                color=theme.subtitle_rgb,
-                bold=False,
-                align=AlignmentType.RIGHT,
-                opacity=chart.opacity,
-                font=theme.font_body,
-            )
-        )
     if is_circ and chart.unit:
         # Pie/donut have no value axis in the format, so the unit rides on a caption
         # next to the chart — the preview reads it back for its slice labels.
@@ -1442,12 +1424,14 @@ def _make_chart_objects(slide_prefix: str, chart: PlacedChart, theme: PaletteSpe
     active_series = [sr for sr in chart.series if sr.active] or list(chart.series)
     cat_count = len(chart.categories)
 
+    # Axis labels are read from the back of a room, not a laptop; 16pt of subtitle
+    # grey on a near-black slide disappears when projected.
     label_style = ParagraphProperties(
         character_properties=CharacterProperties(
             font_name=theme.font_body,
-            font_size=16.0,
+            font_size=18.0,
             bold=False,
-            character_fill=Fill(color=Color(rgba=_rgba(theme.subtitle_rgb))),
+            character_fill=Fill(color=Color(rgba=_rgba(theme.text_rgb))),
         )
     )
     value_label_style = ParagraphProperties(
@@ -1524,11 +1508,23 @@ def _make_chart_objects(slide_prefix: str, chart: PlacedChart, theme: PaletteSpe
                 if chart.chart_type in ("line", "area")
                 else None
             )
+            # Value labels sit inside the bar, so their ink has to flip on a light fill:
+            # Keynote ignores a requested OUTSIDE position for bar charts but honours
+            # the colour, and white-on-#38BDF5 is unreadable.
+            s_in_rgb = (0.08, 0.10, 0.14) if contrast_ratio(s_rgb, (1.0, 1.0, 1.0)) < 2.8 else (1.0, 1.0, 1.0)
             series_models.append(
                 ChartSeries(
                     series_index=s_idx,
                     show_value_labels=chart.show_value_labels,
-                    value_label_text_style=value_label_style,
+                    value_label_position=SeriesValueLabelPosition.INSIDE,
+                    value_label_text_style=ParagraphProperties(
+                        character_properties=CharacterProperties(
+                            font_name=theme.font_body,
+                            font_size=15.0,
+                            bold=True,
+                            character_fill=Fill(color=Color(rgba=_rgba(s_in_rgb))),
+                        )
+                    ),
                     value_label_outside_text_style=value_label_style,
                     fill=s_fill,
                     stroke=s_stroke,

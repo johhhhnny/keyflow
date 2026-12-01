@@ -1,8 +1,8 @@
 {
   "decks": {
     "equity_valuation_bespoke_stage1": {
-      "main_sha256": "d521cfa853bfb30e6b84c5497e55a5a0dcaaf185ef968c5f12a1dd116f7e2c9a",
-      "objects": 158,
+      "main_sha256": "0ddcbf7108150ad0ed24a040763300e817ffc15be96954d300ee4ca474eb8a22",
+      "objects": 157,
       "presets_sha256": "e556e865c3fb45503e35f6d69747b627eeb95e95b9965b11a1dbbb27000e3bf4",
       "slides": 9
     },

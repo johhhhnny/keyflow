@@ -524,6 +524,16 @@ def _native_chart(chart: Mapping[str, Any], kind: str) -> tuple[list[str], list[
                             )
                             html.append(f'<div class="tb" style="{style}">{escape(text)}</div>')
 
+    axis_title = str(((chart.get("value_axis") or {}).get("title")) or "").strip()
+    if axis_title:
+        # Keynote draws the value-axis name under the axis; the preview has to do the
+        # same instead of inventing a caption, or the two outputs disagree.
+        style = (
+            f"left:{_fmt(px + pw / 2 - 100)}px;top:{_fmt(py + ph + 22)}px;width:200px;height:18px;"
+            f"justify-content:center;align-items:center;color:{axis_color};font-size:14px;white-space:nowrap"
+        )
+        html.append(f'<div class="tb" style="{style}">{escape(axis_title)}</div>')
+
     label_size = 16.0
     label_slot = ((ph if horizontal else pw) / max(1, len(categories)))
     for i, name in enumerate(categories):

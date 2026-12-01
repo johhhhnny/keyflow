@@ -26,14 +26,31 @@ three live in the HTML preview's chart painter, not in the `.keyx` geometry:
   you could only compare by eye. Charts now draw 1/2/2.5/5×10ⁿ steps with
   gridlines and bar-end value labels, and the last tick no longer overhangs the
   plot's right edge.
-- **`unit` was dropped on every cartesian chart.** The caption was emitted only
-  for pie/donut, so `"unit": "百万美元"` on a bar chart compiled to nothing at all.
-  It is now a caption in the chart's top-right for bar/column/line as well.
+- **The preview ignored `value_axis.title`.** `chart.unit` has always gone into
+  the native value axis, where Keynote prints it under the axis: the preview
+  simply never read it back, so a bar chart arrived with no unit on screen. The
+  first attempt at this fix added a `单位：…` caption textbox instead — opening the
+  compiled deck in Keynote then showed the unit **twice**, once from the axis and
+  once from the caption. The caption is gone; the painter draws the axis title
+  where Keynote does, and a test keeps anyone from re-adding the duplicate.
 
-`tests/test_chart_layout.py` pins all three: row spacing, bars inside the frame,
-evenly spaced ticks, and the unit caption for bar/column/line/donut. Each test
-fails if its fix is reverted, which is how the spacing bug was confirmed to be
-what it looked like.
+Two more defects only the real renderer showed, once the deck was opened in
+Keynote and exported to PNG (`deck.keyx` in Keynote 16, not the preview):
+
+- **Value labels were white on a light bar.** `#38BDF5` fill with white numbers is
+  about 1.9:1 — invisible in a projector. The label ink now flips to near-black
+  when the series fill is light, the same rule the donut chart already used.
+  Keynote ignores a requested OUTSIDE position for bar charts, so the colour, not
+  the position, is what fixes this.
+- **Axis labels were 16pt subtitle grey.** They are read from the back of a room;
+  18pt in the text colour now.
+
+`tests/test_chart_layout.py` pins all of it: row spacing, bars inside the frame,
+evenly spaced ticks, the axis title in the preview, dark value-label ink on a
+light bar, and — from the `.keyx` side — that the unit lives on the value axis
+*and nowhere else*. A second lesson came
+free: after the caption was removed the golden deck's hash went back to its
+original value, which is the check that this release did not change any `.keyx`.
 
 
 ### Changed: the health-check follow-ups
