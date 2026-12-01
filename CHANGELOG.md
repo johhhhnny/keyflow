@@ -6,6 +6,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [Unreleased]
+
+### Added: `keyflow assets` — every image says where it came from
+
+A bitmap gives up all its history the moment it becomes bytes, so the deck now
+keeps it: `assets/manifest.json` records `sha256`, size and origin
+(`generated`/`stock`/`screenshot`/`user`/`diagram`), and generated images must
+also record the prompt and model that produced them — `--add` refuses otherwise.
+
+```bash
+keyflow assets -i deck.json --add hero.png --kind generated --prompt "..." --model "..."
+keyflow assets -i deck.json --check
+```
+
+`check` reports missing files, files that no longer match their hash, generated
+images without provenance, untracked files, orphan entries and inline data URIs
+nobody can trace. `verify` runs the same checks and, when a bitmap is missing,
+names the file instead of failing inside the compiler with a traceback.
+
 ## [0.4.2] - 2026-12-01
 
 ### Fixed: pie/donut slice labels
