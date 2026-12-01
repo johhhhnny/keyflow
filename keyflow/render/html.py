@@ -330,6 +330,18 @@ def _chart_grid(
     return categories, series_names, grid
 
 
+def _nice_step(raw: float) -> float:
+    """Round a tick step up to 1/2/2.5/5 x 10^n so axis labels stay readable."""
+    if raw <= 0:
+        return 1.0
+    exponent = math.floor(math.log10(raw))
+    base = raw / (10**exponent)
+    for candidate in (1.0, 2.0, 2.5, 5.0, 10.0):
+        if base <= candidate:
+            return candidate * (10**exponent)
+    return 10.0 ** (exponent + 1)
+
+
 def _native_chart(chart: Mapping[str, Any], kind: str) -> tuple[list[str], list[str]]:
     """Render the non-circular native charts: column, bar, line, area, scatter."""
     x, y, width, height = _geometry(chart)
@@ -345,7 +357,9 @@ def _native_chart(chart: Mapping[str, Any], kind: str) -> tuple[list[str], list[
 
     horizontal = kind in ("bar", "stacked_bar")
     stacked = kind in ("stacked_column", "stacked_bar")
-    left = 16.0 if horizontal else 48.0
+    # Horizontal bars need a gutter for their category labels; 16px wrapped every
+    # name into two lines that spilled out of the chart's own rect.
+    left = 124.0 if horizontal else 48.0
     bottom = 22.0 if horizontal else 26.0
     plot = (
         x + left,
@@ -369,7 +383,7 @@ def _native_chart(chart: Mapping[str, Any], kind: str) -> tuple[list[str], list[
     svg: list[str] = [f'<rect x="{_fmt(px)}" y="{_fmt(py)}" width="{_fmt(pw)}" height="{_fmt(ph)}" fill="none"/>']
     html: list[str] = []
 
-    axis_color = "#6E7480"
+    axis_color = "#98A1B2"
     if horizontal:
         svg.append(
             f'<line x1="{_fmt(px)}" y1="{_fmt(py)}" x2="{_fmt(px)}" y2="{_fmt(py + ph)}" '
@@ -383,6 +397,38 @@ def _native_chart(chart: Mapping[str, Any], kind: str) -> tuple[list[str], list[
 
     def _scale(value: float) -> float:
         return (value - vmin) / span
+
+    # Value axis: gridlines plus tick labels, otherwise a bar chart shows no scale at all.
+    step = _nice_step(span / 4.0)
+    axis_min = math.floor(vmin / step) * step
+    axis_max = math.ceil(vmax / step) * step
+    tick_count = max(1, int(round((axis_max - axis_min) / step)))
+    span = (axis_max - axis_min) or 1.0
+    ticks = [axis_min + step * index for index in range(tick_count + 1)]
+    for tick in ticks:
+        label = f"{tick:g}"
+        if horizontal:
+            gx = px + _scale(tick) * pw
+            svg.append(
+                f'<line x1="{_fmt(gx)}" y1="{_fmt(py)}" x2="{_fmt(gx)}" y2="{_fmt(py + ph)}" '
+                f'stroke="rgba(255,255,255,0.09)" stroke-width="1"/>'
+            )
+            label_left = min(gx - 26, px + pw - 50)
+            style = (
+                f"left:{_fmt(label_left)}px;top:{_fmt(py + ph + 4)}px;width:52px;height:16px;"
+                f"justify-content:center;align-items:center;color:{axis_color};font-size:14px;white-space:nowrap"
+            )
+        else:
+            gy = py + ph - _scale(tick) * ph
+            svg.append(
+                f'<line x1="{_fmt(px)}" y1="{_fmt(gy)}" x2="{_fmt(px + pw)}" y2="{_fmt(gy)}" '
+                f'stroke="rgba(255,255,255,0.09)" stroke-width="1"/>'
+            )
+            style = (
+                f"left:{_fmt(px - 56)}px;top:{_fmt(gy - 8)}px;width:50px;height:16px;"
+                f"justify-content:flex-end;align-items:center;color:{axis_color};font-size:14px;white-space:nowrap"
+            )
+        html.append(f'<div class="tb" style="{style}">{escape(label)}</div>')
 
     if kind in ("line", "area"):
         step = pw / max(1, len(grid) - 1) if len(grid) > 1 else 0.0
@@ -409,7 +455,9 @@ def _native_chart(chart: Mapping[str, Any], kind: str) -> tuple[list[str], list[
             cy = py + ph - _scale(row[0] if row and row[0] is not None else 0.0) * ph
             svg.append(f'<circle cx="{_fmt(cx)}" cy="{_fmt(cy)}" r="4.5" fill="{colors[0]}"/>')
     else:
-        slot = (pw / max(1, len(grid)))
+        # Horizontal bars advance down the plot, so their slot is measured in height;
+        # using the plot width pushed every row past the chart's own rect.
+        slot = ((ph if horizontal else pw) / max(1, len(grid)))
         if stacked:
             bar = slot * 0.58
             for i, row in enumerate(grid):
@@ -435,17 +483,31 @@ def _native_chart(chart: Mapping[str, Any], kind: str) -> tuple[list[str], list[
         else:
             group = slot * 0.66
             bar = group / max(1, series_count)
+            series_payload = chart.get("series") or []
             for i, row in enumerate(grid):
                 for s_idx, value in enumerate(row):
                     if value is None:
                         continue
                     offset = px + i * slot + (slot - group) / 2 + s_idx * bar
+                    wants_label = bool(
+                        (series_payload[s_idx] if s_idx < len(series_payload) else {}).get("show_value_labels")
+                    )
+                    text = f"{value:g}"
                     if horizontal:
                         length = _scale(value) * pw
+                        bar_y = py + i * slot + (slot - group) / 2 + s_idx * bar
                         svg.append(
-                            f'<rect x="{_fmt(px)}" y="{_fmt(py + i * slot + (slot - group) / 2 + s_idx * bar)}" '
+                            f'<rect x="{_fmt(px)}" y="{_fmt(bar_y)}" '
                             f'width="{_fmt(max(1.0, length))}" height="{_fmt(max(1.0, bar * 0.82))}" fill="{colors[s_idx]}"/>'
                         )
+                        if wants_label:
+                            style = (
+                                f"left:{_fmt(px + max(1.0, length) + 8)}px;top:{_fmt(bar_y)}px;"
+                                f"width:90px;height:{_fmt(max(1.0, bar * 0.82))}px;"
+                                f"justify-content:flex-start;align-items:center;color:#E6E9EF;"
+                                f"font-size:15px;white-space:nowrap"
+                            )
+                            html.append(f'<div class="tb" style="{style}">{escape(text)}</div>')
                     else:
                         top = py + ph - _scale(value) * ph
                         svg.append(
@@ -453,16 +515,25 @@ def _native_chart(chart: Mapping[str, Any], kind: str) -> tuple[list[str], list[
                             f'width="{_fmt(max(1.0, bar * 0.82))}" height="{_fmt(max(1.0, py + ph - top))}" '
                             f'fill="{colors[s_idx]}"/>'
                         )
+                        if wants_label:
+                            style = (
+                                f"left:{_fmt(offset + bar * 0.82 / 2 - 40)}px;top:{_fmt(top - 22)}px;"
+                                f"width:80px;height:20px;"
+                                f"justify-content:center;align-items:center;color:#E6E9EF;"
+                                f"font-size:15px;white-space:nowrap"
+                            )
+                            html.append(f'<div class="tb" style="{style}">{escape(text)}</div>')
 
-    label_size = 12.0
+    label_size = 16.0
+    label_slot = ((ph if horizontal else pw) / max(1, len(categories)))
     for i, name in enumerate(categories):
-        slot = (pw / max(1, len(categories)))
+        slot = label_slot
         if horizontal:
             top = py + i * slot + slot / 2 - 9
             style = (
-                f"left:{_fmt(px - 44)}px;top:{_fmt(top)}px;width:40px;height:18px;"
+                f"left:{_fmt(px - left + 6)}px;top:{_fmt(top)}px;width:{_fmt(left - 12)}px;height:18px;"
                 f"justify-content:flex-end;align-items:center;color:{axis_color};"
-                f"font-size:{_fmt(label_size)}px"
+                f"font-size:{_fmt(label_size)}px;white-space:nowrap"
             )
         else:
             left_px = px + i * slot

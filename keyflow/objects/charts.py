@@ -1395,6 +1395,24 @@ def _make_chart_objects(slide_prefix: str, chart: PlacedChart, theme: PaletteSpe
     field_name, chart_cls = _CHART_MODEL_MAP[chart.chart_type]
     objs, header_h = _make_chart_header_and_legend(slide_prefix, chart, theme)
     is_circ = chart.chart_type in ("pie", "donut")
+    if chart.unit and not is_circ:
+        # Cartesian charts have a value axis but no place for a unit string in the
+        # format, so the caption parks under the axis; skipping it silently dropped
+        # every declared ``unit`` on bar/column/line charts.
+        objs.append(
+            _text(
+                theme,
+                f"{slide_prefix}_{chart.id}_unit",
+                BoxRect(chart.rect.x + chart.rect.w - 230.0, chart.rect.y + 4.0, 220.0, 22.0),
+                f"单位：{chart.unit}",
+                size=15.0,
+                color=theme.subtitle_rgb,
+                bold=False,
+                align=AlignmentType.RIGHT,
+                opacity=chart.opacity,
+                font=theme.font_body,
+            )
+        )
     if is_circ and chart.unit:
         # Pie/donut have no value axis in the format, so the unit rides on a caption
         # next to the chart — the preview reads it back for its slice labels.

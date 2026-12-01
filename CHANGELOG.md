@@ -8,6 +8,34 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-01
+
+### Fixed: three chart-preview defects a real deck found
+
+A 12-slide deck built from a 16k-character article went through
+`keyflow verify --vision` and the page images were read one by one. Three defects
+were only visible there — the structural audit passed the whole time, because all
+three live in the HTML preview's chart painter, not in the `.keyx` geometry:
+
+- **Horizontal bars were spaced by the plot width.** `slot` was `pw / rows` for
+  every chart type, so a four-category bar chart put its rows 185 px apart in a
+  356 px-tall plot: the last two bars rendered *below* the chart rect, straight
+  through the body copy. The slot is now measured on the axis the rows advance
+  along, and the tests assert every bar stays inside the plot frame.
+- **The value axis had no scale.** No ticks, no gridlines, no numbers — four bars
+  you could only compare by eye. Charts now draw 1/2/2.5/5×10ⁿ steps with
+  gridlines and bar-end value labels, and the last tick no longer overhangs the
+  plot's right edge.
+- **`unit` was dropped on every cartesian chart.** The caption was emitted only
+  for pie/donut, so `"unit": "百万美元"` on a bar chart compiled to nothing at all.
+  It is now a caption in the chart's top-right for bar/column/line as well.
+
+`tests/test_chart_layout.py` pins all three: row spacing, bars inside the frame,
+evenly spaced ticks, and the unit caption for bar/column/line/donut. Each test
+fails if its fix is reverted, which is how the spacing bug was confirmed to be
+what it looked like.
+
+
 ### Changed: the health-check follow-ups
 
 Four items from the repo sweep, in the order they were agreed.
