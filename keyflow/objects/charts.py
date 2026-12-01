@@ -1236,6 +1236,23 @@ def _make_chart_objects(slide_prefix: str, chart: PlacedChart, theme: ThemePrese
     field_name, chart_cls = _CHART_MODEL_MAP[chart.chart_type]
     objs, header_h = _make_chart_header_and_legend(slide_prefix, chart, theme)
     is_circ = chart.chart_type in ("pie", "donut")
+    if is_circ and chart.unit:
+        # Pie/donut have no value axis in the format, so the unit rides on a caption
+        # next to the chart — the preview reads it back for its slice labels.
+        objs.append(
+            _text(
+                theme,
+                f"{slide_prefix}_{chart.id}_unit",
+                BoxRect(chart.rect.x + 8.0, chart.rect.y + header_h, chart.rect.w - 16.0, 22.0),
+                f"单位：{chart.unit}",
+                size=16.0,
+                color=theme.subtitle_rgb,
+                bold=False,
+                align=AlignmentType.RIGHT,
+                opacity=chart.opacity,
+                font=theme.font_body,
+            )
+        )
     left_pad = 135.0 if chart.chart_type in ("bar", "stacked_bar") else (72.0 if is_circ else 42.0)
     right_pad = 72.0 if is_circ else 12.0
     top_pad = 24.0 if is_circ else 0.0
@@ -1355,6 +1372,7 @@ def _make_chart_objects(slide_prefix: str, chart: PlacedChart, theme: ThemePrese
         "series": series_models,
     }
 
+    kwargs["identifier"] = f"{slide_prefix}_{chart.id}"
     if chart.chart_type in ("pie", "donut"):
         kwargs["chart_colors"] = [
             ChartColor(fill=Fill(color=Color(rgba=_rgba(palette[i % len(palette)]))))

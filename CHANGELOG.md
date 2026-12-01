@@ -8,6 +8,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed: pie/donut slice labels
+
+Two things a vision pass caught on the example deck. Slice labels now carry the
+chart's unit (`55%`, `12 ms`) instead of a bare number — pie and donut have no
+value axis in `.keyx`, so the compiler emits a `单位：X` caption and the preview
+reads it back. Label colour is now chosen per slice from the fill's luminance
+(dark text on pale slices, white on dark ones) instead of trusting one declared
+label colour, which made the blue slice's `30` unreadable.
+
+Charts also carry an identifier in the `.keyx` payload now, so a slice can be
+matched to its caption (and Keynote gets a named object for Magic Move).
+
 ### Added: `keyflow sample` and `keyflow verify`
 
 `sample` compiles only the first N slides (counting frames, not scenes) so a deck

@@ -434,3 +434,37 @@ def test_render_native_charts_draw_geometry_not_placeholders(tmp_path: Path) -> 
     html = (tmp_path / "charts.html").read_text(encoding="utf-8")
     assert html.count("<polyline") >= 2
     assert "not rendered" not in html
+
+
+def test_pie_labels_carry_the_unit_and_pick_a_readable_colour(tmp_path: Path) -> None:
+    from keyflow.compiler import compile_deck
+
+    deck = {
+        "title": "Donut", "theme": "paper_light",
+        "palette": {"series_colors": ["#F3DFA2", "#5B61D6", "#1F2328"]},
+        "scenes": [{
+            "id": "s", "title": "s", "layout": "canvas", "show_title": False,
+            "objects": [{
+                "id": "d", "kind": "chart", "step": 1,
+                "geometry": {"x": 0.12, "y": 0.12, "width": 0.72, "height": 0.72},
+                "chart": {"chart_type": "donut", "title": "构成", "unit": "%",
+                          "categories": ["浅", "中", "深"],
+                          "series": [{"name": "占比", "values": [55, 30, 15]}]},
+            }],
+        }],
+    }
+    keyx = tmp_path / "donut.keyx"
+    compile_deck(deck, keyx)
+
+    with zipfile.ZipFile(keyx) as bundle:
+        payload = json.loads(bundle.read("main.json"))
+    units = [c["object"]["textbox"]["text"]["string"]
+             for c in payload["slides"][0]["contents"] if "textbox" in c["object"]
+             and str(c["object"]["textbox"].get("identifier", "")).endswith("_unit")]
+    assert units == ["单位：%"], units
+
+    html = render_keyx_html(keyx, tmp_path / "donut.html").html_path.read_text(encoding="utf-8")
+    # 55 sits on a pale slice -> dark label; 30/15 sit on dark slices -> light labels.
+    assert 'color:#111111' in html and ">55%<" in html
+    assert ">30%<" in html and ">15%<" in html
+    assert html.count("color:#FFFFFF") >= 2

@@ -476,7 +476,43 @@ def _native_chart(chart: Mapping[str, Any], kind: str) -> tuple[list[str], list[
     return svg, html
 
 
-def _pie_chart(chart: Mapping[str, Any], kind: str) -> tuple[list[str], list[str]]:
+def _luminance(css_color: str) -> float:
+    """Relative luminance of a ``#rrggbb`` or ``rgba(...)`` string, 0..1."""
+    text = css_color.strip()
+    if text.startswith("#"):
+        digits = text[1:]
+        if len(digits) == 3:
+            digits = "".join(ch * 2 for ch in digits)
+        if len(digits) < 6:
+            return 0.5
+        channels = [int(digits[i:i + 2], 16) for i in (0, 2, 4)]
+    elif text.lower().startswith("rgba") or text.lower().startswith("rgb"):
+        inner = text[text.find("(") + 1: text.rfind(")")]
+        parts = [part.strip() for part in inner.split(",")]
+        channels = [int(float(part)) for part in parts[:3]]
+    else:
+        return 0.5
+
+    def _lin(value: float) -> float:
+        scaled = value / 255.0
+        return scaled / 12.92 if scaled <= 0.04045 else ((scaled + 0.055) / 1.055) ** 2.4
+
+    return 0.2126 * _lin(channels[0]) + 0.7152 * _lin(channels[1]) + 0.0722 * _lin(channels[2])
+
+
+def _readable_on(css_color: str) -> str:
+    """Black or white label colour for text sitting on ``css_color``."""
+    return "#111111" if _luminance(css_color) > 0.45 else "#FFFFFF"
+
+
+def _with_unit(value: float, unit: str | None) -> str:
+    """Format a slice value with the chart's unit, if it has one."""
+    if not unit:
+        return _fmt(value)
+    return f"{_fmt(value)}{unit}" if unit == "%" else f"{_fmt(value)} {unit}"
+
+
+def _pie_chart(chart: Mapping[str, Any], kind: str, unit: str | None = None) -> tuple[list[str], list[str]]:
     """Render ``pie`` / ``donut`` charts (other chart types stay placeholders)."""
     x, y, width, height = _geometry(chart)
     data = chart.get("data") or {}
@@ -496,7 +532,6 @@ def _pie_chart(chart: Mapping[str, Any], kind: str) -> tuple[list[str], list[str
     label_style = (series.get("value_label_text_style") or {})
     chars = label_style.get("character_properties") or {}
     show_labels = bool(series.get("show_value_labels"))
-    label_color = _color_of(chars.get("character_fill")) or "#111111"
     label_size = _num(chars.get("font_size"), 15.0)
     family = _family(chars.get("font_name"))
 
@@ -516,10 +551,12 @@ def _pie_chart(chart: Mapping[str, Any], kind: str) -> tuple[list[str], list[str
         if show_labels:
             mid = angle + sweep / 2
             lx, ly = _polar(cx, cy, (radius + inner) / 2, mid)
-            text = _fmt(value)
+            text = _with_unit(value, unit)
+            # A slice can be lighter or darker than the declared label colour;
+            # pick the readable one per slice instead of trusting the style.
             style = (
                 f"left:{_fmt(lx - 60)}px;top:{_fmt(ly - 14)}px;width:120px;height:28px;"
-                f"justify-content:center;align-items:center;color:{label_color};"
+                f"justify-content:center;align-items:center;color:{_readable_on(color)};"
                 f"font-size:{_fmt(label_size)}px;font-weight:700;font-family:{family}"
             )
             html.append(f'<div class="tb" style="{style}">{escape(text)}</div>')
@@ -797,7 +834,9 @@ def _render_slide(
             chart_kind = next((key for key in payload if key not in ("type_identifier", "version")), "")
             chart_payload = payload.get(chart_kind) or {}
             if chart_kind in ("pie", "donut") and isinstance(chart_payload, dict):
-                chart_svg, chart_html = _pie_chart(payload[chart_kind], chart_kind)
+                chart_ident = str(chart_payload.get("identifier") or payload.get("identifier") or "")
+                unit = unit_by_chart.get(chart_ident)
+                chart_svg, chart_html = _pie_chart(payload[chart_kind], chart_kind, unit)
                 svg_parts.extend(chart_svg)
                 html_parts.extend(chart_html)
             elif chart_kind in _CARTESIAN_CHARTS and isinstance(chart_payload, dict):
@@ -816,6 +855,17 @@ def _render_slide(
         else:
             unsupported[kind] = unsupported.get(kind, 0) + 1
             svg_parts.append(_placeholder(payload, kind))
+
+    # Pie/donut carry their unit on a sibling caption; collect it before drawing
+    # so slice labels can say "55%" instead of a bare "55".
+    unit_by_chart: dict[str, str] = {}
+    for item in slide.get("contents") or []:
+        tb = (item.get("object") or {}).get("textbox")
+        if isinstance(tb, dict):
+            ident = str(tb.get("identifier") or "")
+            text = str((tb.get("text") or {}).get("string") or "")
+            if ident.endswith("_unit") and text.startswith("单位："):
+                unit_by_chart[ident[: -len("_unit")]] = text.split("单位：", 1)[1].strip()
 
     for item in slide.get("contents") or []:
         obj = item.get("object") or {}
