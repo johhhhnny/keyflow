@@ -167,6 +167,60 @@ def _cmd_compile(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_assets(args: argparse.Namespace) -> int:
+    """Inventory the deck's bitmaps, or record where a new one came from."""
+    from keyflow.assets import add_asset, check_assets, iter_image_refs, load_manifest
+
+    deck_path = Path(args.input).expanduser()
+    raw = _load_json(str(deck_path))
+    base = Path(args.asset_root).expanduser() if getattr(args, "asset_root", None) else deck_path.resolve().parent
+
+    if args.add:
+        try:
+            entry, src = add_asset(
+                base,
+                args.add,
+                kind=args.kind or "user",
+                prompt=args.prompt,
+                model=args.model,
+                source_url=args.source_url,
+                license=args.license,
+                name=args.name,
+            )
+        except ValueError as exc:
+            print(f"assets: {exc}", file=sys.stderr)
+            return 1
+        print(json.dumps({"added": entry.to_dict(), "use_as": src}, ensure_ascii=False, indent=2))
+        return 0
+
+    manifest = load_manifest(base)
+    tracked = {str(a.get("src")): a for a in manifest.get("assets", [])}
+    refs = iter_image_refs(raw)
+    rows = []
+    for ref in refs:
+        entry = tracked.get(ref["src"])
+        if ref["src"].startswith("data:"):
+            status = "inline"
+        elif not (base / ref["src"]).is_file():
+            status = "missing"
+        elif entry is None:
+            status = "untracked"
+        else:
+            status = f"{entry.get('kind', 'tracked')}"
+        rows.append({"scene": ref["scene"], "object": ref["object"], "src": ref["src"], "status": status})
+
+    findings = check_assets(raw, base)
+    payload = {
+        "assets_dir": str(base / "assets"),
+        "images": rows,
+        "manifest_entries": len(manifest.get("assets", [])),
+        "findings": findings,
+        "errors": sum(1 for f in findings if f["severity"] == "error"),
+    }
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
+    return 1 if args.check and payload["errors"] else 0
+
+
 def _cmd_sample(args: argparse.Namespace) -> int:
     """Compile only the first N scenes so a deck can be approved before the rest exists."""
     raw = _load_json(args.input)
@@ -230,12 +284,19 @@ def _cmd_verify(args: argparse.Namespace) -> int:
     out_dir = Path(args.output_dir).expanduser()
     out_dir.mkdir(parents=True, exist_ok=True)
     keyx = out_dir / "deck.keyx"
-    compile_deck(
-        raw,
-        keyx,
-        theme_override=args.theme,
-        asset_root=(Path(args.asset_root).expanduser() if getattr(args, "asset_root", None) else Path(args.input).resolve().parent),
-    )
+    asset_root = (Path(args.asset_root).expanduser() if getattr(args, "asset_root", None)
+                  else Path(args.input).resolve().parent)
+    from keyflow.assets import check_assets
+
+    asset_findings = check_assets(raw, asset_root)
+    asset_errors = [f for f in asset_findings if f["severity"] == "error"]
+    if asset_errors:
+        # A missing bitmap cannot be compiled, so say which one instead of a traceback.
+        print(json.dumps({"compiled": False,
+                          "assets": {"findings": asset_findings, "errors": len(asset_errors)}},
+                         ensure_ascii=False, indent=2))
+        return 1
+    compile_deck(raw, keyx, theme_override=args.theme, asset_root=asset_root)
 
     from keyflow.render.contact import build_contact_sheet, inspect_slides
 
@@ -264,6 +325,7 @@ def _cmd_verify(args: argparse.Namespace) -> int:
             })
 
     problems = [f for f in findings if f["severity"] == "error"]
+    problems += [f for f in asset_findings if f["severity"] == "error"]
     payload = {
         "keyx": str(keyx),
         "preview": str(preview.html_path),
@@ -273,6 +335,8 @@ def _cmd_verify(args: argparse.Namespace) -> int:
         "unsupported": dict(preview.unsupported),
         "slides_report": findings,
         "audit": {"passed": report.passed, "errors": len(report.errors), "warnings": len(report.warnings)},
+        "assets": {"findings": asset_findings,
+                   "errors": sum(1 for f in asset_findings if f["severity"] == "error")},
         "vision": vision,
     }
     print(json.dumps(payload, ensure_ascii=False, indent=2))
@@ -403,6 +467,19 @@ def build_parser() -> argparse.ArgumentParser:
         help="Treat visual audit warnings as errors and block compilation if any fail.",
     )
     p_comp.set_defaults(func=_cmd_compile)
+
+    p_assets = sub.add_parser("assets", help="Inventory the deck's images, record a new one, or check provenance.")
+    p_assets.add_argument("-i", "--input", required=True, help="Path to storyboard JSON.")
+    p_assets.add_argument("--asset-root", help="Deck base directory (default: the storyboard's own directory).")
+    p_assets.add_argument("--check", action="store_true", help="Exit non-zero when any finding is an error.")
+    p_assets.add_argument("--add", help="Copy a bitmap into assets/ and record where it came from.")
+    p_assets.add_argument("--kind", choices=["generated", "stock", "screenshot", "user", "diagram"], help="Origin of the added image.")
+    p_assets.add_argument("--prompt", help="Prompt used to generate the image (required for --kind generated).")
+    p_assets.add_argument("--model", help="Model that generated the image (required for --kind generated).")
+    p_assets.add_argument("--source-url", help="Where a stock/otherwise sourced image came from.")
+    p_assets.add_argument("--license", help="License or usage note for the image.")
+    p_assets.add_argument("--name", help="Filename to use inside assets/ (default: the source filename).")
+    p_assets.set_defaults(func=_cmd_assets)
 
     p_sample = sub.add_parser("sample", help="Compile only the first N scenes so a deck can be approved before it is finished.")
     p_sample.add_argument("-i", "--input", required=True, help="Path to storyboard JSON.")

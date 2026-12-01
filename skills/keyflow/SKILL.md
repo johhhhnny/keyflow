@@ -113,6 +113,20 @@ Do not author twelve slides blind.
 
 If `verify --vision` reports `"rasterizer": null`, no headless browser was found: point the user at `contact.html` rather than silently dropping the check.
 
+## Images: Record The Origin, Never Fake The Picture
+
+Every `image` an object points at must have a manifest entry in `assets/manifest.json`:
+
+```bash
+keyflow assets -i deck.json                     # what the deck references, and its status
+keyflow assets -i deck.json --add hero.png --kind generated --prompt "..." --model "..."
+keyflow assets -i deck.json --check             # error-level findings exit non-zero
+```
+
+`--kind` is one of `generated` / `stock` / `screenshot` / `user` / `diagram`. Generated images **must** record `--prompt` and `--model`; the command refuses otherwise. Replacing a file without re-adding it is `asset_changed` and fails the check.
+
+**When you cannot produce the image, say so and stop.** No local drawing, no gradient rectangle passed off as a hero image, no placeholder that reads as a finished slide. Report which slide needs what, and what blocked generation (no key, model lacks image support, gateway error). A deck with an honest hole is reviewable; a deck with a fake picture is not.
+
 ## Stage 2: Progressive Pacing, Quality-Gated Compile & Fidelity Loop
 
 Once the Stage 1 topology satisfies your Stage 0 narrative check, run the **2-tier verification loop**:

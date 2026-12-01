@@ -273,6 +273,21 @@ uv run keyflow style stamp slate_dark three_up -o draft.json   # stamp a compila
 
 Styles are plain JSON in `keyflow/styles/`; copy one and edit it to add your own — no code change required.
 
+### Image Assets: Every Picture Says Where It Came From
+
+Once a bitmap is bytes, a generated image, a stock photo, a screenshot and a hand-drawn sketch look identical. `keyflow assets` makes the deck account for itself:
+
+```bash
+keyflow assets -i deck.json                      # list every reference and its status
+keyflow assets -i deck.json --add hero.png --kind generated \
+  --prompt "dark blue gradient, no text" --model gpt-image-1
+keyflow assets -i deck.json --check              # non-zero on errors, fits CI
+```
+
+The manifest (`assets/manifest.json`) records `sha256`, size, origin (`generated`/`stock`/`screenshot`/`user`/`diagram`), and for generated images the prompt and model. Errors: missing file, changed file, generated without provenance. Warnings: untracked file, orphan entry, inline data URI nobody can trace. `keyflow verify` runs the same checks.
+
+**Hard rule: never fake a substitute.** If generation is unavailable — no key, model can't do it, gateway errors — stop and tell the user this slide needs an image that cannot be produced right now. Do not draw a stand-in, drop in a grey box, or pretend the step happened.
+
 ### Themes, Card Elements & Global Flow Ribbon
 
 - **3 Textured 1920×1080 Themes** (via top-level `"theme"` or `--theme`):

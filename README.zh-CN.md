@@ -280,6 +280,32 @@ uv run keyflow style stamp slate_dark three_up -o draft.json   # 生成可直接
 
 `style stamp` 出的骨架自带 `"style"` 声明、合法的 geometry 和占位文案，改完文字即可 `compile`。风格文件是纯 JSON（`keyflow/styles/*.json`），可以复制一份改成自己的——加风格不需要改代码。
 
+### 图片资产：每张图都要交代出处
+
+图片一旦变成字节，生成图、图库图、截图、手绘就长得一模一样。`keyflow assets` 让 deck 自己交代：
+
+```bash
+keyflow assets -i deck.json                      # 列出每张图的引用与状态（tracked/missing/untracked/inline）
+keyflow assets -i deck.json --add hero.png --kind generated \
+  --prompt "深蓝渐变背景，无文字" --model gpt-image-1   # 复制进 assets/ 并记账
+keyflow assets -i deck.json --check              # 有错误则非 0，可挂 CI
+```
+
+清单落在 `assets/manifest.json`：`sha256`、字节数、来源类别（`generated`/`stock`/`screenshot`/`user`/`diagram`）、生成图还必须记 prompt 与模型。检查项：
+
+| 代码 | 严重度 | 含义 |
+|---|---|---|
+| `missing_asset` | error | 引用指向的文件不存在 |
+| `asset_changed` | error | 文件与记录的 sha256 不符（图被换了没更新清单） |
+| `unproven_generation` | error | 标为 generated 却没记 prompt/model |
+| `untracked_asset` | warning | 文件在，但清单里没有出处 |
+| `orphan_manifest_entry` | warning | 清单里有，文件没了 |
+| `inline_without_provenance` | warning | data URI 内嵌图，无处可查 |
+
+`keyflow verify` 会一并跑这套检查；缺图会直接报出是哪张，而不是抛异常。
+
+**硬规则：不要伪造替代品。** 生成不可用（无 key、模型不支持、网关报错）时，停下来告诉用户"这一页需要一张图，现在生成不了"，不要用本地绘制、色块或占位图冒充成品，也不要把这一步假装做完了。
+
 ### 主题配色、卡片元素与全局导航
 
 - **3 套 1920×1080 纹理主题**（通过顶层 `"theme"` 或 `--theme` 参数切换）：
