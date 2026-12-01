@@ -6,6 +6,36 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [Unreleased]
+
+### Changed: the health-check follow-ups
+
+Four items from the repo sweep, in the order they were agreed.
+
+**Gates.** `ruff` (E/F/I/UP/B, line length 120) and `pyright` run in CI before the
+suite, so lint and type drift fail a build instead of accumulating. pyright went
+from 184 errors to zero: the 157 that were the `.keyx` wire models' `Override[T]`
+annotations are marked as an untyped boundary in the four modules that build those
+models, and the rest were real — a 0..1 float compared against 128 when deciding
+whether a palette's background is dark, an `ObjectPacer` type that disagreed with
+every implementation, three optional geometries dereferenced without a check.
+
+**Charts.** `_make_vector_chart_objects` was one 1,005-line function. It is now a
+58-line dispatcher over nine emitters (pie, radar, progress bars, football field,
+horizontal bars, columns, stacked columns, waterfall, line/area/scatter), with the
+shared axes and grid left in `_vector_cartesian`. Golden decks hash identically.
+
+**MCP.** The server exposed eight tools while the CLI had thirteen. `list_styles`,
+`assets_report`, `compile_sample` and `verify_deck` close the gap; `list_palettes`
+is the primary name with `list_themes` kept as an alias. Slide selection moved to
+`keyflow/sampling.py` so the CLI and the server pick frames the same way.
+
+**Validation tests.** 37 negative cases assert on the message, not just
+`valid=False`: unknown keys, palette presets and hex, claims, ids, frames, chart
+and table bounds, grid, shadow/reflection, palette files. `validation.py` coverage
+73% -> 88%, `references.py` 75% -> 84%, package 85% -> 87%. Unknown-key errors now
+name the object by id rather than index.
+
 ## [0.5.0] - 2026-12-01
 
 ### Changed: `theme` is `palette` now
