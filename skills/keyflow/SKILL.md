@@ -97,6 +97,13 @@ Translate the Stage 0 brief into clean Stage 1 scenes. Do **not** hand-write `fr
 
 ---
 
+## Review Loop: Sample First, Then The Whole Deck
+
+Do not author twelve slides blind.
+
+- `keyflow sample -i deck.json -n 3 -o out/sample` compiles only the first N slides (frames, not scenes) and writes `sample.html` — judge style, type scale and density here before writing more.
+- `keyflow verify -i deck.json -o out/verify` compiles the whole deck, writes `contact.html` (every slide as a thumbnail on one page) and prints a per-slide report: empty slides, slides with no textbox, kinds the preview cannot draw, type below 14pt. It exits non-zero on those findings.
+
 ## Stage 2: Progressive Pacing, Quality-Gated Compile & Fidelity Loop
 
 Once the Stage 1 topology satisfies your Stage 0 narrative check, run the **2-tier verification loop**:
