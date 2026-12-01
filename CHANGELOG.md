@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
-## [Unreleased]
+## [0.4.2] - 2026-12-01
 
 ### Fixed: pie/donut slice labels
 
@@ -280,3 +280,4 @@ when a declared field has no consumer -- the trap `elevation_shadow` fell into.
   - Initial `pytest` suite and GitHub Actions CI matrix across Ubuntu & macOS (Python 3.13 / 3.14).
 [0.4.0]: https://github.com/johhhhnny/keyflow/releases/tag/v0.4.0
 [0.4.1]: https://github.com/johhhhnny/keyflow/releases/tag/v0.4.1
+[0.4.2]: https://github.com/johhhhnny/keyflow/releases/tag/v0.4.2
