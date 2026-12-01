@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
-## [Unreleased]
+## [0.5.0] - 2026-12-01
 
 ### Changed: `theme` is `palette` now
 
@@ -353,3 +353,4 @@ when a declared field has no consumer -- the trap `elevation_shadow` fell into.
 [0.4.0]: https://github.com/johhhhnny/keyflow/releases/tag/v0.4.0
 [0.4.1]: https://github.com/johhhhnny/keyflow/releases/tag/v0.4.1
 [0.4.2]: https://github.com/johhhhnny/keyflow/releases/tag/v0.4.2
+[0.5.0]: https://github.com/johhhhnny/keyflow/releases/tag/v0.5.0
