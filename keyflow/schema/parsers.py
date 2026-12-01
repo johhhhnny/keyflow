@@ -247,7 +247,11 @@ def parse_deck(raw: dict[str, Any]) -> DeckSpec:
                     text=str(obj_raw["text"]) if obj_raw.get("text") else None,
                     font_size=float(obj_raw["font_size"]) if obj_raw.get("font_size") is not None else None,
                     bold=obj_raw.get("bold"),
+                    italic=obj_raw.get("italic"),
                     align=obj_raw.get("align", "center"),
+                    tracking=float(obj_raw["tracking"]) if obj_raw.get("tracking") is not None else None,
+                    line_spacing=float(obj_raw["line_spacing"]) if obj_raw.get("line_spacing") is not None else None,
+                    font_name=str(obj_raw["font_name"]) if obj_raw.get("font_name") else None,
                     fill_hex=str(obj_raw["fill_hex"]) if obj_raw.get("fill_hex") else None,
                     border_hex=str(obj_raw["border_hex"]) if obj_raw.get("border_hex") else None,
                     color_hex=str(obj_raw["color_hex"]) if obj_raw.get("color_hex") else None,
@@ -272,8 +276,10 @@ def parse_deck(raw: dict[str, Any]) -> DeckSpec:
                         TextRunSpec(
                             text=str(r.get("text", "")),
                             bold=r.get("bold"),
+                            italic=r.get("italic"),
                             color_hex=str(r["color_hex"]) if r.get("color_hex") else None,
                             font_size=float(r["font_size"]) if r.get("font_size") is not None else None,
+                            tracking=float(r["tracking"]) if r.get("tracking") is not None else None,
                         )
                         for r in obj_raw.get("runs", [])
                         if isinstance(r, dict)

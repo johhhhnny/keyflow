@@ -228,7 +228,8 @@ KeyFlow 的版式与分页规则围绕以下几个实际体验问题而定：
 - **`type_scale`**：唯一允许的字号阶梯，例如 `92, 58, 40, 28, 22, 18`。
 - **`density`**：`max_objects`（一页对象上限）、`max_cards`（卡片上限）、`hero_max_objects` / `hero_font_size`（全幅主张页的独立配额）。
 - **`allowed_kinds`**：这套风格承载的原语白名单（例如 `paper_light` 不含 `callout`）。
-- **`blueprints`**：可复用的构图，例如 `hero_statement`（主张＋强调线＋数字锚点）、`split_evidence`（左论点右证据）、`three_up`、`image_hero`。
+- **`blueprints`**：可复用的构图，例如 `hero_statement`（主张＋强调线＋数字锚点）、`split_evidence`（左论点右证据）、`three_up`、`image_hero`，以及每套风格各有的签名构图（`exhibit`、`side_rail`、`method_flow`、`hero_metric`、`pull_quote`、`banner_opener`）。
+- **`typography`**：`line_spacing`（行距倍数）、`title_tracking` / `body_tracking`（字距，负值收紧）、`title_font`。文本框与 run 都可以用 `tracking` / `line_spacing` / `italic` / `font_name` 单独覆盖——风格之间的差别因此不止于配色。
 
 声明 `style` 后，`theme` 会自动继承该风格的主题（显式写 `theme` 则以显式值为准）。`audit` 因此多出三条检查：
 

@@ -885,6 +885,14 @@
                         "type": "number",
                         "minimum": 10,
                         "maximum": 140
+                      },
+                      "italic": {
+                        "type": "boolean"
+                      },
+                      "tracking": {
+                        "type": "number",
+                        "minimum": -20,
+                        "maximum": 40
                       }
                     }
                   }
@@ -959,6 +967,26 @@
                     }
                   ],
                   "description": "Mirrored copy under the object (fades down 40% of its height, at most 120pt)."
+                },
+                "italic": {
+                  "type": "boolean",
+                  "description": "Italic text (textbox/shape label)."
+                },
+                "tracking": {
+                  "type": "number",
+                  "minimum": -20,
+                  "maximum": 40,
+                  "description": "Letter spacing in points; negative tightens."
+                },
+                "line_spacing": {
+                  "type": "number",
+                  "minimum": 0.7,
+                  "maximum": 3.0,
+                  "description": "Line height as a multiple of font size."
+                },
+                "font_name": {
+                  "type": "string",
+                  "description": "Per-object font family override."
                 }
               }
             }

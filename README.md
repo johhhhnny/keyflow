@@ -237,7 +237,8 @@ Nine ship built in: `slate_dark` (dark technical/data), `paper_light` (light edi
 - **`type_scale`** — the only sizes allowed, e.g. `92, 58, 40, 28, 22, 18`.
 - **`density`** — `max_objects`, `max_cards`, plus `hero_max_objects` / `hero_font_size` for full-bleed statement slides.
 - **`allowed_kinds`** — the primitives this direction carries (`paper_light` drops `callout`).
-- **`blueprints`** — reusable compositions such as `hero_statement`, `split_evidence`, `three_up`, `image_hero`.
+- **`blueprints`** — reusable compositions such as `hero_statement`, `split_evidence`, `three_up`, `image_hero`, plus one signature composition per ported style (`exhibit`, `side_rail`, `method_flow`, `hero_metric`, `pull_quote`, `banner_opener`).
+- **`typography`** — `line_spacing`, `title_tracking` / `body_tracking`, `title_font`, applied to text that does not override them (`tracking`, `line_spacing`, `italic`, `font_name` work per textbox and per run).
 
 Naming a `style` also supplies its `theme` unless the deck sets one explicitly. The audit grows three checks: `style_type_scale` (a size off the ladder), `style_primitive` (a kind the style does not carry), `style_density` (a slide past its quota).
 

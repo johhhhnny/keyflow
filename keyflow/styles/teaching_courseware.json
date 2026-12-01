@@ -257,6 +257,71 @@
           }
         }
       ]
+    },
+    {
+      "id": "pull_quote",
+      "description": "引文页：一句大字引文加侧边注释，用来停一下、强调一个判断",
+      "objects": [
+        {
+          "id": "quote_bar",
+          "kind": "shape",
+          "shape_type": "rect",
+          "fill_hex": "#0B2E6D",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.18,
+            "width": 0.006,
+            "height": 0.3
+          }
+        },
+        {
+          "id": "quote_text",
+          "kind": "textbox",
+          "text": "“一句话值得停下来读三遍的结论。”",
+          "font_size": 38,
+          "align": "left",
+          "color_hex": "#0B2E6D",
+          "geometry": {
+            "x": 0.1,
+            "y": 0.18,
+            "width": 0.56,
+            "height": 0.3
+          }
+        },
+        {
+          "id": "quote_note",
+          "kind": "textbox",
+          "text": "补充：这句话的适用范围与例外",
+          "font_size": 18,
+          "align": "left",
+          "color_hex": "#4B5563",
+          "geometry": {
+            "x": 0.72,
+            "y": 0.2,
+            "width": 0.22,
+            "height": 0.2
+          }
+        },
+        {
+          "id": "quote_source",
+          "kind": "textbox",
+          "text": "— 出处 / 讲课人",
+          "font_size": 18,
+          "align": "left",
+          "color_hex": "#6B7280",
+          "geometry": {
+            "x": 0.1,
+            "y": 0.56,
+            "width": 0.4,
+            "height": 0.05
+          }
+        }
+      ]
     }
-  ]
+  ],
+  "typography": {
+    "line_spacing": 1.55,
+    "title_tracking": 0.2,
+    "body_tracking": 0.5
+  }
 }

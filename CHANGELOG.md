@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [Unreleased]
+
+### Added: typography, so styles differ by more than color
+
+The `.keyx` format always carried `CharacterProperties.tracking` / `italic` and
+`ParagraphProperties.line_spacing`; the DSL exposed none of them, which is why
+the ported styles all looked alike once the palette was normalized. Text boxes
+now accept `tracking`, `line_spacing`, `italic` and `font_name`, runs accept
+`italic` and `tracking`, and a style can set `typography` defaults
+(`line_spacing`, `title_tracking`, `body_tracking`, `title_font`) that the
+compiler fills in for text that does not override them.
+
+Each ported style also gained one signature blueprint that only works in its own
+direction: `exhibit`, `side_rail`, `method_flow`, `hero_metric`, `pull_quote`,
+`banner_opener`. Blueprints: 28 -> 34.
+
 ## [0.4.1] - 2026-12-01
 
 ### Added: ported styles from codex-ppt-skill

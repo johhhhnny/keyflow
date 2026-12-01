@@ -147,8 +147,10 @@ class PlacedRun:
 
     text: str
     bold: bool | None = None
+    italic: bool | None = None
     color_hex: str | None = None
     font_size: float | None = None
+    tracking: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -158,7 +160,11 @@ class PlacedTextbox:
     rect: BoxRect
     font_size: float = 28.0
     bold: bool = False
+    italic: bool = False
     align: str = "center"
+    tracking: float | None = None
+    line_spacing: float | None = None
+    font_name: str | None = None
     color_hex: str | None = None
     fill_hex: str | None = None
     runs: tuple[PlacedRun, ...] = ()

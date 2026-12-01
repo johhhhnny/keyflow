@@ -4,10 +4,32 @@
   "theme": "clean_professional",
   "best_for": "产品/运营汇报、方案评审、需要同时清晰与克制的一般商务场景",
   "visual_direction": "白底、一个蓝色焦点、青色次强调、琥珀只在风险处出现；卡片留白充足，数字比形容词重要",
-  "type_scale": [56, 40, 30, 22, 18],
-  "grid": { "columns": 12, "gap": 24 },
-  "density": { "max_objects": 9, "max_cards": 5, "hero_max_objects": 6, "hero_font_size": 50 },
-  "allowed_kinds": ["card", "callout", "textbox", "shape", "chart", "table", "image"],
+  "type_scale": [
+    56,
+    40,
+    30,
+    22,
+    18
+  ],
+  "grid": {
+    "columns": 12,
+    "gap": 24
+  },
+  "density": {
+    "max_objects": 9,
+    "max_cards": 5,
+    "hero_max_objects": 6,
+    "hero_font_size": 50
+  },
+  "allowed_kinds": [
+    "card",
+    "callout",
+    "textbox",
+    "shape",
+    "chart",
+    "table",
+    "image"
+  ],
   "provenance": "codex-ppt-skill references/清爽专业风.md (MIT) — palette and avoidance rules ported; type scale, density and blueprints authored for KeyFlow",
   "blueprints": [
     {
@@ -21,7 +43,12 @@
           "font_size": 40,
           "align": "left",
           "color_hex": "#0F172A",
-          "geometry": { "x": 0.06, "y": 0.10, "width": 0.70, "height": 0.12 }
+          "geometry": {
+            "x": 0.06,
+            "y": 0.1,
+            "width": 0.7,
+            "height": 0.12
+          }
         },
         {
           "id": "claim_note",
@@ -30,7 +57,12 @@
           "font_size": 22,
           "align": "left",
           "color_hex": "#475569",
-          "geometry": { "x": 0.06, "y": 0.24, "width": 0.60, "height": 0.06 }
+          "geometry": {
+            "x": 0.06,
+            "y": 0.24,
+            "width": 0.6,
+            "height": 0.06
+          }
         },
         {
           "id": "proof_1",
@@ -39,7 +71,12 @@
           "label": "证据一",
           "metric": "38%",
           "sublabel": "同比",
-          "geometry": { "x": 0.06, "y": 0.40, "width": 0.42, "height": 0.34 }
+          "geometry": {
+            "x": 0.06,
+            "y": 0.4,
+            "width": 0.42,
+            "height": 0.34
+          }
         },
         {
           "id": "proof_2",
@@ -47,7 +84,12 @@
           "label": "证据二",
           "metric": "2.1×",
           "sublabel": "对比基线",
-          "geometry": { "x": 0.52, "y": 0.40, "width": 0.42, "height": 0.34 }
+          "geometry": {
+            "x": 0.52,
+            "y": 0.4,
+            "width": 0.42,
+            "height": 0.34
+          }
         }
       ]
     },
@@ -62,7 +104,12 @@
           "font_size": 30,
           "align": "left",
           "color_hex": "#0F172A",
-          "geometry": { "x": 0.06, "y": 0.08, "width": 0.60, "height": 0.08 }
+          "geometry": {
+            "x": 0.06,
+            "y": 0.08,
+            "width": 0.6,
+            "height": 0.08
+          }
         },
         {
           "id": "kpi_1",
@@ -70,7 +117,12 @@
           "label": "收入",
           "metric": "¥12.4M",
           "sublabel": "+18% QoQ",
-          "geometry": { "x": 0.06, "y": 0.30, "width": 0.28, "height": 0.36 }
+          "geometry": {
+            "x": 0.06,
+            "y": 0.3,
+            "width": 0.28,
+            "height": 0.36
+          }
         },
         {
           "id": "kpi_2",
@@ -78,7 +130,12 @@
           "label": "毛利",
           "metric": "42%",
           "sublabel": "+3.1pt",
-          "geometry": { "x": 0.36, "y": 0.30, "width": 0.28, "height": 0.36 }
+          "geometry": {
+            "x": 0.36,
+            "y": 0.3,
+            "width": 0.28,
+            "height": 0.36
+          }
         },
         {
           "id": "kpi_3",
@@ -86,7 +143,12 @@
           "label": "流失",
           "metric": "1.8%",
           "sublabel": "-0.4pt",
-          "geometry": { "x": 0.66, "y": 0.30, "width": 0.28, "height": 0.36 }
+          "geometry": {
+            "x": 0.66,
+            "y": 0.3,
+            "width": 0.28,
+            "height": 0.36
+          }
         }
       ]
     },
@@ -99,28 +161,48 @@
           "kind": "shape",
           "shape_type": "rect",
           "fill_hex": "#CBD5E1",
-          "geometry": { "x": 0.08, "y": 0.34, "width": 0.84, "height": 0.002 }
+          "geometry": {
+            "x": 0.08,
+            "y": 0.34,
+            "width": 0.84,
+            "height": 0.002
+          }
         },
         {
           "id": "step_1",
           "kind": "card",
           "label": "入选",
           "metric": "01",
-          "geometry": { "x": 0.06, "y": 0.40, "width": 0.20, "height": 0.26 }
+          "geometry": {
+            "x": 0.06,
+            "y": 0.4,
+            "width": 0.2,
+            "height": 0.26
+          }
         },
         {
           "id": "step_2",
           "kind": "card",
           "label": "试点",
           "metric": "02",
-          "geometry": { "x": 0.28, "y": 0.40, "width": 0.20, "height": 0.26 }
+          "geometry": {
+            "x": 0.28,
+            "y": 0.4,
+            "width": 0.2,
+            "height": 0.26
+          }
         },
         {
           "id": "step_3",
           "kind": "card",
           "label": "放量",
           "metric": "03",
-          "geometry": { "x": 0.50, "y": 0.40, "width": 0.20, "height": 0.26 }
+          "geometry": {
+            "x": 0.5,
+            "y": 0.4,
+            "width": 0.2,
+            "height": 0.26
+          }
         },
         {
           "id": "step_4",
@@ -128,7 +210,12 @@
           "variant": "accent",
           "label": "沉淀",
           "metric": "04",
-          "geometry": { "x": 0.72, "y": 0.40, "width": 0.20, "height": 0.26 }
+          "geometry": {
+            "x": 0.72,
+            "y": 0.4,
+            "width": 0.2,
+            "height": 0.26
+          }
         },
         {
           "id": "takeaway",
@@ -137,9 +224,106 @@
           "font_size": 22,
           "align": "left",
           "color_hex": "#475569",
-          "geometry": { "x": 0.06, "y": 0.74, "width": 0.80, "height": 0.07 }
+          "geometry": {
+            "x": 0.06,
+            "y": 0.74,
+            "width": 0.8,
+            "height": 0.07
+          }
+        }
+      ]
+    },
+    {
+      "id": "side_rail",
+      "description": "左侧竖排编号栏：大号编号贴边，右侧是论点与两条证据——打破居中卡片感",
+      "objects": [
+        {
+          "id": "rail_index",
+          "kind": "textbox",
+          "text": "02",
+          "font_size": 56,
+          "align": "left",
+          "color_hex": "#2563EB",
+          "geometry": {
+            "x": 0.04,
+            "y": 0.1,
+            "width": 0.12,
+            "height": 0.16
+          }
+        },
+        {
+          "id": "rail_line",
+          "kind": "shape",
+          "shape_type": "rect",
+          "fill_hex": "#CBD5E1",
+          "geometry": {
+            "x": 0.17,
+            "y": 0.1,
+            "width": 0.002,
+            "height": 0.62
+          }
+        },
+        {
+          "id": "rail_claim",
+          "kind": "textbox",
+          "text": "一句话主张写在编号右侧",
+          "font_size": 40,
+          "align": "left",
+          "color_hex": "#0F172A",
+          "geometry": {
+            "x": 0.22,
+            "y": 0.12,
+            "width": 0.68,
+            "height": 0.12
+          }
+        },
+        {
+          "id": "rail_body",
+          "kind": "textbox",
+          "text": "一段完整句子，说明这个编号在论证里的位置与前提。",
+          "font_size": 22,
+          "align": "left",
+          "color_hex": "#475569",
+          "geometry": {
+            "x": 0.22,
+            "y": 0.28,
+            "width": 0.6,
+            "height": 0.16
+          }
+        },
+        {
+          "id": "rail_evidence",
+          "kind": "card",
+          "label": "关键证据",
+          "geometry": {
+            "x": 0.22,
+            "y": 0.52,
+            "width": 0.3,
+            "height": 0.22
+          },
+          "metric": "38%",
+          "sublabel": "同比"
+        },
+        {
+          "id": "rail_note",
+          "kind": "textbox",
+          "text": "注：口径与样本说明",
+          "font_size": 18,
+          "align": "left",
+          "color_hex": "#64748B",
+          "geometry": {
+            "x": 0.22,
+            "y": 0.78,
+            "width": 0.6,
+            "height": 0.05
+          }
         }
       ]
     }
-  ]
+  ],
+  "typography": {
+    "line_spacing": 1.35,
+    "title_tracking": -0.4,
+    "body_tracking": 0.0
+  }
 }

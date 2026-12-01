@@ -261,5 +261,10 @@
         }
       ]
     }
-  ]
+  ],
+  "typography": {
+    "line_spacing": 1.3,
+    "title_tracking": 0.5,
+    "body_tracking": 0.2
+  }
 }

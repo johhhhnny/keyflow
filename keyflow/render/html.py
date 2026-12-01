@@ -179,12 +179,21 @@ def _text_box(tb: Mapping[str, Any]) -> str:
     weight = 700 if chars.get("bold") else 400
     family = _family(chars.get("font_name"))
     opacity = _num(tb.get("opacity"), 1.0)
+    tracking = _num(chars.get("tracking"), 0.0)
+    line_spacing = paragraph.get("line_spacing") or {}
+    leading = _num(line_spacing.get("value"), 0.0) if isinstance(line_spacing, dict) else 0.0
     style = (
         f"left:{_fmt(x)}px;top:{_fmt(y)}px;width:{_fmt(width)}px;height:{_fmt(height)}px;"
         f"justify-content:{justify};align-items:{align_items};color:{color};"
         f"font-size:{_fmt(font_size)}px;font-weight:{weight};font-family:{family};"
         f"opacity:{_fmt(opacity)}"
     )
+    if tracking:
+        style += f";letter-spacing:{_fmt(tracking)}px"
+    if leading:
+        style += f";line-height:{_fmt(leading)}"
+    if chars.get("italic"):
+        style += ";font-style:italic"
     shadow = _shadow_css(tb)
     if shadow:
         style += f";filter:{shadow}"
@@ -201,8 +210,14 @@ def _text_box(tb: Mapping[str, Any]) -> str:
             r_color = _color_of(r_style.get("character_fill")) or color
             r_size = _num(r_style.get("font_size"), font_size)
             r_weight = 700 if r_style.get("bold") else weight
+            r_extra = ""
+            if r_style.get("italic"):
+                r_extra += ";font-style:italic"
+            r_tracking = _num(r_style.get("tracking"), 0.0)
+            if r_tracking:
+                r_extra += f";letter-spacing:{_fmt(r_tracking)}px"
             body.append(
-                f'<span style="color:{r_color};font-size:{_fmt(r_size)}px;font-weight:{r_weight}">'
+                f'<span style="color:{r_color};font-size:{_fmt(r_size)}px;font-weight:{r_weight}{r_extra}">'
                 f'{escape(str(run.get("string") or ""))}</span>'
             )
         return f'<div class="tb" style="{style}">{"".join(body)}</div>'

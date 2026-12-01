@@ -126,6 +126,31 @@ def _validate_table_merges(
             break
 
 
+_TRACKING_RANGE = (-20.0, 40.0)
+_LINE_SPACING_RANGE = (0.7, 3.0)
+
+
+def _validate_typography(obj: dict[str, Any], where: str, errors: list[str]) -> None:
+    """Tracking, leading and per-object font family: cheap to check, very visible when wrong."""
+    tracking = obj.get("tracking")
+    if tracking is not None:
+        val = _as_float(tracking)
+        if val is None or not (_TRACKING_RANGE[0] <= val <= _TRACKING_RANGE[1]):
+            errors.append(f"{where}.tracking: must be a number in [{_TRACKING_RANGE[0]:g}, {_TRACKING_RANGE[1]:g}].")
+    spacing = obj.get("line_spacing")
+    if spacing is not None:
+        val = _as_float(spacing)
+        if val is None or not (_LINE_SPACING_RANGE[0] <= val <= _LINE_SPACING_RANGE[1]):
+            errors.append(
+                f"{where}.line_spacing: must be a number in [{_LINE_SPACING_RANGE[0]:g}, {_LINE_SPACING_RANGE[1]:g}]."
+            )
+    if obj.get("italic") is not None and not isinstance(obj["italic"], bool):
+        errors.append(f"{where}.italic: must be a boolean.")
+    font_name = obj.get("font_name")
+    if font_name is not None and (not isinstance(font_name, str) or not font_name.strip()):
+        errors.append(f"{where}.font_name: must be a non-empty string.")
+
+
 def _validate_text_runs(runs: Any, path: str, errors: list[str]) -> None:
     """Validate an inline rich-text run list (styled spans inside one textbox)."""
     if not isinstance(runs, list) or not runs:
@@ -407,6 +432,7 @@ def _validate_canvas_scene(
                     warnings,
                 )
         elif kind == "textbox":
+            _validate_typography(obj, f"{prefix}.objects['{oid}']", errors)
             runs = obj.get("runs")
             if runs is not None:
                 _validate_text_runs(runs, f"{prefix}.objects['{oid}']", errors)

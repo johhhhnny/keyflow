@@ -21,6 +21,28 @@ Styles are data. Copy one, change the numbers, drop it back in — no code chang
 | `teaching_courseware` | teaching_courseware | navy teaching structure, light blue panels | courses, training, concept explainers |
 | `party_red` | party_red | warm ivory, Chinese red, matte gold | government / state-owned enterprise reporting |
 
+## Typography
+
+Each style can set typographic defaults that the compiler applies to any textbox
+that does not override them:
+
+| Field | Meaning |
+|---|---|
+| `line_spacing` | line height as a multiple of the font size (`1.15` consulting-dense → `1.55` courseware-airy) |
+| `title_tracking` | letter spacing in points for text at or above the second-largest scale step; negative tightens |
+| `body_tracking` | letter spacing for everything smaller |
+| `title_font` | optional family override for display text |
+
+Objects may override any of them per textbox (`tracking`, `line_spacing`,
+`italic`, `font_name`) or per run (`italic`, `tracking`). This is what makes two
+styles look different beyond color: McKinsey runs at 1.15 leading with −0.9pt
+title tracking, teaching courseware at 1.55 leading with +0.2pt.
+
+Each ported style also carries one **signature blueprint** that only makes sense
+in that direction — `exhibit` (chart + source line), `side_rail` (numbered left
+rail), `method_flow` (three-step method), `hero_metric` (one oversized number),
+`pull_quote` (editorial quote page), `banner_opener` (red banner opener).
+
 ## Ported from codex-ppt-skill
 
 Six of the twelve directions in

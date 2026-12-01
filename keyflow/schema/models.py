@@ -231,8 +231,10 @@ class TextRunSpec:
 
     text: str
     bold: bool | None = None
+    italic: bool | None = None
     color_hex: str | None = None
     font_size: float | None = None
+    tracking: float | None = None
 
 
 @dataclass(slots=True)
@@ -255,7 +257,11 @@ class CanvasObjectSpec:
     text: str | None = None
     font_size: float | None = None
     bold: bool | None = None
+    italic: bool | None = None
     align: TextAlign = "center"
+    tracking: float | None = None
+    line_spacing: float | None = None
+    font_name: str | None = None
     fill_hex: str | None = None
     border_hex: str | None = None
     color_hex: str | None = None

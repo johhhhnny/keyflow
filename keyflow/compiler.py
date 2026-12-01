@@ -96,6 +96,7 @@ from keyflow.layout import (
 )
 from keyflow.pace import pace_deck
 from keyflow.schema import DeckSpec, NodeVariant, StyleConfigSpec, parse_deck, validate_deck
+from keyflow.styles import STYLES, StyleSpec
 from keyflow.themes import ThemePreset, apply_palette_overrides, contrast_ratio, get_theme, hex_to_rgb_float
 from keyflow.tokens import (
     CHART_Y_LABEL_MAX_W_PT,
@@ -436,6 +437,7 @@ def _render_slide(
     style_config: StyleConfigSpec | None = None,
     asset_root: str | Path | None = None,
     parent_of: Mapping[str, str] | None = None,
+    style: StyleSpec | None = None,
 ) -> Slide:
     slide_prefix = f"s{slide_num}"
     contents: list[SlideObject] = []
@@ -508,19 +510,40 @@ def _render_slide(
         connector_rects[image.id] = image.rect
 
     for tb in frame.textboxes:
+        # Style typography fills in what the object left open; explicit wins.
+        eff_font = tb.font_name
+        eff_tracking = tb.tracking
+        eff_leading = tb.line_spacing
+        if style is not None:
+            typo = style.typography
+            scale = style.type_scale
+            if len(scale) > 1:
+                title_tier = scale[1]
+            else:
+                title_tier = scale[0] if scale else 0.0
+            is_title = tb.font_size >= title_tier
+            if eff_leading is None:
+                eff_leading = typo.line_spacing
+            if eff_tracking is None:
+                eff_tracking = typo.title_tracking if is_title else typo.body_tracking
+            if eff_font is None and is_title and typo.title_font:
+                eff_font = typo.title_font
         t_color = _rgba(hex_to_rgb_float(tb.color_hex)) if tb.color_hex else _rgba(theme.text_rgb)
         t_fill = Fill(color=Color(rgba=_rgba(hex_to_rgb_float(tb.fill_hex)))) if tb.fill_hex else None
         tb_obj = _make_textbox(
             f"{slide_prefix}_{tb.id}",
             tb.rect,
             tb.text,
-            font_name=theme.font_body,
+            font_name=eff_font or theme.font_body,
             font_size=tb.font_size,
             color=t_color,
             bold=tb.bold,
+            italic=getattr(tb, "italic", False),
             opacity=tb.opacity,
             fill=t_fill,
             alignment=_ALIGN_MAP.get(tb.align, AlignmentType.CENTER),
+            tracking=eff_tracking,
+            line_spacing=eff_leading,
         )
         if getattr(tb, "shadow", None) is not None and tb_obj.object.textbox is not None:
             tb_obj.object.textbox.shadow = shadow_model(tb.shadow)
@@ -533,9 +556,19 @@ def _render_slide(
                     TextRun(
                         string=run.text,
                         style=CharacterProperties(
-                            font_name=theme.font_body,
+                            font_name=tb.font_name or theme.font_body,
                             font_size=float(run.font_size or tb.font_size),
                             bold=bool(tb.bold if run.bold is None else run.bold),
+                            **(
+                                {"italic": True}
+                                if (run.italic if run.italic is not None else getattr(tb, "italic", False))
+                                else {}
+                            ),
+                            **(
+                                {"tracking": float(run.tracking if run.tracking is not None else tb.tracking)}
+                                if (run.tracking if run.tracking is not None else getattr(tb, "tracking", None)) is not None
+                                else {}
+                            ),
                             character_fill=Fill(
                                 color=Color(
                                     rgba=_rgba(hex_to_rgb_float(run.color_hex))
@@ -873,6 +906,7 @@ def compile_deck(
             deck.slide_height,
         )
         eff_style = _merge_style_config(deck.style_config, scene.style_config)
+        style_spec = STYLES.get(deck.style) if deck.style else None
         for frame in resolved_frames:
             slides.append(
                 _render_slide(
@@ -882,6 +916,7 @@ def compile_deck(
                     scene_bg,
                     style_config=eff_style,
                     asset_root=asset_root,
+                    style=style_spec,
                     parent_of={
                         obj.id: str(obj.parent)
                         for obj in scene.objects

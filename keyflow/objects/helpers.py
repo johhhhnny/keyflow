@@ -18,6 +18,8 @@ from creator_studio_doc_format.core import (
     Cell,
     CellProperties,
     CharacterProperties,
+    LineSpacingKindType,
+    LineSpacingType,
     Chart,
     ChartCategoryAxis,
     ChartColor,
@@ -186,9 +188,12 @@ def _make_textbox(
     font_size: float,
     color: RGBA,
     bold: bool = True,
+    italic: bool = False,
     opacity: float = 1.0,
     fill: Fill | None = None,
     alignment: AlignmentType = AlignmentType.CENTER,
+    tracking: float | None = None,
+    line_spacing: float | None = None,
 ) -> SlideObject:
     tb = Textbox(
         identifier=ident,
@@ -202,11 +207,20 @@ def _make_textbox(
         layout_properties=LayoutProperties(vertical_alignment=VerticalAlignmentType.CENTER),
         paragraph_properties=ParagraphProperties(
             alignment=alignment,
+            **(
+                {"line_spacing": LineSpacingType(kind=LineSpacingKindType.RELATIVE, value=float(line_spacing))}
+                if line_spacing
+                else {}
+            ),
             character_properties=CharacterProperties(
                 font_name=font_name,
                 font_size=font_size,
                 bold=bold,
                 character_fill=Fill(color=Color(rgba=color)),
+                # Only send typography overrides that were actually asked for;
+                # emitting nulls changes the golden .keyx payloads.
+                **({"italic": True} if italic else {}),
+                **({"tracking": float(tracking)} if tracking is not None else {}),
             ),
         ),
         text=Text(string=text),

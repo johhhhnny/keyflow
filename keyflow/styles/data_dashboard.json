@@ -234,6 +234,103 @@
           "sublabel": "无明显变化"
         }
       ]
+    },
+    {
+      "id": "hero_metric",
+      "description": "单一大数字：把一个指标放到最大，辅以变化值与一句话解释",
+      "objects": [
+        {
+          "id": "hero_caption",
+          "kind": "textbox",
+          "text": "本季度单客利润",
+          "font_size": 22,
+          "align": "left",
+          "color_hex": "#64748B",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.1,
+            "width": 0.5,
+            "height": 0.06
+          }
+        },
+        {
+          "id": "hero_number",
+          "kind": "textbox",
+          "text": "-19%",
+          "font_size": 56,
+          "align": "left",
+          "color_hex": "#EF4444",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.18,
+            "width": 0.5,
+            "height": 0.2
+          }
+        },
+        {
+          "id": "hero_delta",
+          "kind": "textbox",
+          "text": "环比下降 4.2pt，连续三个季度为负",
+          "font_size": 22,
+          "align": "left",
+          "color_hex": "#0F172A",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.42,
+            "width": 0.5,
+            "height": 0.08
+          }
+        },
+        {
+          "id": "hero_series",
+          "kind": "chart",
+          "chart": {
+            "chart_type": "column",
+            "categories": [
+              "Q1",
+              "Q2",
+              "Q3",
+              "Q4"
+            ],
+            "series": [
+              {
+                "name": "单客利润",
+                "values": [
+                  8,
+                  6,
+                  4,
+                  3
+                ]
+              }
+            ]
+          },
+          "geometry": {
+            "x": 0.58,
+            "y": 0.14,
+            "width": 0.36,
+            "height": 0.5
+          }
+        },
+        {
+          "id": "hero_note",
+          "kind": "textbox",
+          "text": "口径：含税前，剔除一次性补贴",
+          "font_size": 16,
+          "align": "left",
+          "color_hex": "#64748B",
+          "geometry": {
+            "x": 0.58,
+            "y": 0.68,
+            "width": 0.36,
+            "height": 0.05
+          }
+        }
+      ]
     }
-  ]
+  ],
+  "typography": {
+    "line_spacing": 1.22,
+    "title_tracking": -0.8,
+    "body_tracking": 0.0
+  }
 }

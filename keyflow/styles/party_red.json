@@ -232,6 +232,83 @@
           "sublabel": "市厅级"
         }
       ]
+    },
+    {
+      "id": "banner_opener",
+      "description": "红色横幅开场：顶部通栏红底放标题，下方两栏展开要点",
+      "objects": [
+        {
+          "id": "opener_band",
+          "kind": "shape",
+          "shape_type": "rect",
+          "fill_hex": "#C41E3A",
+          "geometry": {
+            "x": 0.0,
+            "y": 0.0,
+            "width": 1.0,
+            "height": 0.22
+          }
+        },
+        {
+          "id": "opener_title",
+          "kind": "textbox",
+          "text": "会议主题或年度主题",
+          "font_size": 42,
+          "align": "left",
+          "color_hex": "#FFFFFF",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.06,
+            "width": 0.8,
+            "height": 0.1
+          },
+          "parent": "opener_band",
+          "fill_hex": "#C41E3A"
+        },
+        {
+          "id": "opener_kicker",
+          "kind": "textbox",
+          "text": "2026 年度工作部署",
+          "font_size": 18,
+          "align": "left",
+          "color_hex": "#9E1530",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.26,
+            "width": 0.4,
+            "height": 0.05
+          }
+        },
+        {
+          "id": "opener_left",
+          "kind": "card",
+          "label": "总体要求",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.36,
+            "width": 0.42,
+            "height": 0.34
+          },
+          "sublabel": "一句话概括"
+        },
+        {
+          "id": "opener_right",
+          "kind": "card",
+          "label": "重点任务",
+          "geometry": {
+            "x": 0.52,
+            "y": 0.36,
+            "width": 0.42,
+            "height": 0.34
+          },
+          "sublabel": "三项抓手"
+        }
+      ]
     }
-  ]
+  ],
+  "typography": {
+    "line_spacing": 1.42,
+    "title_tracking": 1.4,
+    "body_tracking": 0.4
+  }
 }

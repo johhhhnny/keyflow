@@ -388,15 +388,21 @@ def _resolve_canvas_scene(
                         rect=rect,
                         font_size=obj.font_size or 28.0,
                         bold=bool(obj.bold) if obj.bold is not None else False,
+                        italic=bool(obj.italic) if obj.italic is not None else False,
                         align=obj.align,
+                        tracking=obj.tracking,
+                        line_spacing=obj.line_spacing,
+                        font_name=obj.font_name,
                         color_hex=obj.color_hex,
                         fill_hex=obj.fill_hex,
                         runs=tuple(
                             PlacedRun(
                                 text=r.text,
                                 bold=r.bold,
+                                italic=r.italic,
                                 color_hex=r.color_hex,
                                 font_size=r.font_size,
+                                tracking=r.tracking,
                             )
                             for r in obj.runs
                         ),

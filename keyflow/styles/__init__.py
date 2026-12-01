@@ -29,6 +29,7 @@ _STYLE_KEYS = {
     "allowed_kinds",
     "blueprints",
     "provenance",
+    "typography",
 }
 _DENSITY_KEYS = {"max_objects", "max_cards", "hero_max_objects", "hero_font_size"}
 _BLUEPRINT_KEYS = {"id", "description", "objects"}
@@ -44,6 +45,16 @@ class DensityRule:
     max_cards: int = 5
     hero_max_objects: int = 5
     hero_font_size: float = 60.0
+
+
+@dataclass(frozen=True, slots=True)
+class TypeStyle:
+    """Typographic defaults a style applies to text that does not set its own."""
+
+    line_spacing: float | None = None
+    title_tracking: float | None = None
+    body_tracking: float | None = None
+    title_font: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,6 +81,7 @@ class StyleSpec:
     allowed_kinds: frozenset[str] = frozenset()
     blueprints: tuple[Blueprint, ...] = ()
     provenance: str = ""
+    typography: TypeStyle = field(default_factory=TypeStyle)
 
     def blueprint(self, blueprint_id: str) -> Blueprint:
         for bp in self.blueprints:
@@ -142,6 +154,14 @@ def style_from_dict(raw: dict[str, Any], *, source: str = "<memory>") -> StyleSp
     if len({bp.id for bp in blueprints}) != len(blueprints):
         raise ValueError(f"{source}.blueprints: duplicate blueprint ids.")
 
+    typo_raw = raw.get("typography") or {}
+    typography = TypeStyle(
+        line_spacing=float(typo_raw["line_spacing"]) if typo_raw.get("line_spacing") is not None else None,
+        title_tracking=float(typo_raw["title_tracking"]) if typo_raw.get("title_tracking") is not None else None,
+        body_tracking=float(typo_raw["body_tracking"]) if typo_raw.get("body_tracking") is not None else None,
+        title_font=str(typo_raw["title_font"]) if typo_raw.get("title_font") else None,
+    )
+
     grid_raw = raw.get("grid") or {}
     return StyleSpec(
         id=str(raw["id"]),
@@ -155,6 +175,7 @@ def style_from_dict(raw: dict[str, Any], *, source: str = "<memory>") -> StyleSp
         allowed_kinds=frozenset(str(k) for k in (raw.get("allowed_kinds") or [])),
         blueprints=tuple(blueprints),
         provenance=str(raw.get("provenance", "")),
+        typography=typography,
     )
 
 

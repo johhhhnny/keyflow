@@ -2282,9 +2282,9 @@ def test_text_runs_validation_rejects_bad_runs() -> None:
         assert res.valid is False, needle
         assert any(needle in err for err in res.errors), (needle, res.errors)
 
-    unknown = _rich_text_deck(runs=[{"text": "x", "italic": True}])
+    unknown = _rich_text_deck(runs=[{"text": "x", "letter_case": "title"}])
     res = validate_deck(unknown)
-    assert res.valid is False and any("italic" in e for e in res.errors)
+    assert res.valid is False and any("letter_case" in e for e in res.errors)
 
     # 只有 runs 没有 text 也应合法
     runs_only = _rich_text_deck(runs=[{"text": "仅 runs"}])

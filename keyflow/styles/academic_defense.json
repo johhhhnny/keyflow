@@ -232,6 +232,87 @@
           }
         }
       ]
+    },
+    {
+      "id": "method_flow",
+      "description": "方法流程：三段式流程加箭头标注，适合讲实验设计",
+      "objects": [
+        {
+          "id": "flow_title",
+          "kind": "textbox",
+          "text": "方法：三步完成验证",
+          "font_size": 36,
+          "align": "left",
+          "color_hex": "#003F8F",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.1,
+            "width": 0.7,
+            "height": 0.08
+          }
+        },
+        {
+          "id": "flow_step_1",
+          "kind": "shape",
+          "shape_type": "pill",
+          "fill_hex": "#EAF2FF",
+          "label": "样本构建",
+          "color_hex": "#003F8F",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.32,
+            "width": 0.24,
+            "height": 0.12
+          }
+        },
+        {
+          "id": "flow_step_2",
+          "kind": "shape",
+          "shape_type": "pill",
+          "fill_hex": "#EAF2FF",
+          "label": "对照实验",
+          "color_hex": "#003F8F",
+          "geometry": {
+            "x": 0.38,
+            "y": 0.32,
+            "width": 0.24,
+            "height": 0.12
+          }
+        },
+        {
+          "id": "flow_step_3",
+          "kind": "shape",
+          "shape_type": "pill",
+          "fill_hex": "#FBEDEE",
+          "label": "统计检验",
+          "color_hex": "#B5121B",
+          "geometry": {
+            "x": 0.7,
+            "y": 0.32,
+            "width": 0.24,
+            "height": 0.12
+          }
+        },
+        {
+          "id": "flow_note",
+          "kind": "textbox",
+          "text": "对照组与实验组样本量一致（n=120），检验采用双侧 t 检验。",
+          "font_size": 22,
+          "align": "left",
+          "color_hex": "#333333",
+          "geometry": {
+            "x": 0.06,
+            "y": 0.56,
+            "width": 0.84,
+            "height": 0.1
+          }
+        }
+      ]
     }
-  ]
+  ],
+  "typography": {
+    "line_spacing": 1.28,
+    "title_tracking": -0.6,
+    "body_tracking": 0.0
+  }
 }
