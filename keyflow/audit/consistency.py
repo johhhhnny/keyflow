@@ -148,6 +148,22 @@ def _audit_design_critique(
                     )
 
 
+# Badges are eyebrows ("成本", "2023", "PROFIT CENTER"); epistemic status is a property
+# of a story claim, and printing it on the slide spends a line to tell the audience
+# something about our own reasoning instead of about the subject.
+EPISTEMIC_BADGES = (
+    "FACT", "THESIS", "INFERENCE", "CLAIM", "HYPOTHESIS", "COUNTER", "EVIDENCE", "OPINION",
+    "SPECULATION", "ESTIMATE", "事实", "已证实", "推论", "推断", "论点", "假设", "推测", "反证", "估计",
+)
+
+
+def _badge_is_epistemic(badge: str | None) -> bool:
+    if not badge:
+        return False
+    upper = badge.strip().upper()
+    return any(upper.startswith(token) for token in EPISTEMIC_BADGES)
+
+
 def _audit_cross_page_consistency(
     deck: DeckSpec,
     scene_frames: list[tuple[str, int, list[ResolvedFrame]]],
@@ -162,6 +178,29 @@ def _audit_cross_page_consistency(
             continue
         first_slide = scene_frames[sc_idx][1] if sc_idx < len(scene_frames) else 1
         for obj in sc.objects:
+            badge_value = getattr(obj, "badge", None)
+            if obj.kind in ("card", "callout") and _badge_is_epistemic(badge_value):
+                findings.append(
+                    AuditFinding(
+                        severity="warning",
+                        tier="critique",
+                        category="epistemic_badge",
+                        slide_num=first_slide,
+                        scene_id=sc.id,
+                        frame_index=0,
+                        message=(
+                            f"'{obj.id}' prints epistemic status '{badge_value}' on the slide."
+                        ),
+                        suggestion=(
+                            "Drop the badge: the claim type already lives in story_model.claims[].type "
+                            "and is checked by audit. A badge should name the subject (a unit, a year, a "
+                            "segment), not tell the audience whether we are sure."
+                        ),
+                        target_id=obj.id,
+                        suggested_action="drop_epistemic_badge",
+                    )
+                )
+
             layers = [name for name in ("badge", "metric", "label", "sublabel") if getattr(obj, name, None)]
             if obj.kind == "card" and obj.surface != "borderless" and len(layers) >= 3:
                 # A metric card used to be exempt, which made "number + name + caption"

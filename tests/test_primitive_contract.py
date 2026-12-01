@@ -103,6 +103,32 @@ def test_deck_without_any_structural_primitive_is_flagged() -> None:
     assert "no_structural_primitive" in _categories(report)
 
 
+def test_epistemic_badge_is_flagged_on_slides() -> None:
+    """Claim type is a story-model property; printing it spends a line on our own confidence."""
+    for badge in ("FACT", "THESIS", "推论", "推测"):
+        deck = _deck([_scene("s1", [{"id": "a", "kind": "card", "label": "要点", "badge": badge}])])
+        report = audit_deck(deck)
+        assert "epistemic_badge" in _categories(report), badge
+
+
+def test_subject_badges_are_not_flagged() -> None:
+    for badge in ("2023", "PROFIT CENTER", "成本", "$/kg"):
+        deck = _deck([_scene("s1", [{"id": "a", "kind": "card", "label": "要点", "badge": badge}])])
+        report = audit_deck(deck)
+        assert "epistemic_badge" not in _categories(report), badge
+
+
+def test_examples_do_not_ship_epistemic_badges() -> None:
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    offenders = []
+    for path in sorted(examples.glob("*.json")):
+        raw = path.read_text()
+        for token in ("THESIS", "INFERENCE", "FACT\"", "论点\"", "推测\""):
+            if token in raw:
+                offenders.append(f"{path.name}: {token}")
+    assert offenders == [], offenders
+
+
 def test_card_text_bloat_covers_metric_cards_too() -> None:
     deck = _deck([_scene("s1", [{
         "id": "a", "kind": "card", "metric": "3900 万", "label": "发动机", "sublabel": "39 台 × 100 万",

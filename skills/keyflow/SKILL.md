@@ -18,7 +18,7 @@ Before authoring any Scene Graph JSON, produce a concise **Stage 0 Narrative Bri
    - `thesis`: core claim or central question the article argues
    - `fact` / `metric`: verifiable numbers, benchmarks, or primary-source observations — **never introduce unsourced figures to make a chart look complete**
    - `relation`: supply-chain, causal, or resource-allocation links between entities
-   - `inference`: author interpretation or hypothesis — **never flatten inferences into settled facts**; mark them in `badge` (e.g., `"THESIS"`, `"CLAIM"`, `"INFERENCE"`) or `note`
+   - `inference`: author interpretation or hypothesis — **never flatten inferences into settled facts**; record the `type` in the story model and put the qualifier in `note`, never as an on-slide badge (`audit` raises `epistemic_badge`)
    - `counter_evidence`: caveats, bottlenecks, or competing explanations
    - `conclusion`: synthesized takeaway conditioned strictly on the stated qualifiers
 2. **Direct Like a Documentary Visual Designer (Open `visual_intent`, Not Component Lookup)**:
@@ -91,7 +91,9 @@ Translate the Stage 0 brief into clean Stage 1 scenes. Do **not** hand-write `fr
    more scenes that never uses a chart, table or image raises `no_structural_primitive`. Both are
    critique-tier: they do not fail `--strict`, but they are the reviewer's "万物皆卡" detector.
 
-   When a card is intentionally selected, keep it to **one short `label` line** (1–4 words / ≤ 12 CJK chars). Do **not** pack `badge + label + sublabel` onto cards, and do **not** add epistemic badges (`"FACT"`, `"INFERENCE"`, `"THESIS"`, `"COUNTER"`)—express the author's intent through visual hierarchy, contrast, and spatial relationships, and move all explanations into `note` (Presenter Notes). Add extra layers only when they serve an explicit visual purpose:
+   When a card is intentionally selected, keep it to **one short `label` line** (1–4 words / ≤ 12 CJK chars). Do **not** pack `badge + label + sublabel` onto cards, and do **not** add epistemic badges (`"FACT"`, `"INFERENCE"`, `"THESIS"`, `"COUNTER"`)—express the author's intent through visual hierarchy, contrast, and spatial relationships, and move all explanations into `note` (Presenter Notes). A `badge` is an eyebrow naming the subject — a unit, a year, a segment — never an epistemic
+label; `audit` raises `epistemic_badge` for `FACT` / `THESIS` / `INFERENCE` / `论点` / `推测` and
+the rest of that vocabulary. Add extra layers only when they serve an explicit visual purpose:
    - object `step` pacing for total -> parts decomposition across frames;
    - `metric`: hero number/stat for KPI or single-thesis centerpiece blocks (e.g., `"75%"`, `"10×"`, `"0 依赖"`);
    - `variant`: `"primary"` | `"accent"` (yellow highlight) | `"success"` (teal-green) | `"warn"` (amber) | `"muted"`

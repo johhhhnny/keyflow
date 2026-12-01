@@ -62,7 +62,10 @@ def _audit_story_fidelity(
                         scene_id=scene.id,
                         frame_index=0,
                         message=f"Element '{target_id}' carries factual badge '{badge}' while referencing {cl.type} claim '{cid}'.",
-                        suggestion=f"Change badge on '{target_id}' to '{cl.type.upper()}' or reference a verified 'fact' claim.",
+                        suggestion=(
+                            f"Remove the factual badge from '{target_id}' — claim type belongs in "
+                            f"story_model ('{cid}' is {cl.type}) — or reference a verified 'fact' claim."
+                        ),
                         target_id=target_id,
                         suggested_action="mark_as_inference_or_thesis",
                     )

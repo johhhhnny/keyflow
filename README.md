@@ -314,7 +314,7 @@ The manifest (`assets/manifest.json`) records `sha256`, size, origin (`generated
   - `midnight_indigo`: Midnight blue texture with amber headings and indigo cards.
   - `paper_light`: Warm off-white paper texture with crisp high-contrast blue cards for print or bright rooms.
 - **Composable Card Elements**:
-  Beyond the main `label`, cards accept an eyebrow `badge`, hero `metric`, secondary `sublabel`, and semantic `variant` (`primary`, `accent`, `success`, `warn`, `muted`).
+  Beyond the main `label`, cards accept an eyebrow `badge` (the subject — a unit, a year, a segment; never epistemic status such as `FACT`/`THESIS`, which `audit` rejects as `epistemic_badge`), hero `metric`, secondary `sublabel`, and semantic `variant` (`primary`, `accent`, `success`, `warn`, `muted`).
 
 ### Storyboard Authoring Tips
 

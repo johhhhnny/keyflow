@@ -337,7 +337,7 @@ keyflow assets -i deck.json --check              # 有错误则非 0，可挂 CI
   - `midnight_indigo`：深午夜蓝纹理 + 琥珀黄标题 + 靛蓝卡片
   - `paper_light`：浅米白纸质底 + 深蓝高对比卡片（适合打印或明亮环境投影）
 - **卡片可组合元素**：
-  除主标签 `label` 外，卡片还支持顶部小号眉标 `badge`、大字指标 `metric`、底部副标题 `sublabel`，以及五种语义样式 `variant`（`primary` / `accent` / `success` / `warn` / `muted`）。
+  除主标签 `label` 外，卡片还支持顶部小号眉标 `badge`（标注主体——单位、年份、分层；不要放 `事实`/`THESIS` 这类认识论标记，`audit` 会报 `epistemic_badge`）、大字指标 `metric`、底部副标题 `sublabel`，以及五种语义样式 `variant`（`primary` / `accent` / `success` / `warn` / `muted`）。
 
 ### 分镜编写建议
 

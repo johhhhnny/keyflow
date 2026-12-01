@@ -152,7 +152,6 @@
           "step": 3,
           "weight": 0.9,
           "variant": "accent",
-          "badge": "THESIS",
           "label": "Locked Slot Width",
           "sublabel": "Zero cross-fade jump",
           "evidence_refs": [

@@ -8,6 +8,41 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-01
+
+### Removed: epistemic badges from the slide
+
+`badge` is an eyebrow slot: 16 free-text characters at the top of a card or callout. It has
+no semantics of its own — the *story model* is what classifies a claim (`thesis`, `fact`,
+`inference`, `counter_evidence`, `conclusion`). Three things nonetheless taught the deck to
+print that classification on the slide, and they fed each other:
+
+- `references/narrative_brief_template.md` mapped every claim type straight onto a badge —
+  `thesis` → `badge: "THESIS"`, `fact` → `badge: "FACT"`, `inference` → `badge: "INFERENCE"`
+  — in the table an agent reads before writing objects;
+- `SKILL.md` repeated it ("mark them in `badge` (e.g. `"THESIS"`, `"CLAIM"`, `"INFERENCE"`)")
+  while a later line in the same file banned it, so the instruction won by being specific;
+- `epistemic_mismatch` — an *error*, so `--strict` fails on it — repaired a factual badge by
+  telling the author to **change the badge to another epistemic label**, which reads as
+  "badges carry claim types, get them right";
+- the shipped example (`examples/freeform_canvas_stage1.json`) carried `badge: "THESIS"` on
+  its closing callout, so every copy-and-adapt started from the bad shape.
+
+The audience came for the subject, not for a statement about our own confidence; a slide that
+says "推论" spends a line to make the deck sound careful instead of making the argument clear.
+
+Now: `audit` raises `epistemic_badge` (critique tier) for any card or callout whose badge
+starts with `FACT` / `THESIS` / `INFERENCE` / `CLAIM` / `HYPOTHESIS` / `COUNTER` / `EVIDENCE`
+/ `OPINION` / `SPECULATION` / `ESTIMATE` or 事实 / 已证实 / 推论 / 推断 / 论点 / 假设 / 推测 /
+反证 / 估计. `epistemic_mismatch` still blocks a factual badge on an inference claim, but its
+suggestion now says to *remove* the badge. The template, the SKILL and both READMEs state that
+a badge names the subject (unit, year, segment), `type` stays in the story model, and the
+example ships no epistemic badge.
+
+`tests/test_primitive_contract.py` covers both directions: the vocabulary is flagged, subject
+badges (`2023`, `PROFIT CENTER`, `成本`, `$/kg`) are not, and no shipped example contains one.
+
+
 ## [0.6.0] - 2026-12-01
 
 ### Changed: the card is one line, and the number is 26pt
