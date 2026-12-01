@@ -235,6 +235,14 @@ uv run keyflow verify -i deck.json -o out/verify       # whole deck + contact sh
 
 `sample` truncates by **slides**, not scenes (pacing expands one scene into several frames) and writes `sample.keyx` plus `sample.html`, enough to judge style, type scale and density.
 
+To review particular pages instead of the first few, name them:
+
+```bash
+uv run keyflow sample -i deck.json --slides 2,5,9 -o out/pick
+```
+
+`--slides` wins over `-n`. Numbers are 1-based slide positions across the whole deck; an out-of-range pick fails with `slide 9 out of range; this deck has 3 slides` instead of quietly compiling a deck with holes. The JSON reports `selected`, `slides` and `of_slides`.
+
 `verify` writes `deck.keyx`, `deck.html`, and `contact.html` — every slide as a thumbnail on one page — and prints a per-slide report: empty slides, slides with no textbox, objects the preview cannot draw, type below 14pt. It exits non-zero when something is wrong, so it drops straight into CI.
 
 Add `--vision` to rasterise one PNG per slide (headless Chrome/Chromium) plus a `slides/vision.json` checklist.

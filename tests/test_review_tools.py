@@ -112,3 +112,67 @@ def test_text_on_a_coloured_band_is_measured_against_the_band() -> None:
     rep_bad = audit_deck(bad)
     assert any(e.category == "low_contrast" for e in rep_bad.errors)
     del blueprint
+
+
+def _stepped_deck() -> dict:
+    """One scene whose three steps become three slides once paced."""
+    objects = []
+    for step in (1, 2, 3):
+        objects.append({
+            "id": f"t{step}", "kind": "textbox", "step": step, "text": f"第 {step} 步",
+            "font_size": 32, "align": "left",
+            "geometry": {"x": 0.06, "y": 0.10 + 0.16 * step, "width": 0.6, "height": 0.1},
+        })
+    return {"title": "Stepped", "style": "slate_dark", "scenes": [{
+        "id": "s0", "title": "Stepped", "layout": "canvas", "show_title": False,
+        "objects": objects,
+    }]}
+
+
+def _slide_object_counts(keyx: Path) -> list[int]:
+    with zipfile.ZipFile(keyx) as bundle:
+        payload = json.loads(bundle.read("main.json"))
+    return [len(slide["contents"]) for slide in payload["slides"]]
+
+
+def test_sample_can_pick_slides_by_number(tmp_path: Path, capsys) -> None:
+    src = tmp_path / "deck.json"
+    src.write_text(json.dumps(_stepped_deck(), ensure_ascii=False), encoding="utf-8")
+
+    assert cli_main(["verify", "-i", str(src), "-o", str(tmp_path / "full")]) == 0
+    capsys.readouterr()
+    full = _slide_object_counts(tmp_path / "full" / "deck.keyx")
+    assert len(full) == 3
+
+    assert cli_main(["sample", "-i", str(src), "--slides", "2", "-o", str(tmp_path / "pick")]) == 0
+    picked = json.loads(capsys.readouterr().out)
+    assert picked["selected"] == [2] and picked["slides"] == 1 and picked["of_slides"] == 3
+    # The picked slide is the *second* progressive state, not the first one.
+    assert _slide_object_counts(tmp_path / "pick" / "sample.keyx") == [full[1]]
+
+
+def test_sample_slides_take_precedence_over_count(tmp_path: Path, capsys) -> None:
+    src = tmp_path / "deck.json"
+    src.write_text(json.dumps(_stepped_deck(), ensure_ascii=False), encoding="utf-8")
+
+    assert cli_main(["sample", "-i", str(src), "-n", "1", "--slides", "1,3",
+                     "-o", str(tmp_path / "both")]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["selected"] == [1, 3] and payload["slides"] == 2
+
+
+def test_sample_rejects_slides_out_of_range(tmp_path: Path, capsys) -> None:
+    src = tmp_path / "deck.json"
+    src.write_text(json.dumps(_stepped_deck(), ensure_ascii=False), encoding="utf-8")
+
+    assert cli_main(["sample", "-i", str(src), "--slides", "2,9", "-o", str(tmp_path / "bad")]) == 1
+    assert "slide 9 out of range" in capsys.readouterr().err
+    assert not (tmp_path / "bad" / "sample.keyx").exists()
+
+
+def test_sample_rejects_a_non_numeric_slide(tmp_path: Path, capsys) -> None:
+    src = tmp_path / "deck.json"
+    src.write_text(json.dumps(_stepped_deck(), ensure_ascii=False), encoding="utf-8")
+
+    assert cli_main(["sample", "-i", str(src), "--slides", "2,x", "-o", str(tmp_path / "bad2")]) == 1
+    assert "'x' is not a slide number" in capsys.readouterr().err

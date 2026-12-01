@@ -222,26 +222,83 @@ def _cmd_assets(args: argparse.Namespace) -> int:
     return 1 if args.check and payload["errors"] else 0
 
 
+def _parse_slide_list(text: str) -> list[int]:
+    wanted: list[int] = []
+    for part in text.replace(" ", "").split(","):
+        if not part:
+            continue
+        if not part.lstrip("+").isdigit():
+            raise ValueError(f"'{part}' is not a slide number.")
+        wanted.append(int(part))
+    return wanted
+
+
+def _flatten_slides(materialized: dict) -> list[tuple[int, int | None]]:
+    """Every compiled slide as ``(scene_index, frame_index)``; frames absent means one."""
+    flat: list[tuple[int, int | None]] = []
+    for index, scene in enumerate(materialized.get("scenes") or []):
+        frames = scene.get("frames") or []
+        if frames:
+            flat.extend((index, frame) for frame in range(len(frames)))
+        else:
+            flat.append((index, None))
+    return flat
+
+
+def _keep_slides(materialized: dict, chosen: list[tuple[int, int | None]]) -> dict:
+    """Rebuild the deck so it contains exactly the chosen slides, in deck order."""
+    by_scene: dict[int, list[int]] = {}
+    for scene_index, frame_index in chosen:
+        by_scene.setdefault(scene_index, [])
+        if frame_index is not None:
+            by_scene[scene_index].append(frame_index)
+
+    scenes = []
+    for scene_index in sorted(by_scene):
+        scene = materialized["scenes"][scene_index]
+        frames = scene.get("frames") or []
+        if frames:
+            scene = {**scene, "frames": [frames[i] for i in by_scene[scene_index]]}
+        scenes.append(scene)
+    return {**materialized, "scenes": scenes}
+
+
 def _cmd_sample(args: argparse.Namespace) -> int:
-    """Compile only the first N scenes so a deck can be approved before the rest exists."""
+    """Compile a slice of the deck -- the first N slides, or the slides you name."""
     raw = _load_json(args.input)
     scenes = raw.get("scenes") or []
     if not isinstance(scenes, list) or not scenes:
         print("sample: storyboard has no scenes", file=sys.stderr)
         return 1
     # Sample by *slides*, not scenes: pacing expands one scene into several frames,
-    # so keeping whole scenes until the frame budget is met is what a reviewer expects.
+    # so a slide number is what a reviewer thinks in.
     from keyflow.pace import pace_deck
 
-    target = max(1, int(args.count))
     materialized = pace_deck(raw, overwrite_existing=False)
-    kept, frames = [], 0
-    for scene in materialized.get("scenes") or []:
-        kept.append(scene)
-        frames += max(1, len(scene.get("frames") or []))
-        if frames >= target:
-            break
-    raw = {**materialized, "scenes": kept}
+    flat = _flatten_slides(materialized)
+    total = len(flat)
+
+    if args.slides:
+        try:
+            wanted = _parse_slide_list(args.slides)
+        except ValueError as exc:
+            print(f"sample: {exc}", file=sys.stderr)
+            return 1
+        if not wanted:
+            print("sample: --slides needs at least one slide number", file=sys.stderr)
+            return 1
+        bad = [str(n) for n in wanted if n < 1 or n > total]
+        if bad:
+            print(f"sample: slide {', '.join(bad)} out of range; this deck has {total} slides.",
+                  file=sys.stderr)
+            return 1
+        chosen_numbers = sorted({n for n in wanted})
+    else:
+        chosen_numbers = list(range(1, min(max(1, int(args.count)), total) + 1))
+
+    chosen = [flat[n - 1] for n in chosen_numbers]
+    deck = _keep_slides(materialized, chosen)
+    raw = deck
 
     res = validate_deck(raw)
     if not res.valid:
@@ -261,7 +318,9 @@ def _cmd_sample(args: argparse.Namespace) -> int:
         "keyx": str(keyx),
         "scenes": len(raw["scenes"]),
         "of_scenes": len(scenes),
-        "of_slides": frames,
+        "slides": len(chosen),
+        "of_slides": total,
+        "selected": chosen_numbers,
     }
     if not args.no_preview:
         from keyflow.render.html import render_keyx_html
@@ -484,7 +543,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_sample = sub.add_parser("sample", help="Compile only the first N scenes so a deck can be approved before it is finished.")
     p_sample.add_argument("-i", "--input", required=True, help="Path to storyboard JSON.")
-    p_sample.add_argument("-n", "--count", type=int, default=3, help="How many scenes to include (default 3).")
+    p_sample.add_argument("-n", "--count", type=int, default=3, help="How many slides to include (default 3).")
+    p_sample.add_argument(
+        "--slides",
+        help="Comma-separated slide numbers to compile instead of the first N, e.g. 2,5,9. Takes precedence over -n.",
+    )
     p_sample.add_argument("-o", "--output-dir", required=True, help="Directory for sample.keyx and sample.html.")
     p_sample.add_argument("--theme", help="Override theme preset or .json theme file.")
     p_sample.add_argument("--asset-root", help="Directory for relative image paths (default: the storyboard's own directory).")

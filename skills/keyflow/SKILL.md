@@ -101,7 +101,7 @@ Translate the Stage 0 brief into clean Stage 1 scenes. Do **not** hand-write `fr
 
 Do not author twelve slides blind.
 
-- `keyflow sample -i deck.json -n 3 -o out/sample` compiles only the first N slides (frames, not scenes) and writes `sample.html` — judge style, type scale and density here before writing more.
+- `keyflow sample -i deck.json -n 3 -o out/sample` compiles only the first N slides (frames, not scenes) and writes `sample.html` — judge style, type scale and density here before writing more. `--slides 2,5,9` picks named pages instead and wins over `-n`; out-of-range numbers fail with the deck's real slide count.
 - `keyflow verify -i deck.json -o out/verify` compiles the whole deck, writes `contact.html` (every slide as a thumbnail on one page) and prints a per-slide report: empty slides, slides with no textbox, kinds the preview cannot draw, type below 14pt. It exits non-zero on those findings.
 - `keyflow verify ... --vision` also rasterises one PNG per slide (Chrome/Chromium headless) and writes `slides/vision.json` + `slides/vision.md`: the checklist plus the manifest of images.
 

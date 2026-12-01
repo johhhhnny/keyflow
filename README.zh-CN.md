@@ -224,7 +224,15 @@ uv run keyflow sample -i deck.json -n 3 -o out/sample   # 只编前 3 页（按�
 uv run keyflow verify -i deck.json -o out/verify       # 整册编译 + 缩略图联系表 + 逐页体检
 ```
 
-`sample` 按**幻灯片**数量截断，保留完整场景（拆帧会把一个场景展开成多页），产出 `sample.keyx` 与 `sample.html`，一页就能看出风格、字号、密度对不对。
+`sample` 按**幻灯片**计数（拆帧会把一个场景展开成多页），产出 `sample.keyx` 与 `sample.html`，一页就能看出风格、字号、密度对不对。
+
+要看的不是前几页，而是指定的几页，就点名：
+
+```bash
+uv run keyflow sample -i deck.json --slides 2,5,9 -o out/pick   # 只编第 2、5、9 页
+```
+
+`--slides` 优先于 `-n`；页码按整册的幻灯片顺序（1 起），超出范围会直接报 `slide 9 out of range; this deck has 3 slides`，不会编出一份缺页的样本。返回的 JSON 里 `selected` 是实际选中的页码，`slides` / `of_slides` 是选中数与总数。
 
 `verify` 产出三样东西：
 

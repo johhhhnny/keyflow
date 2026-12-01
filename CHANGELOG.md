@@ -8,6 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added: `keyflow sample --slides` — compile the pages worth reviewing
+
+`-n` only ever meant "the first N". `--slides 2,5,9` compiles the pages you name,
+1-based across the whole deck, and wins over `-n`. Picks are validated against the
+real slide count so a typo fails loudly instead of producing a deck with holes,
+and the JSON now reports `selected` alongside `slides` / `of_slides`.
+
 ### Added: `low_resolution` asset check
 
 A 320 px wide bitmap stretched across half of a 1920×1080 slide is being
