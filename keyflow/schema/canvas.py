@@ -294,8 +294,9 @@ def _validate_canvas_scene(
         if not isinstance(obj, dict):
             errors.append(f"{prefix}.objects[{o_idx}]: must be an object.")
             continue
-        _check_allowed_keys(obj, "canvas_object", f"{prefix}.objects[{o_idx}]", errors)
         oid = obj.get("id")
+        where = f"{prefix}.objects['{oid}']" if isinstance(oid, str) and oid else f"{prefix}.objects[{o_idx}]"
+        _check_allowed_keys(obj, "canvas_object", where, errors)
         if not isinstance(oid, str) or not oid:
             errors.append(f"{prefix}.objects[{o_idx}]: missing 'id'.")
             continue
@@ -351,6 +352,8 @@ def _validate_canvas_scene(
             errors.append(f"{prefix}.objects['{oid}'].z_index: must be an integer.")
         if obj.get("group") is not None and (not isinstance(obj["group"], str) or not obj["group"]):
             errors.append(f"{prefix}.objects['{oid}'].group: must be a non-empty string.")
+        # An object without geometry is placed by its region slot, anchors, or the
+        # fallback stack, so an absent geometry is not an error on its own.
         if obj.get("geometry") is not None:
             geo = obj["geometry"]
             if not isinstance(geo, dict):
