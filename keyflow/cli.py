@@ -167,6 +167,98 @@ def _cmd_compile(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_sample(args: argparse.Namespace) -> int:
+    """Compile only the first N scenes so a deck can be approved before the rest exists."""
+    raw = _load_json(args.input)
+    scenes = raw.get("scenes") or []
+    if not isinstance(scenes, list) or not scenes:
+        print("sample: storyboard has no scenes", file=sys.stderr)
+        return 1
+    # Sample by *slides*, not scenes: pacing expands one scene into several frames,
+    # so keeping whole scenes until the frame budget is met is what a reviewer expects.
+    from keyflow.pace import pace_deck
+
+    target = max(1, int(args.count))
+    materialized = pace_deck(raw, overwrite_existing=False)
+    kept, frames = [], 0
+    for scene in materialized.get("scenes") or []:
+        kept.append(scene)
+        frames += max(1, len(scene.get("frames") or []))
+        if frames >= target:
+            break
+    raw = {**materialized, "scenes": kept}
+
+    res = validate_deck(raw)
+    if not res.valid:
+        print(json.dumps(res.to_dict(), ensure_ascii=False, indent=2), file=sys.stderr)
+        return 1
+
+    out_dir = Path(args.output_dir).expanduser()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    keyx = out_dir / "sample.keyx"
+    compile_deck(
+        raw,
+        keyx,
+        theme_override=args.theme,
+        asset_root=(Path(args.asset_root).expanduser() if getattr(args, "asset_root", None) else Path(args.input).resolve().parent),
+    )
+    payload: dict[str, object] = {
+        "keyx": str(keyx),
+        "scenes": len(raw["scenes"]),
+        "of_scenes": len(scenes),
+        "of_slides": frames,
+    }
+    if not args.no_preview:
+        from keyflow.render.html import render_keyx_html
+
+        result = render_keyx_html(keyx, out_dir / "sample.html", title=args.title or raw.get("title"))
+        payload["preview"] = str(result.html_path)
+        payload["slides"] = result.slide_count
+        payload["unsupported"] = dict(result.unsupported)
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _cmd_verify(args: argparse.Namespace) -> int:
+    """Compile the deck, render one contact sheet, and report what would embarrass us."""
+    raw = _load_json(args.input)
+    res = validate_deck(raw)
+    if not res.valid:
+        print(json.dumps(res.to_dict(), ensure_ascii=False, indent=2), file=sys.stderr)
+        return 1
+
+    out_dir = Path(args.output_dir).expanduser()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    keyx = out_dir / "deck.keyx"
+    compile_deck(
+        raw,
+        keyx,
+        theme_override=args.theme,
+        asset_root=(Path(args.asset_root).expanduser() if getattr(args, "asset_root", None) else Path(args.input).resolve().parent),
+    )
+
+    from keyflow.render.contact import build_contact_sheet, inspect_slides
+
+    preview = render_keyx_html(keyx, out_dir / "deck.html", title=args.title or raw.get("title"))
+    findings = inspect_slides(keyx)
+    contact = build_contact_sheet(preview.html_path, out_dir / "contact.html", title=args.title or raw.get("title"))
+    report = audit_deck(raw, strict=args.strict)
+
+    problems = [f for f in findings if f["severity"] == "error"]
+    payload = {
+        "keyx": str(keyx),
+        "preview": str(preview.html_path),
+        "contact_sheet": str(contact),
+        "slides": preview.slide_count,
+        "objects": preview.object_count,
+        "unsupported": dict(preview.unsupported),
+        "slides_report": findings,
+        "audit": {"passed": report.passed, "errors": len(report.errors), "warnings": len(report.warnings)},
+    }
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
+    return 0 if not problems and report.passed else 1
+
+
 def _cmd_preview(args: argparse.Namespace) -> int:
     if getattr(args, "html", False):
         destination = Path(args.output_dir) / "preview.html"
@@ -291,6 +383,25 @@ def build_parser() -> argparse.ArgumentParser:
         help="Treat visual audit warnings as errors and block compilation if any fail.",
     )
     p_comp.set_defaults(func=_cmd_compile)
+
+    p_sample = sub.add_parser("sample", help="Compile only the first N scenes so a deck can be approved before it is finished.")
+    p_sample.add_argument("-i", "--input", required=True, help="Path to storyboard JSON.")
+    p_sample.add_argument("-n", "--count", type=int, default=3, help="How many scenes to include (default 3).")
+    p_sample.add_argument("-o", "--output-dir", required=True, help="Directory for sample.keyx and sample.html.")
+    p_sample.add_argument("--theme", help="Override theme preset or .json theme file.")
+    p_sample.add_argument("--asset-root", help="Directory for relative image paths (default: the storyboard's own directory).")
+    p_sample.add_argument("--title", help="Title for the HTML preview document.")
+    p_sample.add_argument("--no-preview", action="store_true", help="Only write the .keyx, skip the HTML preview.")
+    p_sample.set_defaults(func=_cmd_sample)
+
+    p_verify = sub.add_parser("verify", help="Compile, render a whole-deck contact sheet, and report slide-level problems.")
+    p_verify.add_argument("-i", "--input", required=True, help="Path to storyboard JSON.")
+    p_verify.add_argument("-o", "--output-dir", required=True, help="Directory for deck.keyx, deck.html and contact.html.")
+    p_verify.add_argument("--theme", help="Override theme preset or .json theme file.")
+    p_verify.add_argument("--asset-root", help="Directory for relative image paths (default: the storyboard's own directory).")
+    p_verify.add_argument("--title", help="Title for the preview and contact sheet.")
+    p_verify.add_argument("--strict", action="store_true", help="Treat audit warnings as failures.")
+    p_verify.set_defaults(func=_cmd_verify)
 
     p_prev = sub.add_parser(
         "preview",

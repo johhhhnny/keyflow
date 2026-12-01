@@ -224,6 +224,19 @@ The ten preset layouts (`horizontal_flow`, `vertical_flow`, `comparison`, `hub_s
 `architecture_evolution`, `sequence_timeline`, `metrics_cards`, `proportion_bar`, `comparison_matrix`) were
 removed in 0.4.0; old storyboards that declare them now fail validation with a migration hint.
 
+### Sample First, Then Review the Whole Deck
+
+Rebuilding twelve slides because the third one was wrong is the expensive failure. Two commands cut it:
+
+```bash
+uv run keyflow sample -i deck.json -n 3 -o out/sample   # compile the first 3 slides only
+uv run keyflow verify -i deck.json -o out/verify       # whole deck + contact sheet + per-slide checks
+```
+
+`sample` truncates by **slides**, not scenes (pacing expands one scene into several frames) and writes `sample.keyx` plus `sample.html`, enough to judge style, type scale and density.
+
+`verify` writes `deck.keyx`, `deck.html`, and `contact.html` — every slide as a thumbnail on one page — and prints a per-slide report: empty slides, slides with no textbox, objects the preview cannot draw, type below 14pt. It exits non-zero when something is wrong, so it drops straight into CI.
+
 ### Design Systems: `style`
 
 A `theme` answers "which colors". A `style` answers "how this deck looks": which font sizes are allowed, how much a slide may hold, which primitives the visual direction can carry, and a few compositions worth starting from.

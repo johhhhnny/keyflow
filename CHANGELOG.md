@@ -8,6 +8,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added: `keyflow sample` and `keyflow verify`
+
+`sample` compiles only the first N slides (counting frames, not scenes) so a deck
+can be approved before the rest is written. `verify` compiles, renders a
+contact sheet with every slide as a thumbnail on one page, and reports the
+problems a reviewer would otherwise catch by eye: empty slides, slides without a
+textbox, kinds the preview cannot draw, and type below 14pt. It exits non-zero
+when any of those appear.
+
+### Fixed: contrast against a coloured backdrop
+
+The audit measured a textbox against the slide background unless the textbox had
+its own fill, so white text on a red banner read as 1.05:1. It now uses the
+filled shape covering the text (>=60% of its area) as the backdrop.
+
 ### Added: typography, so styles differ by more than color
 
 The `.keyx` format always carried `CharacterProperties.tracking` / `italic` and

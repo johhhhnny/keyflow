@@ -215,6 +215,27 @@ KeyFlow 的版式与分页规则围绕以下几个实际体验问题而定：
 `architecture_evolution`、`sequence_timeline`、`metrics_cards`、`proportion_bar`、`comparison_matrix`）已在
 0.4.0 移除；声明它们的旧剧本会在校验阶段报错并给出迁移提示。
 
+### 样张先行与整册复核
+
+写完十几页再翻车，返工成本最高。KeyFlow 把评审拆成两步：
+
+```bash
+uv run keyflow sample -i deck.json -n 3 -o out/sample   # 只编前 3 页（按幻灯片计，不是按场景）
+uv run keyflow verify -i deck.json -o out/verify       # 整册编译 + 缩略图联系表 + 逐页体检
+```
+
+`sample` 按**幻灯片**数量截断，保留完整场景（拆帧会把一个场景展开成多页），产出 `sample.keyx` 与 `sample.html`，一页就能看出风格、字号、密度对不对。
+
+`verify` 产出三样东西：
+
+| 文件 | 用途 |
+|---|---|
+| `deck.keyx` | 完整编译产物 |
+| `deck.html` | 逐页预览 |
+| `contact.html` | **全部页面缩略图排在一页**，一眼看整体节奏 |
+
+同时输出逐页报告（JSON）：空页、没有文本框、预览渲染不了的对象、小于 14pt 的字号。发现问题时 `verify` 返回非 0，可以直接挂进 CI。
+
 ### 设计系统：`style`
 
 `theme` 只回答"用哪套颜色"。`style` 回答"这份稿子长什么样"——允许哪些字号、一页最多放多少对象、这套视觉方向承载哪些原语，以及几个可以直接套用的构图。

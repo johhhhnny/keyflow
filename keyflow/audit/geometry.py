@@ -113,6 +113,28 @@ class _FrameAudit:
             )
 
 
+def _backdrop_rgb(rect: BoxRect, frame: ResolvedFrame, theme: ThemePreset) -> tuple[float, float, float]:
+    """Background behind a textbox: a filled shape it sits on, else the slide.
+
+    Text is often laid over a coloured band (a banner, a pill). Comparing it with
+    the slide background produced false contrast failures, so the filled shape
+    covering most of the textbox wins.
+    """
+    best: tuple[float, str] | None = None
+    for shape in frame.shapes:
+        fill = getattr(shape, "fill_hex", None)
+        if not fill or not _overlap_area(shape.rect, rect, tol=1.0):
+            continue
+        overlap_w = max(0.0, min(shape.rect.x + shape.rect.w, rect.x + rect.w) - max(shape.rect.x, rect.x))
+        overlap_h = max(0.0, min(shape.rect.y + shape.rect.h, rect.y + rect.h) - max(shape.rect.y, rect.y))
+        ratio = (overlap_w * overlap_h) / max(1.0, rect.w * rect.h)
+        if ratio >= 0.6 and (best is None or ratio > best[0]):
+            best = (ratio, fill)
+    if best is not None:
+        return hex_to_rgb_float(best[1])
+    return (theme.bg_rgb[0] / 255.0, theme.bg_rgb[1] / 255.0, theme.bg_rgb[2] / 255.0)
+
+
 def _audit_frame(
     frame: ResolvedFrame,
     *,
@@ -332,7 +354,7 @@ def _audit_frame(
             bg_rgb = (
                 hex_to_rgb_float(tb.fill_hex)
                 if tb.fill_hex
-                else (theme.bg_rgb[0] / 255.0, theme.bg_rgb[1] / 255.0, theme.bg_rgb[2] / 255.0)
+                else _backdrop_rgb(tb.rect, frame, theme)
             )
             ratio = contrast_ratio(fg, bg_rgb)
             if ratio < MIN_CONTRAST_RATIO:

@@ -262,8 +262,7 @@
             "width": 0.8,
             "height": 0.1
           },
-          "parent": "opener_band",
-          "fill_hex": "#C41E3A"
+          "parent": "opener_band"
         },
         {
           "id": "opener_kicker",
