@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from keyflow.audit.report import AuditFinding
+from keyflow.audit.report import AuditFinding, Severity
 from keyflow.layouts import BoxRect, PlacedBox, ResolvedFrame
 from keyflow.objects.helpers import compute_box_text_layout
 from keyflow.palettes import PaletteSpec, contrast_ratio, hex_to_rgb_float
@@ -56,7 +56,7 @@ class _FrameAudit:
 
     def add(
         self,
-        severity: str,
+        severity: Severity,
         category: str,
         message: str,
         *,
@@ -72,7 +72,7 @@ class _FrameAudit:
                 scene_id=self.scene_id,
                 frame_index=self.frame_index,
                 message=message,
-                suggestion=suggestion,
+                suggestion=suggestion or "",
                 target_id=target_id,
                 suggested_action=suggested_action,
             )

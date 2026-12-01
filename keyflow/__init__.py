@@ -5,9 +5,9 @@ from keyflow.compiler import compile_deck
 from keyflow.exporter import export_slide_pngs
 from keyflow.outline import extract_markdown_outline, extract_outline_from_file
 from keyflow.pace import expand_scene_frames, pace_deck
+from keyflow.palettes import PALETTES, PaletteSpec, get_palette
 from keyflow.schema import DeckSpec, ValidationResult, parse_deck, validate_deck
 from keyflow.snippets import instantiate_snippet, list_snippets, load_snippet
-from keyflow.palettes import PALETTES, PaletteSpec, get_palette
 
 __version__ = "0.5.0"
 

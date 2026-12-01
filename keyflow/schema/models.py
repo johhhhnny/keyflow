@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-
 LayoutMode = Literal["canvas"]
 
 def resolve_scene_layout(scene: dict[str, Any]) -> str:

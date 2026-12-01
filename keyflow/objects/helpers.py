@@ -1,8 +1,15 @@
 """Shared geometry, color, card, and line helpers for KeyFlow object renderers."""
 
+# pyright: reportArgumentType=false
+# The .keyx wire models annotate their fields as ``Override[T]`` and document that
+# assigning a bare value wraps it. Pyright cannot see through that, so argument
+# checking is off in this module only; attribute, optional and undefined-name
+# checks stay on.
+
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from typing import Any
 
 from creator_studio_doc_format.core import (
@@ -11,8 +18,6 @@ from creator_studio_doc_format.core import (
     BezierPath,
     CanvasObject,
     CharacterProperties,
-    LineSpacingKindType,
-    LineSpacingType,
     Color,
     Fill,
     Flavor,
@@ -20,8 +25,11 @@ from creator_studio_doc_format.core import (
     Gradient,
     LayoutProperties,
     Line,
-    LineEnd,
     Linear,
+    LineEnd,
+    LineSpacingKindType,
+    LineSpacingType,
+    Override,
     ParagraphProperties,
     Pattern,
     Position,
@@ -38,14 +46,14 @@ from creator_studio_doc_format.core import (
 )
 from creator_studio_doc_format.core import Path as ShapePath
 
-from keyflow.objects.decoration import reflection_model, shadow_model
 from keyflow.layouts.types import (
     BoxRect,
     PlacedBox,
     _text_units,
 )
-from keyflow.schema import NodeVariant
+from keyflow.objects.decoration import reflection_model, shadow_model
 from keyflow.palettes import PaletteSpec, contrast_ratio, hex_to_rgb_float
+from keyflow.schema import NodeVariant
 from keyflow.tokens import LINE_HEIGHT_RATIO, MIN_READABLE_SCALE, MUTED_CARD_ALPHA
 
 _BG_PRESET_ID = "keyflow_bg_fill"
@@ -403,7 +411,7 @@ def _readable_text_rgb(
 
 
 def _step_down_font(
-    ladder: tuple[float, ...],
+    ladder: Sequence[float],
     text: str,
     text_w: float,
     eff_scale: float,
@@ -580,7 +588,7 @@ def _make_box_objects(
             theme_default=bool(getattr(theme, "elevation_shadow", False)),
         )
         if shadow is not None:
-            sh.shadow = shadow
+            sh.shadow = Override.value(shadow)
         reflection = reflection_model(getattr(box, "reflection", None))
         if reflection is not None:
             sh.reflection = reflection

@@ -14,12 +14,12 @@ import pytest
 from keyflow import __version__, audit_deck
 from keyflow.cli import main as cli_main
 from keyflow.compiler import compile_deck, export_slide_pngs
-from keyflow.layout import BoxRect, PlacedBox, PlacedEdge, ResolvedFrame, resolve_scene
-from keyflow.mcp_server import dispatch_tool, handle_request, main as mcp_main
+from keyflow.layout import resolve_scene
+from keyflow.mcp_server import dispatch_tool, handle_request
+from keyflow.mcp_server import main as mcp_main
 from keyflow.outline import extract_markdown_outline
-from keyflow.pace import expand_scene_frames, pace_deck
+from keyflow.pace import pace_deck
 from keyflow.schema import parse_deck, validate_deck
-from keyflow.palettes import PALETTES
 
 
 def test_extract_markdown_outline_returns_stage1_and_paced_deck(tmp_path: Path) -> None:
@@ -970,10 +970,11 @@ def test_p1_cross_page_consistency_audit() -> None:
 
 def test_theme_contrast_and_semantic_distinction() -> None:
     import math
+
     from keyflow.palettes import contrast_ratio, get_palette
 
     def _dist(a: tuple[float, float, float], b: tuple[float, float, float]) -> float:
-        return math.sqrt(sum((x - y) ** 2 for x, y in zip(a, b)))
+        return math.sqrt(sum((x - y) ** 2 for x, y in zip(a, b, strict=True)))
 
     for name in ("midnight_indigo", "paper_light", "slate_dark"):
         t = get_palette(name)
@@ -1020,7 +1021,7 @@ def test_surface_filled_ghost_borderless_preserves_geometry_and_contrast(tmp_pat
 
     # 1. Geometry must remain identical across filled / ghost / borderless
     rects: list[tuple[float, float, float, float]] = []
-    for idx, surf in enumerate(("filled", "ghost", "borderless")):
+    for surf in ("filled", "ghost", "borderless"):
         deck = _make_deck(surf)
         assert validate_deck(deck).valid is True
         assert audit_deck(deck, strict=True).passed is True

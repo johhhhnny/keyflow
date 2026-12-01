@@ -9,9 +9,10 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any
 
 _HEX_COLOR_RE = re.compile(r"^#(?:[0-9a-fA-F]{6})$")
 _PALETTES_DIR = Path(__file__).resolve().parent
@@ -176,7 +177,7 @@ def hex_to_rgb_int(value: str) -> tuple[int, int, int]:
     return (int(cleaned[0:2], 16), int(cleaned[2:4], 16), int(cleaned[4:6], 16))
 
 
-def relative_luminance(rgb: tuple[float, float, float]) -> float:
+def relative_luminance(rgb: Sequence[float]) -> float:
     """Compute WCAG 2.x relative luminance for an sRGB (0..1) tuple."""
     def _lin(ch: float) -> float:
         return ch / 12.92 if ch <= 0.03928 else ((ch + 0.055) / 1.055) ** 2.4
@@ -185,7 +186,7 @@ def relative_luminance(rgb: tuple[float, float, float]) -> float:
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
-def contrast_ratio(fg: tuple[float, float, float], bg: tuple[float, float, float]) -> float:
+def contrast_ratio(fg: Sequence[float], bg: Sequence[float]) -> float:
     """Compute WCAG contrast ratio (>= 1.0) between foreground and background sRGB colors."""
     l1 = relative_luminance(fg)
     l2 = relative_luminance(bg)
@@ -202,12 +203,14 @@ def apply_palette_overrides(
         return base
 
     updates: dict[str, object] = {}
-    if isinstance(palette.get("bg_hex"), str):
-        updates["bg_rgb"] = hex_to_rgb_int(palette["bg_hex"])
-        if not isinstance(palette.get("bg_gradient_end_hex"), str):
+    bg_hex = palette.get("bg_hex")
+    gradient_end_hex = palette.get("bg_gradient_end_hex")
+    if isinstance(bg_hex, str):
+        updates["bg_rgb"] = hex_to_rgb_int(bg_hex)
+        if not isinstance(gradient_end_hex, str):
             updates["bg_gradient_end_rgb"] = None
-    if isinstance(palette.get("bg_gradient_end_hex"), str):
-        updates["bg_gradient_end_rgb"] = hex_to_rgb_int(palette["bg_gradient_end_hex"])
+    if isinstance(gradient_end_hex, str):
+        updates["bg_gradient_end_rgb"] = hex_to_rgb_int(gradient_end_hex)
 
     float_map = {
         "title_hex": "title_rgb",
@@ -226,7 +229,13 @@ def apply_palette_overrides(
         if isinstance(val, str):
             updates[dst_field] = hex_to_rgb_float(val)
 
-    is_dark_bg = updates.get("bg_rgb", base.bg_rgb)[0] < 128
+    # ``hex_to_rgb_float`` yields 0..1 but ``base.bg_rgb`` is 0..255; comparing the
+    # wrong one made every bg_hex override read as dark and flipped the accent delta.
+    bg_value = updates.get("bg_rgb")
+    if isinstance(bg_value, tuple) and len(bg_value) == 3:
+        is_dark_bg = float(bg_value[0]) < 0.5
+    else:
+        is_dark_bg = base.bg_rgb[0] < 128
 
     if "accent_fill_rgb" in updates and "accent_border_rgb" not in updates:
         af = updates["accent_fill_rgb"]

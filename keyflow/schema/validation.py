@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from keyflow.palettes import PALETTES, load_palette_file
+from keyflow.schema.canvas import _validate_canvas_scene
 from keyflow.schema.models import ValidationResult, resolve_scene_layout
 from keyflow.schema.references import (
     _as_float,
@@ -13,8 +15,6 @@ from keyflow.schema.references import (
     _validate_palette,
     _validate_style_config,
 )
-from keyflow.schema.canvas import _validate_canvas_scene
-from keyflow.palettes import PALETTES, load_palette_file
 
 
 def _palette_preset_name(value: Any) -> str | None:

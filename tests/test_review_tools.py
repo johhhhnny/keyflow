@@ -8,7 +8,7 @@ from pathlib import Path
 
 from keyflow.audit import audit_deck
 from keyflow.cli import main as cli_main
-from keyflow.render.contact import build_contact_sheet, inspect_slides
+from keyflow.render.contact import inspect_slides
 from keyflow.schema import validate_deck
 
 

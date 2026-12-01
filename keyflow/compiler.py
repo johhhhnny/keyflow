@@ -1,10 +1,17 @@
 """Native .keyx compiler built on Apple's creator-studio-doc-format."""
 
+# pyright: reportArgumentType=false
+# The .keyx wire models annotate their fields as ``Override[T]`` and document that
+# assigning a bare value wraps it. Pyright cannot see through that, so argument
+# checking is off in this module only; attribute, optional and undefined-name
+# checks stay on.
+
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 from creator_studio_doc_format.core import (
     AlignmentType,
@@ -20,6 +27,7 @@ from creator_studio_doc_format.core import (
     LayoutProperties,
     Line,
     LineEnd,
+    Override,
     ParagraphProperties,
     Pattern,
     Position,
@@ -48,18 +56,6 @@ from keyflow.layout import (
     _text_units,
     resolve_scene,
 )
-from keyflow.pace import pace_deck
-from keyflow.schema import DeckSpec, StyleConfigSpec, parse_deck, validate_deck
-from keyflow.styles import STYLES, StyleSpec
-from keyflow.palettes import PaletteSpec, apply_palette_overrides, get_palette, hex_to_rgb_float
-from keyflow.tokens import (
-    DEFAULT_ARROW_WIDTH,
-    DEFAULT_CARD_CORNER_PX,
-    DEFAULT_SUBTITLE_SIZE,
-    DEFAULT_TITLE_MAX_SIZE,
-    DEFAULT_TITLE_MIN_SIZE,
-)
-
 from keyflow.objects.charts import (  # noqa: F401
     _CHART_MODEL_MAP,
     _format_chart_num,
@@ -68,8 +64,7 @@ from keyflow.objects.charts import (  # noqa: F401
     _make_chart_objects,
     _make_vector_chart_objects,
 )
-from keyflow.objects.decoration import shadow_model, reflection_model
-from keyflow.objects.media import make_image_objects
+from keyflow.objects.decoration import reflection_model, shadow_model
 from keyflow.objects.helpers import (  # noqa: F401
     _ALIGN_MAP,
     _BG_PRESET_ID,
@@ -91,12 +86,19 @@ from keyflow.objects.helpers import (  # noqa: F401
     _rounded_rect_path,
     _stroke_for_box,
 )
+from keyflow.objects.media import make_image_objects
 from keyflow.objects.table import _make_table_objects  # noqa: F401
-
-
-
-
-
+from keyflow.pace import pace_deck
+from keyflow.palettes import PaletteSpec, apply_palette_overrides, get_palette, hex_to_rgb_float
+from keyflow.schema import DeckSpec, StyleConfigSpec, parse_deck, validate_deck
+from keyflow.styles import STYLES, StyleSpec
+from keyflow.tokens import (
+    DEFAULT_ARROW_WIDTH,
+    DEFAULT_CARD_CORNER_PX,
+    DEFAULT_SUBTITLE_SIZE,
+    DEFAULT_TITLE_MAX_SIZE,
+    DEFAULT_TITLE_MIN_SIZE,
+)
 
 
 def _make_edge_objects(
@@ -213,7 +215,7 @@ def _make_shape_object(slide_prefix: str, shape: PlacedShape, theme: PaletteSpec
         text=Text(string=shape.label) if shape.label else None,
     )
     if shape.shadow is not None:
-        sh.shadow = shadow_model(shape.shadow)
+        sh.shadow = Override.value(shadow_model(shape.shadow))
     if shape.reflection is not None:
         sh.reflection = reflection_model(shape.reflection)
     return SlideObject(object=CanvasObject(shape=sh))
@@ -437,8 +439,9 @@ def _render_slide(
     seq = 0
     for shape in frame.shapes:
         sh_obj = _make_shape_object(slide_prefix, shape, theme)
-        if getattr(shape, "rotation", 0.0) and sh_obj.object.shape is not None:
-            sh_obj.object.shape.geometry.angle = float(shape.rotation)
+        geometry = sh_obj.object.shape.geometry if sh_obj.object.shape is not None else None
+        if getattr(shape, "rotation", 0.0) and geometry is not None:
+            geometry.angle = float(shape.rotation)
         layered_items.append((getattr(shape, "z_index", 0), seq, shape.id, [sh_obj]))
         seq += 1
         connector_rects[shape.id] = shape.rect
@@ -496,7 +499,7 @@ def _render_slide(
             line_spacing=eff_leading,
         )
         if getattr(tb, "shadow", None) is not None and tb_obj.object.textbox is not None:
-            tb_obj.object.textbox.shadow = shadow_model(tb.shadow)
+            tb_obj.object.textbox.shadow = Override.value(shadow_model(tb.shadow))
         if getattr(tb, "reflection", None) is not None and tb_obj.object.textbox is not None:
             tb_obj.object.textbox.reflection = reflection_model(tb.reflection)
         runs = getattr(tb, "runs", ())
@@ -531,8 +534,9 @@ def _render_slide(
                     for run in runs
                 ]
             )
-        if getattr(tb, "rotation", 0.0) and tb_obj.object.textbox is not None:
-            tb_obj.object.textbox.geometry.angle = float(tb.rotation)
+        tb_geometry = tb_obj.object.textbox.geometry if tb_obj.object.textbox is not None else None
+        if getattr(tb, "rotation", 0.0) and tb_geometry is not None:
+            tb_geometry.angle = float(tb.rotation)
         layered_items.append((getattr(tb, "z_index", 0), seq, tb.id, [tb_obj]))
         seq += 1
         connector_rects[tb.id] = tb.rect
@@ -549,10 +553,10 @@ def _render_slide(
         )
         if getattr(box, "rotation", 0.0):
             for s_obj in objs:
-                if s_obj.object.shape is not None:
-                    s_obj.object.shape.geometry.angle = float(box.rotation)
-                elif s_obj.object.textbox is not None:
-                    s_obj.object.textbox.geometry.angle = float(box.rotation)
+                node = s_obj.object.shape or s_obj.object.textbox
+                node_geometry = getattr(node, "geometry", None) if node is not None else None
+                if node_geometry is not None:
+                    node_geometry.angle = float(box.rotation)
         layered_items.append((getattr(box, "z_index", 0), seq, box.id, objs))
         seq += 1
         connector_rects[box.id] = box.rect
@@ -613,11 +617,14 @@ def _merge_style_config(
 def _apply_slide_overrides(slides: list[Slide], overrides: Mapping[str, Any]) -> None:
     """Apply per-object patch overrides (keyed by object identifier) without modifying compiler code."""
     for slide in slides:
-        for item in slide.contents:
-            target = item.object.shape or item.object.textbox or item.object.table or item.object.chart
-            if target is None or not getattr(target, "identifier", None):
+        for item in slide.contents or []:
+            target: Any = (
+                item.object.shape or item.object.textbox or item.object.table or item.object.chart
+            )
+            identifier = getattr(target, "identifier", None)
+            if target is None or not identifier:
                 continue
-            patch = overrides.get(target.identifier)
+            patch = overrides.get(identifier)
             if not isinstance(patch, Mapping):
                 continue
             geom = getattr(target, "geometry", None)
@@ -642,13 +649,14 @@ def _apply_slide_overrides(slides: list[Slide], overrides: Mapping[str, Any]) ->
                 target.opacity = max(0.0, min(1.0, float(patch["opacity"])))
             if "font_size" in patch and (item.object.shape is not None or item.object.textbox is not None):
                 fs = float(patch["font_size"])
-                sh = item.object.shape or item.object.textbox
-                if getattr(sh, "paragraph_properties", None) and sh.paragraph_properties.character_properties:
-                    sh.paragraph_properties.character_properties.font_size = fs
-                if getattr(sh, "text", None) and getattr(sh.text, "paragraphs", None):
-                    for para in sh.text.paragraphs:
-                        if para.style and para.style.character_properties:
-                            para.style.character_properties.font_size = fs
+                sh: Any = item.object.shape or item.object.textbox
+                paragraph_props = getattr(sh, "paragraph_properties", None)
+                if paragraph_props is not None and paragraph_props.character_properties:
+                    paragraph_props.character_properties.font_size = fs
+                text = getattr(sh, "text", None)
+                for para in (getattr(text, "paragraphs", None) or []):
+                    if para.style and para.style.character_properties:
+                        para.style.character_properties.font_size = fs
 
 
 def _render_cover_slide(

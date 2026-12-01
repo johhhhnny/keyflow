@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from functools import lru_cache
 import json
 import math
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 

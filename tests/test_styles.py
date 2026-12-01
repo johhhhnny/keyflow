@@ -10,9 +10,9 @@ import pytest
 
 from keyflow.audit import audit_deck
 from keyflow.compiler import compile_deck
+from keyflow.palettes import PALETTES
 from keyflow.schema import parse_deck, validate_deck
 from keyflow.styles import STYLES, get_style, style_from_dict
-from keyflow.palettes import PALETTES
 
 PNG_8x4 = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAIAAAA8r+mnAAAAGUlEQVR42mO8Y2PDAAMJNgvgbCYGHIB0CQDupAKY6FyRogAAAABJRU5ErkJggg=="

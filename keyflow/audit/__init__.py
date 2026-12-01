@@ -16,8 +16,8 @@ from keyflow.audit.story_fidelity import _audit_story_fidelity, _badge_is_factua
 from keyflow.audit.style import _audit_style_conformance
 from keyflow.layouts import ResolvedFrame, resolve_scene
 from keyflow.pace import pace_deck
-from keyflow.schema import DeckSpec, parse_deck, validate_deck
 from keyflow.palettes import apply_palette_overrides, get_palette
+from keyflow.schema import DeckSpec, parse_deck, validate_deck
 
 
 def audit_deck(

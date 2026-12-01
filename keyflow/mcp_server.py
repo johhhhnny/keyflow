@@ -15,9 +15,9 @@ from keyflow.compiler import compile_deck
 from keyflow.exporter import export_slide_pngs
 from keyflow.outline import extract_markdown_outline
 from keyflow.pace import pace_deck
+from keyflow.palettes import PALETTES
 from keyflow.schema import validate_deck
 from keyflow.snippets import list_snippets, load_builtin_snippet
-from keyflow.palettes import PALETTES
 
 TOOLS: list[dict[str, Any]] = [
     {

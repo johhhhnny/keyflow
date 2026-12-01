@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Mapping
+from collections.abc import Mapping
+from typing import Any
 
 from keyflow.schema.models import (
     AnchorSpec,
@@ -15,21 +16,19 @@ from keyflow.schema.models import (
     FrameSpec,
     GridSpec,
     ImageSpec,
+    ReflectionSpec,
     RegionSpec,
     SceneSpec,
+    ShadowSpec,
     SpatialGeometrySpec,
     StoryClaimSpec,
-    resolve_scene_layout,
     StoryModelSpec,
     StyleConfigSpec,
-    ReflectionSpec,
-    ShadowSpec,
     TableMergeSpec,
     TableSpec,
     TextRunSpec,
+    resolve_scene_layout,
 )
-
-
 
 
 def _parse_style_config(raw: Any) -> StyleConfigSpec | None:

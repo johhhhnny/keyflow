@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from keyflow.palettes import is_valid_hex_color
 from keyflow.schema.references import (
     _as_float,
     _as_int,
@@ -13,8 +14,6 @@ from keyflow.schema.references import (
     _check_label_density,
     _is_in,
 )
-from keyflow.palettes import is_valid_hex_color
-
 
 # A shape may be a hairline rule/tick; 0.001 is ~1px on a 1080p canvas.
 MIN_GEOMETRY_SPAN = 0.001
@@ -580,7 +579,7 @@ def _validate_canvas_scene(
 
     # A group appears and moves as one object, so its members must share a step
     group_steps: dict[str, set[int]] = {}
-    for oid, obj in object_map.items():
+    for _oid, obj in object_map.items():
         pid = obj.get("parent")
         if isinstance(pid, str) and pid in object_map:
             steps = group_steps.setdefault(pid, {int(object_map[pid].get("step", 1))})

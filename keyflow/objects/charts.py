@@ -1,5 +1,11 @@
 """Chart renderers (native Keynote charts + progressive/waterfall vector charts)."""
 
+# pyright: reportArgumentType=false
+# The .keyx wire models annotate their fields as ``Override[T]`` and document that
+# assigning a bare value wraps it. Pyright cannot see through that, so argument
+# checking is off in this module only; attribute, optional and undefined-name
+# checks stay on.
+
 from __future__ import annotations
 
 import math
@@ -180,7 +186,7 @@ def _make_chart_header_and_legend(
         total_leg_w = sum(item_widths) + max(0, len(legend_items) - 1) * item_gap
         lx = chart.rect.x + max(12.0, (chart.rect.w - total_leg_w) / 2.0)
         ly = chart.rect.y + top_offset
-        for l_idx, ((lbl, rgb, item_op), iw) in enumerate(zip(legend_items, item_widths)):
+        for l_idx, ((lbl, rgb, item_op), iw) in enumerate(zip(legend_items, item_widths, strict=True)):
             eff_op = chart.opacity * item_op
             objs.append(
                 _make_solid_card(
@@ -236,7 +242,7 @@ def _make_vector_chart_objects(
             return objs
         ri_norm = r_inner / r_outer if r_outer > 0 else 0.0
         angle = -math.pi / 2.0
-        for c_idx, cat in enumerate(chart.categories):
+        for c_idx, _cat in enumerate(chart.categories):
             fv = max(0.0, float(raw_full[c_idx])) if c_idx < len(raw_full) else 0.0
             frac = fv / total
             sweep = frac * 2.0 * math.pi

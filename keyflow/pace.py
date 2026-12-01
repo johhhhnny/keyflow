@@ -6,6 +6,7 @@ import copy
 from typing import Any, Literal
 
 from keyflow.objects.registry import OBJECT_PACERS
+from keyflow.schema.models import resolve_scene_layout
 
 DensityMode = Literal["standard", "compact"]
 
@@ -145,9 +146,6 @@ def _pace_canvas(scene: dict[str, Any], density: DensityMode) -> list[dict[str, 
 
 
 _PACERS = {"canvas": _pace_canvas}
-
-
-from keyflow.schema.models import resolve_scene_layout
 
 
 def expand_scene_frames(scene: dict[str, Any], *, density: DensityMode = "standard") -> list[dict[str, Any]]:

@@ -1,5 +1,11 @@
 """Table object renderer for KeyFlow freeform canvas slides."""
 
+# pyright: reportArgumentType=false
+# The .keyx wire models annotate their fields as ``Override[T]`` and document that
+# assigning a bare value wraps it. Pyright cannot see through that, so argument
+# checking is off in this module only; attribute, optional and undefined-name
+# checks stay on.
+
 from __future__ import annotations
 
 from creator_studio_doc_format.core import (
@@ -7,9 +13,8 @@ from creator_studio_doc_format.core import (
     BodyStrokeProperties,
     CanvasObject,
     Cell,
-    CellRange,
-    RowColumnIdRange,
     CellProperties,
+    CellRange,
     CharacterProperties,
     Color,
     ColumnHeader,
@@ -22,6 +27,7 @@ from creator_studio_doc_format.core import (
     Pattern,
     Position,
     Row,
+    RowColumnIdRange,
     Size,
     SlideObject,
     Stroke,

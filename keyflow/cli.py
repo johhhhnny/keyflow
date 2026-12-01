@@ -5,20 +5,20 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 from keyflow import __version__
-from keyflow.styles import STYLES
 from keyflow.audit import audit_deck
 from keyflow.compiler import compile_deck
 from keyflow.exporter import export_slide_pngs
 from keyflow.outline import extract_outline_from_file
 from keyflow.pace import pace_deck
+from keyflow.palettes import PALETTES
 from keyflow.render import render_keyx_html
 from keyflow.schema import validate_deck
 from keyflow.snippets import list_snippets, load_snippet
-from keyflow.palettes import PALETTES
+from keyflow.styles import STYLES
 
 
 def _load_json(path: str | Path) -> dict:

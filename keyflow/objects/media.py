@@ -15,19 +15,19 @@ from pathlib import Path
 from typing import Any
 
 from creator_studio_doc_format.core import (
+    RGBA,
     Base64EncodedResource,
     CanvasObject,
+    Color,
     Geometry,
     Image,
+    Line,
     Mask,
     Position,
     Resource,
-    RGBA,
     Size,
     SlideObject,
     Stroke,
-    Line,
-    Color,
 )
 
 from keyflow.layouts.types import BoxRect, PlacedImage

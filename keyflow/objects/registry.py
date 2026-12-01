@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
-ObjectPacer = Callable[..., list[tuple[dict[str, dict[str, Any]], str]]]
+# A pacer returns the progressive stages and the state the object should keep once
+# pacing is done (``None`` when it needs no final state).
+ObjectPacer = Callable[
+    ...,
+    tuple[list[tuple[dict[str, dict[str, Any]], str]], dict[str, Any] | None],
+]
 ObjectRenderer = Callable[..., list[Any]]
 
 OBJECT_PACERS: dict[str, ObjectPacer] = {}

@@ -24,10 +24,11 @@ from __future__ import annotations
 import json
 import math
 import zipfile
+from collections.abc import Mapping
 from dataclasses import dataclass
 from html import escape
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 # Declared with single quotes: FONT_STACK is interpolated into a double-quoted
 # ``style="..."`` attribute, so an inner double quote would truncate the style.
@@ -98,9 +99,7 @@ def _rgba(payload: Any) -> str | None:
     green = _num(rgba.get("green"))
     blue = _num(rgba.get("blue"))
     alpha = _num(rgba.get("alpha"), 1.0)
-    return "rgba({},{},{},{})".format(
-        int(round(red * 255)), int(round(green * 255)), int(round(blue * 255)), round(alpha, 3)
-    )
+    return f"rgba({int(round(red * 255))},{int(round(green * 255))},{int(round(blue * 255))},{round(alpha, 3)})"
 
 
 def _color_of(container: Any) -> str | None:
@@ -736,7 +735,7 @@ def _table(obj: Mapping[str, Any]) -> tuple[list[str], list[str]]:
         c0 = col_lookup.get(str(rng.get("top_left_column_identifier")))
         r1 = row_lookup.get(str(rng.get("bottom_right_row_identifier")))
         c1 = col_lookup.get(str(rng.get("bottom_right_column_identifier")))
-        if None in (r0, c0, r1, c1):
+        if r0 is None or c0 is None or r1 is None or c1 is None:
             continue
         r0, r1 = sorted((r0, r1))
         c0, c1 = sorted((c0, c1))
@@ -784,7 +783,7 @@ def _table(obj: Mapping[str, Any]) -> tuple[list[str], list[str]]:
     if not grid_color:
         grid_color, grid_width, grid_dash = _stroke_line(body_strokes.get("border_stroke"))
     if grid_color:
-        for rr, cc, cell_x, cell_y, cell_w, cell_h in cell_rects:
+        for _rr, _cc, cell_x, cell_y, cell_w, cell_h in cell_rects:
             svg.append(
                 f'<rect x="{_fmt(cell_x)}" y="{_fmt(cell_y)}" width="{_fmt(cell_w)}" '
                 f'height="{_fmt(cell_h)}" fill="none" stroke="{grid_color}" '

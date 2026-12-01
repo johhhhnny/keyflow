@@ -6,6 +6,7 @@ from typing import Any
 
 from keyflow.objects.registry import register_object_pacer
 
+
 def step_counts(total: int, max_steps: int = 4) -> list[int]:
     """Return strictly increasing cumulative counts ending at total, capped at max_steps."""
     if total <= 1:

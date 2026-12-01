@@ -6,7 +6,7 @@ every primitive through these two builders to keep the numbers in one place.
 
 from __future__ import annotations
 
-from creator_studio_doc_format.core import Color, DropShadow, RGBA, Reflection, Shadow
+from creator_studio_doc_format.core import RGBA, Color, DropShadow, Reflection, Shadow
 
 from keyflow.layouts.types import PlacedReflection, PlacedShadow
 from keyflow.palettes import hex_to_rgb_float

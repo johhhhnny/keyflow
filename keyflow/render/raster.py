@@ -94,7 +94,7 @@ def rasterize_slides(
         page = target / f".slide_{index:02d}.html"
         page.write_text(_single_slide_page(styles, section), encoding="utf-8")
         png = target / f"slide_{index:02d}.png"
-        result = subprocess.run(
+        subprocess.run(
             [
                 chrome,
                 "--headless=new",
