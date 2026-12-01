@@ -42,8 +42,10 @@ Keynote and exported to PNG (`deck.keyx` in Keynote 16, not the preview):
   when the series fill is light, the same rule the donut chart already used.
   Keynote ignores a requested OUTSIDE position for bar charts, so the colour, not
   the position, is what fixes this.
-- **Axis labels were 16pt subtitle grey.** They are read from the back of a room;
-  18pt in the text colour now.
+- **Chart type was too small to project.** Axis labels were 16pt subtitle grey and
+  value labels 15pt; both are 17–18pt in the text colour now. A one-character unit
+  ("颗") as an axis title also read like a tick label, so the Starship deck names
+  the measure instead: `单次发射卫星数（颗）`.
 
 `tests/test_chart_layout.py` pins all of it: row spacing, bars inside the frame,
 evenly spaced ticks, the axis title in the preview, dark value-label ink on a

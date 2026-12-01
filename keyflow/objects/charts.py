@@ -1437,7 +1437,7 @@ def _make_chart_objects(slide_prefix: str, chart: PlacedChart, theme: PaletteSpe
     value_label_style = ParagraphProperties(
         character_properties=CharacterProperties(
             font_name=theme.font_body,
-            font_size=15.0,
+            font_size=17.0,
             bold=True,
             character_fill=Fill(color=Color(rgba=_rgba(theme.text_rgb))),
         )
