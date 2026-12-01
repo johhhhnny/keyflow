@@ -23,7 +23,7 @@ def _covered(relative: str, patterns: list[str]) -> bool:
 def test_every_data_file_ships_in_the_wheel() -> None:
     patterns = _package_data()
     missing = []
-    for folder, suffix in (("styles", "*.json"), ("themes", "*.json"), ("snippets", "*.json")):
+    for folder, suffix in (("styles", "*.json"), ("palettes", "*.json"), ("snippets", "*.json")):
         for path in sorted((PACKAGE / folder).glob(suffix)):
             relative = f"{folder}/{path.name}"
             if not _covered(relative, patterns):

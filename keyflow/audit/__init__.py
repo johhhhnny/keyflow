@@ -17,7 +17,7 @@ from keyflow.audit.style import _audit_style_conformance
 from keyflow.layouts import ResolvedFrame, resolve_scene
 from keyflow.pace import pace_deck
 from keyflow.schema import DeckSpec, parse_deck, validate_deck
-from keyflow.themes import apply_palette_overrides, get_theme
+from keyflow.palettes import apply_palette_overrides, get_palette
 
 
 def audit_deck(
@@ -63,7 +63,7 @@ def audit_deck(
     else:
         deck = deck_or_raw
 
-    base_theme = apply_palette_overrides(get_theme(deck.theme), deck.palette)
+    base_theme = apply_palette_overrides(get_palette(deck.palette_id), deck.palette_overrides)
     all_findings: list[AuditFinding] = list(schema_warnings)
     _audit_theme_aesthetics(base_theme, scene_id=deck.scenes[0].id if deck.scenes else "", slide_num=1, findings=all_findings)
     all_frames: list[ResolvedFrame] = []
@@ -74,8 +74,9 @@ def audit_deck(
     min_scale = 1.0
 
     for scene in deck.scenes:
-        scene_theme = apply_palette_overrides(base_theme, scene.palette)
-        if scene.palette:
+        scene_base = get_palette(scene.palette_id) if scene.palette_id else base_theme
+        scene_theme = apply_palette_overrides(scene_base, scene.palette_overrides)
+        if scene.palette_overrides:
             _audit_theme_aesthetics(scene_theme, scene_id=scene.id, slide_num=slide_num, findings=all_findings)
         resolved = resolve_scene(
             scene,

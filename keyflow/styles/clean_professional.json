@@ -1,7 +1,7 @@
 {
   "id": "clean_professional",
   "name": "Clean Professional",
-  "theme": "clean_professional",
+  "palette": "clean_professional",
   "best_for": "产品/运营汇报、方案评审、需要同时清晰与克制的一般商务场景",
   "visual_direction": "白底、一个蓝色焦点、青色次强调、琥珀只在风险处出现；卡片留白充足，数字比形容词重要",
   "type_scale": [

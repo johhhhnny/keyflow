@@ -1,7 +1,7 @@
 {
   "id": "party_red",
   "name": "Party Red",
-  "theme": "party_red",
+  "palette": "party_red",
   "best_for": "党政机关、国企事业单位的工作汇报、政策宣讲、党建学习与年度总结",
   "visual_direction": "暖象牙底配中国红：标题红、正文墨黑，金色只做点缀，横幅式标题承载权威感",
   "type_scale": [

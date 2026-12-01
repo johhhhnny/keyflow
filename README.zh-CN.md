@@ -92,7 +92,7 @@ KeyFlow 自带 **Agent Skill**（[skills/keyflow/SKILL.md](skills/keyflow/SKILL.
 - `audit_storyboard`：运行视觉自检（越界、碰撞、跨帧坐标锁定、缩紧/溢出风险）并输出结构化修改建议
 - `compile_keyx`：编译生成 `.keyx` 文稿，并在返回中附带视觉自检摘要与重点 `review_pngs` 抽检清单
 - `preview_keyx`：将已生成的 `.keyx` 导出为逐页 PNG 图片
-- `list_themes`：列出可用的内置视觉主题
+- `list_palettes`（别名 `list_themes`）：列出可用的内置调色板
 
 ### 方式二：两阶段命令行工作流
 
@@ -114,12 +114,12 @@ KeyFlow 自带 **Agent Skill**（[skills/keyflow/SKILL.md](skills/keyflow/SKILL.
    ```bash
    uv run keyflow validate -i storyboard.json
    uv run keyflow audit -i storyboard.json --strict
-   uv run keyflow compile -i storyboard.json -o out/Presentation.keyx --theme slate_dark --fail-on-audit
+   uv run keyflow compile -i storyboard.json -o out/Presentation.keyx --palette slate_dark --fail-on-audit
    ```
    *(若无需人工干预拆帧结果，也可以把第 1 步修改好的 `stage1.json` 直接传给 `compile`，编译前会自动完成拆帧)*
 
 **其他常用命令：**
-- `uv run keyflow themes`：查看内置视觉主题说明
+- `uv run keyflow palettes`：查看内置调色板（别名 `keyflow themes`）
 - `uv run keyflow preview -i out/Presentation.keyx -o out/png`：单独为已有 `.keyx` 导出 PNG 预览
 
 ### 环境要求
@@ -256,7 +256,7 @@ uv run keyflow sample -i deck.json --slides 2,5,9 -o out/pick   # 只编第 2、
 
 ### 设计系统：`style`
 
-`theme` 只回答"用哪套颜色"。`style` 回答"这份稿子长什么样"——允许哪些字号、一页最多放多少对象、这套视觉方向承载哪些原语，以及几个可以直接套用的构图。
+两层，两个问题。**`palette`（调色板）**只回答"用哪套颜色和字族"——32 个绘制 token，完全不涉及构图。**`style`（风格）**回答"这份稿子长什么样"——允许哪些字号、一页最多放多少对象、这套视觉方向承载哪些原语，以及几个可以直接套用的构图。所以设计选择只有 `style` 一个；`palette` 是它起始的颜料，可以在整册或单页覆盖。
 
 ```json
 { "title": "Q3 复盘", "style": "slate_dark", "scenes": [/* … */] }
@@ -270,7 +270,7 @@ uv run keyflow sample -i deck.json --slides 2,5,9 -o out/pick   # 只编第 2、
 - **`blueprints`**：可复用的构图，例如 `hero_statement`（主张＋强调线＋数字锚点）、`split_evidence`（左论点右证据）、`three_up`、`image_hero`，以及每套风格各有的签名构图（`exhibit`、`side_rail`、`method_flow`、`hero_metric`、`pull_quote`、`banner_opener`）。
 - **`typography`**：`line_spacing`（行距倍数）、`title_tracking` / `body_tracking`（字距，负值收紧）、`title_font`。文本框与 run 都可以用 `tracking` / `line_spacing` / `italic` / `font_name` 单独覆盖——风格之间的差别因此不止于配色。
 
-声明 `style` 后，`theme` 会自动继承该风格的主题（显式写 `theme` 则以显式值为准）。`audit` 因此多出三条检查：
+声明 `style` 后，`palette` 自动继承该风格默认的调色板（显式写 `palette` 则以显式值为准，可写名字，也可写 `{"preset": "paper_light", "bg_hex": "#FBFAF7"}`）。旧键 `theme` 仍然可读，但会给出弃用警告。`audit` 因此多出三条检查：
 
 | 类别 | 触发 | 例 |
 |---|---|---|
@@ -317,9 +317,9 @@ keyflow assets -i deck.json --check              # 有错误则非 0，可挂 CI
 
 **硬规则：不要伪造替代品。** 生成不可用（无 key、模型不支持、网关报错）时，停下来告诉用户"这一页需要一张图，现在生成不了"，不要用本地绘制、色块或占位图冒充成品，也不要把这一步假装做完了。
 
-### 主题配色、卡片元素与全局导航
+### 调色板、卡片元素与全局导航
 
-- **3 套 1920×1080 纹理主题**（通过顶层 `"theme"` 或 `--theme` 参数切换）：
+- **9 套 1920×1080 调色板**（通过顶层 `"palette"` 或 `--palette` 切换）：
   - `slate_dark`（默认）：深灰炭黑磨砂底 + 暖黄标题 + 深蓝卡片与虚线框
   - `midnight_indigo`：深午夜蓝纹理 + 琥珀黄标题 + 靛蓝卡片
   - `paper_light`：浅米白纸质底 + 深蓝高对比卡片（适合打印或明亮环境投影）

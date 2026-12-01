@@ -1,4 +1,9 @@
-"""Visual theme presets (loaded from JSON data files) and background synthesis."""
+"""Palette presets: the paint layer (colors, fonts, texture) loaded from JSON.
+
+A palette answers "which colors". A style answers "how this deck looks" -- the
+type scale, density and composition it allows. Styles name a default palette;
+`--palette` overrides it without changing the style.
+"""
 
 from __future__ import annotations
 
@@ -9,12 +14,12 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 _HEX_COLOR_RE = re.compile(r"^#(?:[0-9a-fA-F]{6})$")
-_THEMES_DIR = Path(__file__).resolve().parent
+_PALETTES_DIR = Path(__file__).resolve().parent
 
 
 @dataclass(frozen=True, slots=True)
-class ThemePreset:
-    """Color, typography, and texture tokens for a KeyFlow presentation theme."""
+class PaletteSpec:
+    """Color, typography, and texture tokens for a KeyFlow presentation."""
 
     name: str
     description: str
@@ -52,35 +57,35 @@ class ThemePreset:
 
 def _rgb_int_tuple(val: Any, field_name: str) -> tuple[int, int, int]:
     if not isinstance(val, Sequence) or isinstance(val, (str, bytes)) or len(val) != 3:
-        raise ValueError(f"Theme field '{field_name}' must be a 3-element integer RGB list.")
+        raise ValueError(f"Palette field '{field_name}' must be a 3-element integer RGB list.")
     return (int(val[0]), int(val[1]), int(val[2]))
 
 
 def _rgb_float_tuple(val: Any, field_name: str) -> tuple[float, float, float]:
     if not isinstance(val, Sequence) or isinstance(val, (str, bytes)) or len(val) != 3:
-        raise ValueError(f"Theme field '{field_name}' must be a 3-element float RGB list.")
+        raise ValueError(f"Palette field '{field_name}' must be a 3-element float RGB list.")
     return (float(val[0]), float(val[1]), float(val[2]))
 
 
 def _rgba_float_tuple(val: Any, field_name: str) -> tuple[float, float, float, float]:
     if not isinstance(val, Sequence) or isinstance(val, (str, bytes)) or len(val) != 4:
-        raise ValueError(f"Theme field '{field_name}' must be a 4-element float RGBA list.")
+        raise ValueError(f"Palette field '{field_name}' must be a 4-element float RGBA list.")
     return (float(val[0]), float(val[1]), float(val[2]), float(val[3]))
 
 
-def theme_from_dict(raw: Mapping[str, Any]) -> ThemePreset:
-    """Construct a ThemePreset from a parsed JSON dictionary."""
+def palette_from_dict(raw: Mapping[str, Any]) -> PaletteSpec:
+    """Construct a PaletteSpec from a parsed JSON dictionary."""
     if not isinstance(raw, Mapping):
         raise ValueError("Theme JSON must be an object.")
     seg_raw = raw.get("segment_palette")
     if not isinstance(seg_raw, Sequence) or isinstance(seg_raw, (str, bytes)) or not seg_raw:
-        raise ValueError("Theme field 'segment_palette' must be a non-empty list of RGB tuples.")
+        raise ValueError("Palette field 'segment_palette' must be a non-empty list of RGB tuples.")
     segments = tuple(_rgb_float_tuple(c, "segment_palette[]") for c in seg_raw)
 
     end_raw = raw.get("bg_gradient_end_rgb")
     bg_end = _rgb_int_tuple(end_raw, "bg_gradient_end_rgb") if end_raw is not None else None
 
-    return ThemePreset(
+    return PaletteSpec(
         name=str(raw["name"]),
         description=str(raw.get("description", "")),
         bg_rgb=_rgb_int_tuple(raw["bg_rgb"], "bg_rgb"),
@@ -116,34 +121,34 @@ def theme_from_dict(raw: Mapping[str, Any]) -> ThemePreset:
     )
 
 
-def load_theme_file(path: str | Path) -> ThemePreset:
-    """Load and validate a ThemePreset from an external JSON file."""
+def load_palette_file(path: str | Path) -> PaletteSpec:
+    """Load and validate a PaletteSpec from an external JSON file."""
     p = Path(path)
     if not p.exists():
         raise ValueError(f"Theme file not found: '{p}'.")
     raw = json.loads(p.read_text(encoding="utf-8"))
-    return theme_from_dict(raw)
+    return palette_from_dict(raw)
 
 
-def _load_builtin_themes() -> dict[str, ThemePreset]:
-    themes: dict[str, ThemePreset] = {}
-    for p in sorted(_THEMES_DIR.glob("*.json")):
-        preset = load_theme_file(p)
+def _load_builtin_palettes() -> dict[str, PaletteSpec]:
+    themes: dict[str, PaletteSpec] = {}
+    for p in sorted(_PALETTES_DIR.glob("*.json")):
+        preset = load_palette_file(p)
         themes[preset.name] = preset
     return themes
 
 
-THEMES: dict[str, ThemePreset] = _load_builtin_themes()
+PALETTES: dict[str, PaletteSpec] = _load_builtin_palettes()
 
 
-def get_theme(name_or_path: str) -> ThemePreset:
+def get_palette(name_or_path: str) -> PaletteSpec:
     """Resolve a built-in theme preset by name or load an external theme JSON file."""
-    if name_or_path in THEMES:
-        return THEMES[name_or_path]
+    if name_or_path in PALETTES:
+        return PALETTES[name_or_path]
     p = Path(name_or_path)
     if p.suffix.lower() == ".json" or p.exists():
-        return load_theme_file(p)
-    available = ", ".join(sorted(THEMES))
+        return load_palette_file(p)
+    available = ", ".join(sorted(PALETTES))
     raise ValueError(f"Unknown theme '{name_or_path}'. Available themes: {available} (or path to a .json file)")
 
 
@@ -189,10 +194,10 @@ def contrast_ratio(fg: tuple[float, float, float], bg: tuple[float, float, float
 
 
 def apply_palette_overrides(
-    base: ThemePreset,
+    base: PaletteSpec,
     palette: Mapping[str, object] | None,
-) -> ThemePreset:
-    """Return a ThemePreset with optional freeform palette hex token overrides applied."""
+) -> PaletteSpec:
+    """Return a PaletteSpec with optional freeform hex token overrides applied."""
     if not palette:
         return base
 
@@ -254,3 +259,9 @@ def apply_palette_overrides(
     return replace(base, **updates) if updates else base
 
 
+# ---- back-compat: the module used to be called "themes" -------------------
+ThemePreset = PaletteSpec
+THEMES = PALETTES
+get_theme = get_palette
+theme_from_dict = palette_from_dict
+load_theme_file = load_palette_file

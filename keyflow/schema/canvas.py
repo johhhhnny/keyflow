@@ -13,7 +13,7 @@ from keyflow.schema.references import (
     _check_label_density,
     _is_in,
 )
-from keyflow.themes import is_valid_hex_color
+from keyflow.palettes import is_valid_hex_color
 
 
 # A shape may be a hairline rule/tick; 0.001 is ~1px on a 1080p canvas.

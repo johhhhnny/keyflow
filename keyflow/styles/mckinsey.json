@@ -1,7 +1,7 @@
 {
   "id": "mckinsey",
   "name": "McKinsey Consulting",
-  "theme": "mckinsey",
+  "palette": "mckinsey",
   "best_for": "咨询式汇报、董事会材料、需要高信息密度与理性气质的策略论证",
   "visual_direction": "浅灰纸面、墨蓝文字、发丝线分区；结论先行，编号与标签承担结构，不靠装饰色",
   "type_scale": [

@@ -19,7 +19,7 @@ from keyflow.mcp_server import dispatch_tool, handle_request, main as mcp_main
 from keyflow.outline import extract_markdown_outline
 from keyflow.pace import expand_scene_frames, pace_deck
 from keyflow.schema import parse_deck, validate_deck
-from keyflow.themes import THEMES
+from keyflow.palettes import PALETTES
 
 
 def test_extract_markdown_outline_returns_stage1_and_paced_deck(tmp_path: Path) -> None:
@@ -970,13 +970,13 @@ def test_p1_cross_page_consistency_audit() -> None:
 
 def test_theme_contrast_and_semantic_distinction() -> None:
     import math
-    from keyflow.themes import contrast_ratio, get_theme
+    from keyflow.palettes import contrast_ratio, get_palette
 
     def _dist(a: tuple[float, float, float], b: tuple[float, float, float]) -> float:
         return math.sqrt(sum((x - y) ** 2 for x, y in zip(a, b)))
 
     for name in ("midnight_indigo", "paper_light", "slate_dark"):
-        t = get_theme(name)
+        t = get_palette(name)
         bg_f = (t.bg_rgb[0] / 255.0, t.bg_rgb[1] / 255.0, t.bg_rgb[2] / 255.0)
         assert contrast_ratio(t.title_rgb, bg_f) >= 4.5, f"{name} title contrast too low"
         assert contrast_ratio(t.text_rgb, t.card_fill_rgb) >= 4.5, f"{name} body contrast too low"
@@ -1005,7 +1005,7 @@ def test_surface_filled_ghost_borderless_preserves_geometry_and_contrast(tmp_pat
             obj["color_hex"] = color_hex
         return {
             "title": "Surface Test",
-            "theme": theme,
+            "palette": theme,
             "scenes": [
                 {
                     "id": "sc1",
@@ -1225,7 +1225,7 @@ def test_p1_freeform_spatial_composition_z_index_anchor_and_rotation(tmp_path: P
     # 2. Intentional z_index layering, normalized geometry, rotation, and anchor placement
     spatial_deck = {
         "title": "Spatial Composition",
-        "theme": "midnight_indigo",
+        "palette": "midnight_indigo",
         "scenes": [
             {
                 "id": "ai_chain",
@@ -1378,7 +1378,7 @@ def test_cover_slide_bool_and_custom_object(tmp_path: Path) -> None:
 
     raw = {
         "title": "NVIDIA Equity Research",
-        "theme": "midnight_indigo",
+        "palette": "midnight_indigo",
         "cover": {
             "kicker": "EQUITY RESEARCH · NASDAQ: NVDA",
             "subtitle": "DCF Valuation & AI Infrastructure Margin Analysis",
@@ -1425,7 +1425,7 @@ def test_batch1_visual_building_blocks(tmp_path: Path) -> None:
 
     raw = {
         "title": "Batch 1 Visual Blocks",
-        "theme": "midnight_indigo",
+        "palette": "midnight_indigo",
         "scenes": [
             {
                 "id": "batch1_demo",
@@ -1539,7 +1539,7 @@ def test_batch2_radar_progress_bars_gauge_and_line_estimate(tmp_path: Path) -> N
 
     raw = {
         "title": "Batch 2 Visual Blocks",
-        "theme": "midnight_indigo",
+        "palette": "midnight_indigo",
         "scenes": [
             {
                 "id": "batch2_demo",
@@ -1657,7 +1657,7 @@ def nested_deck(with_parent: bool, z_index: int = 0) -> dict[str, Any]:
         child["parent"] = "panel"
     return {
         "title": "Nested",
-        "theme": "slate_dark",
+        "palette": "slate_dark",
         "scenes": [{
             "id": "s1",
             "title": "Nested",
@@ -1726,7 +1726,7 @@ def test_parent_validation_rejects_bad_relationships() -> None:
 
 def test_hairline_shapes_are_allowed(tmp_path: Path) -> None:
     deck = {
-        "title": "Rules", "theme": "slate_dark",
+        "title": "Rules", "palette": "slate_dark",
         "scenes": [{
             "id": "s", "title": "Rules", "layout": "canvas", "show_title": False,
             "objects": [{"id": "rule", "kind": "shape", "step": 1, "shape_type": "rect",
@@ -1753,7 +1753,7 @@ def test_fields_that_only_one_kind_honours_are_flagged_not_dropped() -> None:
                 "geometry": {"x": 0.1, "y": 0.2, "width": 0.3, "height": 0.2}}
 
     runs_deck = {
-        "title": "r", "theme": "slate_dark",
+        "title": "r", "palette": "slate_dark",
         "scenes": [{"id": "s", "title": "r", "layout": "canvas", "show_title": False,
                     "objects": [{**base_obj, "runs": [{"text": "x"}]}],
                     "frames": [{"visible_objects": ["c"], "notes": "x"}]}],
@@ -1763,7 +1763,7 @@ def test_fields_that_only_one_kind_honours_are_flagged_not_dropped() -> None:
     assert any("runs only apply to kind='textbox'" in w for w in res.warnings)
 
     grouping_deck = {
-        "title": "g", "theme": "slate_dark",
+        "title": "g", "palette": "slate_dark",
         "scenes": [{"id": "s", "title": "g", "layout": "canvas", "show_title": False,
                     "objects": [base_obj],
                     "frames": [{"visible_objects": ["c"], "notes": "x", "grouping": "grouped"}]}],
@@ -1775,7 +1775,7 @@ def test_fields_that_only_one_kind_honours_are_flagged_not_dropped() -> None:
 def test_caption_stacked_on_image_is_not_a_collision() -> None:
     def deck(caption: dict[str, float]) -> dict:
         return {
-            "title": "On photo", "theme": "slate_dark",
+            "title": "On photo", "palette": "slate_dark",
             "scenes": [{
                 "id": "s", "title": "On photo", "layout": "canvas", "show_title": False,
                 "objects": [
@@ -1799,7 +1799,7 @@ def test_caption_stacked_on_image_is_not_a_collision() -> None:
 
 def test_image_can_host_children(tmp_path: Path) -> None:
     deck = {
-        "title": "Caption", "theme": "slate_dark",
+        "title": "Caption", "palette": "slate_dark",
         "scenes": [{
             "id": "s", "title": "Caption", "layout": "canvas", "show_title": False,
             "objects": [
@@ -1863,7 +1863,7 @@ def _rich_text_deck(runs: list[dict] | None = None, text: str | None = None) -> 
         obj["text"] = text
     return {
         "title": "Rich text",
-        "theme": "slate_dark",
+        "palette": "slate_dark",
         "scenes": [{
             "id": "s",
             "title": "Rich text",
@@ -1879,7 +1879,7 @@ def _rich_text_deck(runs: list[dict] | None = None, text: str | None = None) -> 
 def _merge_deck(merges: list[dict] | None = None) -> dict[str, Any]:
     return {
         "title": "Merges",
-        "theme": "slate_dark",
+        "palette": "slate_dark",
         "scenes": [{
             "id": "s",
             "title": "Merges",
@@ -1933,7 +1933,7 @@ def _group_deck(nested: bool = False, mixed_steps: bool = False) -> dict[str, An
     }
     if not mixed_steps:  # 混合 step 时让 pace 自己拆帧
         scene["frames"] = [{"visible_objects": [o["id"] for o in objects], "notes": "分组"}]
-    return {"title": "Group", "theme": "slate_dark", "scenes": [scene]}
+    return {"title": "Group", "palette": "slate_dark", "scenes": [scene]}
 
 
 def _compiled_objects(deck: dict[str, Any], tmp_path: Path) -> list[dict[str, Any]]:
@@ -2056,7 +2056,7 @@ def _decor_deck(shadow: Any = None, reflection: Any = None, **extra: Any) -> dic
         obj["reflection"] = reflection
     return {
         "title": "Decor",
-        "theme": "slate_dark",
+        "palette": "slate_dark",
         "scenes": [{
             "id": "s", "title": "Decor", "layout": "canvas", "show_title": False,
             "objects": [obj],
@@ -2084,7 +2084,7 @@ def test_story_claim_text_reaches_findings_and_confidence_is_gone() -> None:
             "metric_scope": "gross_margin",
         }
         deal = {
-            "title": "Story", "theme": "slate_dark",
+            "title": "Story", "palette": "slate_dark",
             "story_model": {"core_question": "为什么毛利逆势上升？", "claims": [claim]},
             "scenes": [{
                 "id": "s", "title": "Story", "layout": "canvas", "show_title": False,
@@ -2108,7 +2108,7 @@ def test_story_claim_text_reaches_findings_and_confidence_is_gone() -> None:
 
 def test_audit_surfaces_schema_warnings_and_strict_fails_on_them() -> None:
     deck = {
-        "title": "Warn", "theme": "slate_dark",
+        "title": "Warn", "palette": "slate_dark",
         "scenes": [{
             "id": "s", "title": "Warn", "layout": "canvas", "show_title": False,
             "objects": [{"id": "c", "kind": "card", "step": 1,
@@ -2145,10 +2145,10 @@ def test_shadow_compiles_to_drop_shadow(tmp_path: Path) -> None:
 def test_theme_elevation_shadow_applies_when_object_is_silent(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     import dataclasses
 
-    from keyflow.themes import get_theme
+    from keyflow.palettes import get_palette
 
-    boosted = dataclasses.replace(get_theme("slate_dark"), elevation_shadow=True)
-    monkeypatch.setattr("keyflow.compiler.get_theme", lambda name: boosted)
+    boosted = dataclasses.replace(get_palette("slate_dark"), elevation_shadow=True)
+    monkeypatch.setattr("keyflow.compiler.get_palette", lambda name: boosted)
     shape = _compiled_panel(_decor_deck(), tmp_path)
     assert shape["shadow"]["dropShadow"]["radius"] > 0
 
@@ -2365,7 +2365,7 @@ _TINY_PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAIAAAA8r+mnAAAAGUlEQVR42mO8Y2P
 def _image_deck(src: str, *, fit: str = "fill") -> dict[str, Any]:
     return {
         "title": "Image smoke",
-        "theme": "slate_dark",
+        "palette": "slate_dark",
         "scenes": [{
             "id": "s1",
             "title": "Image smoke",

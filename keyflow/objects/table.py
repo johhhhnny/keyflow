@@ -37,11 +37,11 @@ from creator_studio_doc_format.core import (
 from keyflow.layouts.types import BoxRect, PlacedTable
 from keyflow.objects.helpers import _make_solid_card, _make_textbox, _readable_text_rgb, _rgba
 from keyflow.objects.registry import register_object_renderer
-from keyflow.themes import ThemePreset
+from keyflow.palettes import PaletteSpec
 
 
 @register_object_renderer("table")
-def _make_table_objects(slide_prefix: str, table: PlacedTable, theme: ThemePreset) -> list[SlideObject]:
+def _make_table_objects(slide_prefix: str, table: PlacedTable, theme: PaletteSpec) -> list[SlideObject]:
     """Compile a PlacedTable into a native editable .keyx Table object (with optional title Textbox)."""
     objs: list[SlideObject] = []
     table_rect = table.rect

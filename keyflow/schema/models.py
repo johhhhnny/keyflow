@@ -314,7 +314,8 @@ class SceneSpec:
     pacing: PacingMode = "auto"
     intro_note: str = ""
     show_title: bool = True
-    palette: dict[str, Any] | None = None
+    palette_id: str | None = None
+    palette_overrides: dict[str, Any] | None = None
     style_config: StyleConfigSpec | None = None
     grid: GridSpec | None = None
     regions: list[RegionSpec] = field(default_factory=list)
@@ -341,9 +342,9 @@ class DeckSpec:
     """Complete presentation specification compiled into a .keyx bundle."""
 
     title: str
-    theme: str = "slate_dark"
+    palette_id: str = "slate_dark"
     style: str | None = None
-    palette: dict[str, Any] | None = None
+    palette_overrides: dict[str, Any] | None = None
     slide_width: int = 1920
     slide_height: int = 1080
     cover: CoverSpec | None = None

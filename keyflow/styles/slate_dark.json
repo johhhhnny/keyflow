@@ -1,7 +1,7 @@
 {
   "id": "slate_dark",
   "name": "Slate Dark",
-  "theme": "slate_dark",
+  "palette": "slate_dark",
   "best_for": "技术评审、产品发布、数据驱动的内部汇报；深色投影与视频录制场景",
   "visual_direction": "深色画布上的克制几何：一个大标题、少量实心卡片、细发丝线分隔，强调色只出现在真正的结论上",
   "type_scale": [

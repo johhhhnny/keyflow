@@ -1,7 +1,7 @@
 {
   "id": "paper_light",
   "name": "Paper Light",
-  "theme": "paper_light",
+  "palette": "paper_light",
   "best_for": "文档型汇报、研究纪要、需要打印或会后细读的场合",
   "visual_direction": "浅色纸张感：标题分级清晰、细线分区、留白克制，正文可用完整句子而不是标签",
   "type_scale": [

@@ -18,7 +18,7 @@ from keyflow.pace import pace_deck
 from keyflow.render import render_keyx_html
 from keyflow.schema import validate_deck
 from keyflow.snippets import list_snippets, load_snippet
-from keyflow.themes import THEMES
+from keyflow.palettes import PALETTES
 
 
 def _load_json(path: str | Path) -> dict:
@@ -26,8 +26,8 @@ def _load_json(path: str | Path) -> dict:
         return json.load(fh)
 
 
-def _cmd_themes(_: argparse.Namespace) -> int:
-    for name, preset in THEMES.items():
+def _cmd_palettes(_: argparse.Namespace) -> int:
+    for name, preset in PALETTES.items():
         print(f"{name}: {preset.description}")
     return 0
 
@@ -38,7 +38,7 @@ def _cmd_styles(_: argparse.Namespace) -> int:
     for style in STYLES.values():
         scale = ", ".join(f"{size:g}" for size in style.type_scale)
         blueprints = ", ".join(bp.id for bp in style.blueprints)
-        print(f"{style.id}: {style.name} [theme {style.theme}]")
+        print(f"{style.id}: {style.name} [palette {style.palette}]")
         print(f"    type scale: {scale}")
         print(f"    {style.visual_direction}")
         print(f"    blueprints: {blueprints}")
@@ -57,7 +57,7 @@ def _cmd_style(args: argparse.Namespace) -> int:
                 {
                     "id": spec.id,
                     "name": spec.name,
-                    "theme": spec.theme,
+                    "palette": spec.palette,
                     "best_for": spec.best_for,
                     "visual_direction": spec.visual_direction,
                     "type_scale": list(spec.type_scale),
@@ -486,8 +486,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"keyflow {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_themes = sub.add_parser("themes", help="List built-in visual theme presets.")
-    p_themes.set_defaults(func=_cmd_themes)
+    p_themes = sub.add_parser(
+        "palettes",
+        aliases=["themes"],
+        help="List built-in palettes (the paint layer: colors and fonts).",
+    )
+    p_themes.set_defaults(func=_cmd_palettes)
 
     p_styles = sub.add_parser("styles", help="List built-in design systems (type scale, density, blueprints).")
     p_styles.set_defaults(func=_cmd_styles)
@@ -520,7 +524,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_comp = sub.add_parser("compile", help="Compile a scene graph or storyboard JSON into a .keyx presentation.")
     p_comp.add_argument("-i", "--input", required=True, help="Path to storyboard JSON.")
     p_comp.add_argument("-o", "--output", required=True, help="Output .keyx path.")
-    p_comp.add_argument("--theme", help=f"Override theme preset ({', '.join(sorted(THEMES))}) or .json theme file.")
+    p_comp.add_argument(
+        "--palette",
+        "--theme",
+        dest="theme",
+        metavar="PALETTE",
+        help=f"Override the style's palette ({', '.join(sorted(PALETTES))}) or a .json palette file.",
+    )
     p_comp.add_argument("--preview-dir", help="Optional directory to export PNG slide previews via Keynote.")
     p_comp.add_argument("--overrides", help="Optional JSON patch file keyed by slide object identifier.")
     p_comp.add_argument("--asset-root", help="Directory for relative image paths (default: the storyboard's own directory).")
@@ -557,7 +567,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="Comma-separated slide numbers to compile instead of the first N, e.g. 2,5,9. Takes precedence over -n.",
     )
     p_sample.add_argument("-o", "--output-dir", required=True, help="Directory for sample.keyx and sample.html.")
-    p_sample.add_argument("--theme", help="Override theme preset or .json theme file.")
+    p_sample.add_argument("--palette", "--theme", dest="theme", metavar="PALETTE",
+                          help="Override the style's palette or point at a .json palette file.")
     p_sample.add_argument("--asset-root", help="Directory for relative image paths (default: the storyboard's own directory).")
     p_sample.add_argument("--title", help="Title for the HTML preview document.")
     p_sample.add_argument("--no-preview", action="store_true", help="Only write the .keyx, skip the HTML preview.")
@@ -566,7 +577,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_verify = sub.add_parser("verify", help="Compile, render a whole-deck contact sheet, and report slide-level problems.")
     p_verify.add_argument("-i", "--input", required=True, help="Path to storyboard JSON.")
     p_verify.add_argument("-o", "--output-dir", required=True, help="Directory for deck.keyx, deck.html and contact.html.")
-    p_verify.add_argument("--theme", help="Override theme preset or .json theme file.")
+    p_verify.add_argument("--palette", "--theme", dest="theme", metavar="PALETTE",
+                          help="Override the style's palette or point at a .json palette file.")
     p_verify.add_argument("--asset-root", help="Directory for relative image paths (default: the storyboard's own directory).")
     p_verify.add_argument("--title", help="Title for the preview and contact sheet.")
     p_verify.add_argument("--strict", action="store_true", help="Treat audit warnings as failures.")
@@ -597,7 +609,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_out.add_argument("-i", "--input", required=True, help="Path to Markdown README or article.")
     p_out.add_argument("-o", "--output", help="Optional path to write the extracted JSON.")
-    p_out.add_argument("--theme", default="slate_dark", help=f"Theme preset ({', '.join(sorted(THEMES))}) or .json theme file.")
+    p_out.add_argument("--palette", "--theme", dest="theme", default="slate_dark", metavar="PALETTE",
+                       help=f"Palette ({', '.join(sorted(PALETTES))}) or a .json palette file.")
     p_out.add_argument("--density", default="standard", choices=["standard", "compact"], help="Pacing density.")
     p_out.add_argument("--stage1", action="store_true", help="Write a semantic scene seed without visual objects or frames.")
     p_out.set_defaults(func=_cmd_outline)

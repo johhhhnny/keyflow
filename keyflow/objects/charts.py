@@ -57,7 +57,7 @@ from keyflow.objects.helpers import (
     _rgba_int,
 )
 from keyflow.objects.registry import register_object_renderer
-from keyflow.themes import ThemePreset, contrast_ratio, hex_to_rgb_float
+from keyflow.palettes import PaletteSpec, contrast_ratio, hex_to_rgb_float
 from keyflow.tokens import CHART_Y_LABEL_MAX_W_PT, CHART_Y_LABEL_MIN_W_PT
 
 
@@ -110,7 +110,7 @@ def _make_bezier_shape(
 
 
 def _text(
-    theme: ThemePreset,
+    theme: PaletteSpec,
     ident: str,
     rect: BoxRect,
     value: str,
@@ -139,7 +139,7 @@ def _text(
 def _make_chart_header_and_legend(
     slide_prefix: str,
     chart: PlacedChart,
-    theme: ThemePreset,
+    theme: PaletteSpec,
 ) -> tuple[list[SlideObject], float]:
     """Emit shared chart title Textbox and KeyFlow legend swatches/labels; return header height."""
     objs: list[SlideObject] = []
@@ -209,7 +209,7 @@ def _make_chart_header_and_legend(
 def _make_vector_chart_objects(
     slide_prefix: str,
     chart: PlacedChart,
-    theme: ThemePreset,
+    theme: PaletteSpec,
 ) -> list[SlideObject]:
     """Compile a PlacedChart purely from vector Shape + Textbox primitives for smooth Keynote Magic Move."""
     objs, header_h = _make_chart_header_and_legend(slide_prefix, chart, theme)
@@ -1215,7 +1215,7 @@ def _make_vector_chart_objects(
 
 
 @register_object_renderer("chart")
-def _make_chart_objects(slide_prefix: str, chart: PlacedChart, theme: ThemePreset) -> list[SlideObject]:
+def _make_chart_objects(slide_prefix: str, chart: PlacedChart, theme: PaletteSpec) -> list[SlideObject]:
     """Compile a PlacedChart: pure Shape vector chart when progressive/vector, or native .keyx Chart."""
     if chart.use_vector:
         return _make_vector_chart_objects(slide_prefix, chart, theme)

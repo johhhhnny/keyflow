@@ -7,7 +7,7 @@ from keyflow.outline import extract_markdown_outline, extract_outline_from_file
 from keyflow.pace import expand_scene_frames, pace_deck
 from keyflow.schema import DeckSpec, ValidationResult, parse_deck, validate_deck
 from keyflow.snippets import instantiate_snippet, list_snippets, load_snippet
-from keyflow.themes import THEMES, ThemePreset, get_theme
+from keyflow.palettes import PALETTES, PaletteSpec, get_palette
 
 __version__ = "0.4.2"
 
@@ -15,8 +15,8 @@ __all__ = [
     "__version__",
     "AuditFinding",
     "AuditReport",
-    "THEMES",
-    "ThemePreset",
+    "PALETTES",
+    "PaletteSpec",
     "DeckSpec",
     "ValidationResult",
     "audit_deck",
@@ -25,7 +25,7 @@ __all__ = [
     "export_slide_pngs",
     "extract_markdown_outline",
     "extract_outline_from_file",
-    "get_theme",
+    "get_palette",
     "instantiate_snippet",
     "list_snippets",
     "load_snippet",

@@ -483,7 +483,7 @@ def extract_markdown_outline(
 
     scene_graph: dict[str, Any] = {
         "title": doc_title,
-        "theme": theme,
+        "palette": theme,
         "scenes": scenes,
     }
     # Stage 2: expand into progressive frames

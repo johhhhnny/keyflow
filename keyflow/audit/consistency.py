@@ -267,7 +267,7 @@ def _audit_cross_page_consistency(
     # 3. Fragmented scene background overrides check
     if len(deck.scenes) >= 3:
         bg_override_count = sum(
-            1 for sc in deck.scenes if sc.palette and "bg_hex" in sc.palette
+            1 for sc in deck.scenes if sc.palette_overrides and "bg_hex" in sc.palette_overrides
         )
         if bg_override_count > len(deck.scenes) / 2.0:
             findings.append(

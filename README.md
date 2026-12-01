@@ -92,7 +92,7 @@ Available MCP tools:
 - `audit_storyboard`: Runs deterministic visual self-checks (bounds, overlaps, cross-frame anchor lock across shapes, connectors and objects, scale, overflow) with structured `target_id` and `suggested_action` fix hints.
 - `compile_keyx`: Compiles a deck into `.keyx`, returning visual `audit` metrics and optional `review_pngs` paths; supports `fail_on_audit` and `strict` quality gates.
 - `preview_keyx`: Exports an existing `.keyx` presentation into per-slide PNG images.
-- `list_themes`: Lists built-in visual themes.
+- `list_palettes` (alias `list_themes`): Lists built-in palettes.
 
 ### Option 2: Two-Stage CLI Workflow
 
@@ -114,12 +114,12 @@ If you prefer full control over every scene—without manually maintaining dozen
    ```bash
    uv run keyflow validate -i storyboard.json
    uv run keyflow audit -i storyboard.json --strict
-   uv run keyflow compile -i storyboard.json -o out/Presentation.keyx --theme slate_dark --fail-on-audit
+   uv run keyflow compile -i storyboard.json -o out/Presentation.keyx --palette slate_dark --fail-on-audit
    ```
    *(If you do not need custom frame edits, you can also pass `stage1.json` directly into `compile`, which auto-paces any scene without `frames`.)*
 
 **Other Useful Commands:**
-- `uv run keyflow themes`: Inspect built-in visual themes.
+- `uv run keyflow palettes`: Inspect built-in palettes (alias: `keyflow themes`).
 - `uv run keyflow preview -i out/Presentation.keyx -o out/png`: Export per-slide PNG previews from any existing `.keyx`.
 
 ### Requirements
@@ -257,7 +257,7 @@ Add `--vision` to rasterise one PNG per slide (headless Chrome/Chromium) plus a 
 
 ### Design Systems: `style`
 
-A `theme` answers "which colors". A `style` answers "how this deck looks": which font sizes are allowed, how much a slide may hold, which primitives the visual direction can carry, and a few compositions worth starting from.
+Two layers, two questions. A **`palette`** answers "which colors and fonts" — 32 paint tokens, nothing about composition. A **`style`** answers "how this deck looks": which font sizes are allowed, how much a slide may hold, which primitives the visual direction can carry, and a few compositions worth starting from. That is why `style` is the only design choice you make; `palette` is the paint it starts from, overridable per deck or per scene.
 
 ```json
 { "title": "Q3 review", "style": "slate_dark", "scenes": [/* … */] }
@@ -271,7 +271,7 @@ Nine ship built in: `slate_dark` (dark technical/data), `paper_light` (light edi
 - **`blueprints`** — reusable compositions such as `hero_statement`, `split_evidence`, `three_up`, `image_hero`, plus one signature composition per ported style (`exhibit`, `side_rail`, `method_flow`, `hero_metric`, `pull_quote`, `banner_opener`).
 - **`typography`** — `line_spacing`, `title_tracking` / `body_tracking`, `title_font`, applied to text that does not override them (`tracking`, `line_spacing`, `italic`, `font_name` work per textbox and per run).
 
-Naming a `style` also supplies its `theme` unless the deck sets one explicitly. The audit grows three checks: `style_type_scale` (a size off the ladder), `style_primitive` (a kind the style does not carry), `style_density` (a slide past its quota).
+Naming a `style` also supplies its `palette` unless the deck sets one explicitly (`"palette": "paper_light"`, or `{"preset": "paper_light", "bg_hex": "#FBFAF7"}`). The old `"theme"` key still works and warns. The audit grows three checks: `style_type_scale` (a size off the ladder), `style_primitive` (a kind the style does not carry), `style_density` (a slide past its quota).
 
 ```bash
 uv run keyflow styles                                          # list styles and their blueprints
@@ -298,7 +298,7 @@ The manifest (`assets/manifest.json`) records `sha256`, size, origin (`generated
 
 ### Themes, Card Elements & Global Flow Ribbon
 
-- **3 Textured 1920×1080 Themes** (via top-level `"theme"` or `--theme`):
+- **9 Textured 1920×1080 Palettes** (via top-level `"palette"` or `--palette`):
   - `slate_dark` *(default)*: Matte charcoal-slate background with warm yellow titles and deep blue cards/dashed containers.
   - `midnight_indigo`: Midnight blue texture with amber headings and indigo cards.
   - `paper_light`: Warm off-white paper texture with crisp high-contrast blue cards for print or bright rooms.

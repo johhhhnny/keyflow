@@ -2,14 +2,14 @@
 
 Each `*.json` here is a design system: a type scale, per-slide density budgets,
 the primitives the direction can carry, and a few named blueprints the CLI can
-stamp (`keyflow style stamp <style> <blueprint>`). The palette lives in the theme
-the style points at; `provenance` records where the direction came from.
+stamp (`keyflow style stamp <style> <blueprint>`). The paint lives in the palette the
+style points at; `provenance` records where the direction came from.
 
 Styles are data. Copy one, change the numbers, drop it back in — no code change.
 
 ## Built in
 
-| Style | Theme | Look | Best for |
+| Style | Palette | Look | Best for |
 |---|---|---|---|
 | `slate_dark` | slate_dark | deep graphite, ice-cyan accent, hairlines | technical reviews, data-heavy internal decks |
 | `paper_light` | paper_light | warm paper, charcoal text, long-form body copy | research notes, read-later documents |

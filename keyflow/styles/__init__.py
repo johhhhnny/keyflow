@@ -20,6 +20,7 @@ _STYLES_DIR = Path(__file__).resolve().parent
 _STYLE_KEYS = {
     "id",
     "name",
+    "palette",
     "theme",
     "best_for",
     "visual_direction",
@@ -72,7 +73,7 @@ class StyleSpec:
 
     id: str
     name: str
-    theme: str
+    palette: str
     best_for: str = ""
     visual_direction: str = ""
     type_scale: tuple[float, ...] = (58.0, 40.0, 28.0, 22.0, 18.0)
@@ -116,7 +117,9 @@ def style_from_dict(raw: dict[str, Any], *, source: str = "<memory>") -> StyleSp
         raise ValueError(f"{source}: style must be a JSON object.")
     _check_keys(raw, _STYLE_KEYS, source)
 
-    for required in ("id", "name", "theme", "type_scale"):
+    if not raw.get("palette") and raw.get("theme"):
+        raw = {**raw, "palette": raw["theme"]}  # legacy style files named it "theme"
+    for required in ("id", "name", "palette", "type_scale"):
         if not raw.get(required):
             raise ValueError(f"{source}: missing required field '{required}'.")
 
@@ -166,7 +169,7 @@ def style_from_dict(raw: dict[str, Any], *, source: str = "<memory>") -> StyleSp
     return StyleSpec(
         id=str(raw["id"]),
         name=str(raw["name"]),
-        theme=str(raw["theme"]),
+        palette=str(raw["palette"]),
         best_for=str(raw.get("best_for", "")),
         visual_direction=str(raw.get("visual_direction", "")),
         type_scale=type_scale,

@@ -8,6 +8,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed: `theme` is `palette` now
+
+`theme` and `style` looked like two competing design choices. They never were:
+a theme carried 32 paint tokens (colors, fonts, texture) and knew nothing about
+composition; a style carried the type scale, density, allowed primitives and
+blueprints. What overlapped was the *name* — nine styles each pointed at a
+same-named theme, so `keyflow themes` and `keyflow styles` printed two near
+identical lists.
+
+The paint layer is a **palette** now, and `style` is the only design choice:
+
+```json
+{"style": "mckinsey", "palette": "paper_light"}
+{"style": "mckinsey", "palette": {"preset": "slate_dark", "bg_hex": "#0E1116"}}
+```
+
+- Deck and scene `palette` accept a preset name, `{preset, ...hex overrides}`, or
+  plain hex overrides as before. A scene may name its own palette, and the
+  background preset follows it.
+- `keyflow palettes` lists them; `keyflow themes` still works as an alias, as do
+  `--theme`, `"theme": ...` and `keyflow.themes` (which re-exports
+  `keyflow.palettes`). The legacy key compiles identically and adds one
+  deprecation warning, so old decks keep working and the migration is a rename.
+- The module moved to `keyflow/palettes/`; `ThemePreset` is `PaletteSpec`.
+
 ### Fixed: packaging, and a health-check sweep
 
 `pip install keyflow` shipped no styles: `[tool.setuptools.package-data]` listed

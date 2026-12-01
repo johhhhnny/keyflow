@@ -1,7 +1,7 @@
 {
   "id": "teaching_courseware",
   "name": "Teaching Courseware",
-  "theme": "teaching_courseware",
+  "palette": "teaching_courseware",
   "best_for": "高校课程、专题培训、概念讲解与知识科普",
   "visual_direction": "白底教学蓝：一页只讲一个概念，定义—例子—反例，步骤用序号不用箭头",
   "type_scale": [

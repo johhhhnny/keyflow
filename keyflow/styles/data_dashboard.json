@@ -1,7 +1,7 @@
 {
   "id": "data_dashboard",
   "name": "Data Dashboard",
-  "theme": "data_dashboard",
+  "palette": "data_dashboard",
   "best_for": "数据密集型汇报、运营分析、KPI 复盘与业务洞察",
   "visual_direction": "白底数据蓝：KPI 卡先行、图表验算、状态色只在阈值处出现",
   "type_scale": [

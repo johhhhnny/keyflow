@@ -8,7 +8,7 @@ import math
 from pathlib import Path
 from typing import Any
 
-from keyflow.themes import is_valid_hex_color
+from keyflow.palettes import is_valid_hex_color
 
 
 def _check_label_density(
@@ -160,7 +160,10 @@ def _validate_palette(pal: Any, path: str, errors: list[str]) -> None:
         return
     _check_allowed_keys(pal, "palette", path, errors)
     for k, v in pal.items():
-        if k == "series_colors":
+        if k == "preset":
+            if not isinstance(v, str) or not v.strip():
+                errors.append(f"{path}.preset must be a palette name.")
+        elif k == "series_colors":
             if not isinstance(v, list) or not v:
                 errors.append(f"{path}.series_colors must be a non-empty list of #RRGGBB hex colors.")
             else:

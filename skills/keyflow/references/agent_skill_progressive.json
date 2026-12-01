@@ -1,6 +1,6 @@
 {
   "title": "Agent Skill Progressive Overview",
-  "theme": "slate_dark",
+  "palette": "slate_dark",
   "scenes": [
     {
       "id": "agent_skill",

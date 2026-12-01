@@ -9,7 +9,7 @@ from __future__ import annotations
 from creator_studio_doc_format.core import Color, DropShadow, RGBA, Reflection, Shadow
 
 from keyflow.layouts.types import PlacedReflection, PlacedShadow
-from keyflow.themes import hex_to_rgb_float
+from keyflow.palettes import hex_to_rgb_float
 
 # Elevation a theme asks for when a card opts into shadows by leaving `shadow` unset.
 THEME_SHADOW = PlacedShadow(radius=18.0, offset=8.0, opacity=0.30, angle=270.0)

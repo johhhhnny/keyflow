@@ -51,7 +51,7 @@ from keyflow.layout import (
 from keyflow.pace import pace_deck
 from keyflow.schema import DeckSpec, StyleConfigSpec, parse_deck, validate_deck
 from keyflow.styles import STYLES, StyleSpec
-from keyflow.themes import ThemePreset, apply_palette_overrides, get_theme, hex_to_rgb_float
+from keyflow.palettes import PaletteSpec, apply_palette_overrides, get_palette, hex_to_rgb_float
 from keyflow.tokens import (
     DEFAULT_ARROW_WIDTH,
     DEFAULT_CARD_CORNER_PX,
@@ -103,7 +103,7 @@ def _make_edge_objects(
     slide_prefix: str,
     edge: PlacedEdge,
     box_rects: dict[str, BoxRect],
-    theme: ThemePreset,
+    theme: PaletteSpec,
     *,
     scale: float,
     arrow_base_width: float = DEFAULT_ARROW_WIDTH,
@@ -163,7 +163,7 @@ def _shape_path_for(shape: PlacedShape) -> str:
     return _rounded_rect_path(shape.rect.w, shape.rect.h, corner_px=16.0)
 
 
-def _make_shape_object(slide_prefix: str, shape: PlacedShape, theme: ThemePreset) -> SlideObject:
+def _make_shape_object(slide_prefix: str, shape: PlacedShape, theme: PaletteSpec) -> SlideObject:
     fill_rgba = (
         _rgba(hex_to_rgb_float(shape.fill_hex))
         if shape.fill_hex
@@ -222,7 +222,7 @@ def _make_shape_object(slide_prefix: str, shape: PlacedShape, theme: ThemePreset
 def _make_region_frame_objects(
     slide_prefix: str,
     rf: PlacedRegionFrame,
-    theme: ThemePreset,
+    theme: PaletteSpec,
 ) -> list[SlideObject]:
     objs: list[SlideObject] = [
         _make_dashed_container(
@@ -381,7 +381,7 @@ def _descendants(children: Mapping[str, list[str]], pid: str) -> set[str]:
 def _render_slide(
     slide_num: int,
     frame: ResolvedFrame,
-    theme: ThemePreset,
+    theme: PaletteSpec,
     bg: SlideBackground,
     *,
     style_config: StyleConfigSpec | None = None,
@@ -653,7 +653,7 @@ def _apply_slide_overrides(slides: list[Slide], overrides: Mapping[str, Any]) ->
 
 def _render_cover_slide(
     deck: DeckSpec,
-    theme: ThemePreset,
+    theme: PaletteSpec,
     bg: SlideBackground,
     *,
     style_config: StyleConfigSpec | None = None,
@@ -829,7 +829,7 @@ def compile_deck(
     else:
         deck = deck_or_raw
 
-    base_theme = apply_palette_overrides(get_theme(theme_override or deck.theme), deck.palette)
+    base_theme = apply_palette_overrides(get_palette(theme_override or deck.palette_id), deck.palette_overrides)
     presets: list[Preset] = [_build_background_preset(base_theme, _BG_PRESET_ID)]
     seen_preset_ids: set[str] = {_BG_PRESET_ID}
     default_bg = SlideBackground(standard=Fill(preset_identifier=_BG_PRESET_ID))
@@ -840,8 +840,9 @@ def compile_deck(
         slides.append(_render_cover_slide(deck, base_theme, default_bg, style_config=deck.style_config))
         slide_counter = 2
     for scene in deck.scenes:
-        scene_theme = apply_palette_overrides(base_theme, scene.palette)
-        if scene.palette and any(k in scene.palette for k in ("bg_hex", "bg_gradient_end_hex")):
+        scene_base = get_palette(scene.palette_id) if scene.palette_id else base_theme
+        scene_theme = apply_palette_overrides(scene_base, scene.palette_overrides)
+        if (scene_theme.bg_rgb, scene_theme.bg_gradient_end_rgb) != (base_theme.bg_rgb, base_theme.bg_gradient_end_rgb):
             bg_id = f"{_BG_PRESET_ID}_{scene.id}"
             if bg_id not in seen_preset_ids:
                 presets.append(_build_background_preset(scene_theme, bg_id))

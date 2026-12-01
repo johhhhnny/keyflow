@@ -14,7 +14,31 @@ from keyflow.schema.references import (
     _validate_style_config,
 )
 from keyflow.schema.canvas import _validate_canvas_scene
-from keyflow.themes import THEMES, load_theme_file
+from keyflow.palettes import PALETTES, load_palette_file
+
+
+def _palette_preset_name(value: Any) -> str | None:
+    """The preset a ``palette`` value names, or None when it only carries hex overrides."""
+    if isinstance(value, str) and value.strip():
+        return value.strip()
+    if isinstance(value, dict):
+        preset = value.get("preset")
+        if isinstance(preset, str) and preset.strip():
+            return preset.strip()
+    return None
+
+
+def _validate_palette_name(name: str, path: str, errors: list[str]) -> None:
+    """A palette is either a built-in id or a path to a palette JSON file."""
+    if name in PALETTES:
+        return
+    if name.lower().endswith(".json") or Path(name).exists():
+        try:
+            load_palette_file(name)
+        except Exception as exc:
+            errors.append(f"{path}: invalid palette file '{name}': {exc}")
+        return
+    errors.append(f"{path}: unknown palette '{name}'. Valid options: {', '.join(sorted(PALETTES))} (or .json file path).")
 
 
 def validate_deck(raw: dict[str, Any]) -> ValidationResult:
@@ -40,20 +64,20 @@ def validate_deck(raw: dict[str, Any]) -> ValidationResult:
     if not isinstance(title, str) or not title.strip():
         errors.append("Missing or invalid top-level 'title'.")
 
-    theme = raw.get("theme", "slate_dark")
-    if not isinstance(theme, str):
-        errors.append(f"Unknown theme '{theme}'. Valid options: {', '.join(sorted(THEMES))} (or .json file path).")
-    elif theme not in THEMES:
-        if theme.lower().endswith(".json") or Path(theme).exists():
-            try:
-                load_theme_file(theme)
-            except Exception as exc:
-                errors.append(f"Invalid theme file '{theme}': {exc}")
-        else:
-            errors.append(f"Unknown theme '{theme}'. Valid options: {', '.join(sorted(THEMES))} (or .json file path).")
+    if raw.get("theme") is not None:
+        warnings.append("'theme' is deprecated; name the paint layer with 'palette' instead.")
 
-    if raw.get("palette") is not None:
-        _validate_palette(raw["palette"], "deck.palette", errors)
+    palette_raw = raw.get("palette")
+    preset = _palette_preset_name(palette_raw)
+    if preset is not None:
+        _validate_palette_name(preset, "deck.palette", errors)
+    elif isinstance(raw.get("theme"), str):
+        _validate_palette_name(raw["theme"], "deck.theme", errors)
+    elif palette_raw is not None and not isinstance(palette_raw, (str, dict)):
+        errors.append("'palette' must be a palette name or an object of hex overrides.")
+
+    if isinstance(palette_raw, dict):
+        _validate_palette(palette_raw, "deck.palette", errors)
     if raw.get("style_config") is not None:
         _validate_style_config(raw["style_config"], "deck.style_config", errors)
 
@@ -136,7 +160,14 @@ def validate_deck(raw: dict[str, Any]) -> ValidationResult:
                 f"{prefix}: preset layouts were removed; author this scene as a freeform canvas."
             )
         if s.get("palette") is not None:
-            _validate_palette(s["palette"], f"{prefix}.palette", errors)
+            scene_palette = s["palette"]
+            scene_preset = _palette_preset_name(scene_palette)
+            if scene_preset is not None:
+                _validate_palette_name(scene_preset, f"{prefix}.palette", errors)
+            elif not isinstance(scene_palette, dict):
+                errors.append(f"{prefix}.palette must be a palette name or an object of hex overrides.")
+            if isinstance(scene_palette, dict):
+                _validate_palette(scene_palette, f"{prefix}.palette", errors)
         if s.get("style_config") is not None:
             _validate_style_config(s["style_config"], f"{prefix}.style_config", errors)
 

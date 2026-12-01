@@ -17,7 +17,7 @@ from keyflow.outline import extract_markdown_outline
 from keyflow.pace import pace_deck
 from keyflow.schema import validate_deck
 from keyflow.snippets import list_snippets, load_builtin_snippet
-from keyflow.themes import THEMES
+from keyflow.palettes import PALETTES
 
 TOOLS: list[dict[str, Any]] = [
     {
@@ -43,7 +43,8 @@ TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "markdown": {"type": "string", "description": "Inline Markdown article text."},
                 "input_path": {"type": "string", "description": "Path to a Markdown README/article file."},
-                "theme": {"type": "string", "default": "slate_dark", "description": "Built-in theme name or workspace .json theme path."},
+                "palette": {"type": "string", "description": "Palette name or workspace .json palette path. Overrides the style's palette."},
+                "theme": {"type": "string", "description": "Deprecated alias for palette."},
                 "density": {"type": "string", "enum": ["standard", "compact"], "default": "standard"},
             },
         },
@@ -95,7 +96,8 @@ TOOLS: list[dict[str, Any]] = [
                 "storyboard": {"type": "object", "description": "Inline storyboard JSON object."},
                 "input_path": {"type": "string", "description": "Path to a storyboard JSON file."},
                 "output_path": {"type": "string", "description": "Destination .keyx file path."},
-                "theme": {"type": "string", "description": "Optional built-in theme name or workspace .json theme path."},
+                "palette": {"type": "string", "description": "Optional palette name or workspace .json palette path."},
+                "theme": {"type": "string", "description": "Deprecated alias for palette."},
                 "overrides": {
                     "oneOf": [{"type": "object"}, {"type": "string"}],
                     "description": "Optional per-object override patch dict or workspace .json path.",
@@ -198,21 +200,26 @@ def _read_json_safe(raw_path: str | Path, workspace_root: Path | None) -> dict[s
     return _validate_json_limits(data)
 
 
-def _check_theme_ref(theme_ref: Any, workspace_root: Path | None) -> None:
-    """Ensure external .json theme references stay inside workspace_root in MCP calls."""
-    if not isinstance(theme_ref, str) or not theme_ref.strip() or theme_ref in THEMES:
+def _check_palette_ref(value: Any, workspace_root: Path | None) -> None:
+    """Ensure external .json palette references stay inside workspace_root in MCP calls."""
+    name = value
+    if isinstance(value, dict):
+        name = value.get("preset")
+    if not isinstance(name, str) or not name.strip() or name in PALETTES:
         return
-    _check_path(theme_ref, workspace_root)
+    _check_path(name, workspace_root)
 
 
 def _load_storyboard(args: dict[str, Any], workspace_root: Path | None = None) -> dict[str, Any]:
     if "storyboard" in args and isinstance(args["storyboard"], dict):
         data = _validate_json_limits(args["storyboard"])
-        _check_theme_ref(data.get("theme"), workspace_root)
+        _check_palette_ref(data.get("palette"), workspace_root)
+        _check_palette_ref(data.get("theme"), workspace_root)
         return data
     if "input_path" in args and args["input_path"]:
         data = _read_json_safe(args["input_path"], workspace_root)
-        _check_theme_ref(data.get("theme"), workspace_root)
+        _check_palette_ref(data.get("palette"), workspace_root)
+        _check_palette_ref(data.get("theme"), workspace_root)
         return data
     raise ValueError("Provide either 'storyboard' or 'input_path'.")
 
@@ -226,11 +233,11 @@ def dispatch_tool(
     """Execute one MCP tool call and return a JSON-serializable result."""
     root = _resolve_workspace_root(workspace_root)
 
-    if name == "list_themes":
+    if name in ("list_palettes", "list_themes"):
         return {
             "themes": {
                 k: {"description": v.description, "font_title": v.font_title, "font_body": v.font_body}
-                for k, v in THEMES.items()
+                for k, v in PALETTES.items()
             }
         }
 
@@ -242,7 +249,7 @@ def dispatch_tool(
 
     if name == "extract_outline":
         theme = args.get("theme", "slate_dark")
-        _check_theme_ref(theme, root)
+        _check_palette_ref(theme, root)
         density = args.get("density", "standard")
         if "markdown" in args and isinstance(args["markdown"], str):
             md_text = args["markdown"]
@@ -310,7 +317,7 @@ def dispatch_tool(
         out_dest = _check_path(args["output_path"], root)
         preview_dest = _check_path(args["preview_dir"], root) if args.get("preview_dir") else None
         theme_override = args.get("theme")
-        _check_theme_ref(theme_override, root)
+        _check_palette_ref(theme_override, root)
         raw_overrides = args.get("overrides")
         eff_overrides: dict[str, Any] | None = None
         if isinstance(raw_overrides, dict):

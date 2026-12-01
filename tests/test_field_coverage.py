@@ -18,10 +18,10 @@ import re
 from pathlib import Path
 
 import keyflow.schema.models as models
-from keyflow.themes import ThemePreset
+from keyflow.palettes import ThemePreset
 
 KEYFLOW_ROOT = Path(models.__file__).resolve().parent.parent
-THEMES_ROOT = KEYFLOW_ROOT / "themes"
+PALETTES_ROOT = KEYFLOW_ROOT / "themes"
 
 # Definition, parse and validation sites: they mention a field without producing
 # anything from it.
@@ -99,7 +99,7 @@ def test_every_declared_field_is_read_somewhere() -> None:
 
 def test_theme_files_only_set_known_fields() -> None:
     known = {field.name for field in dataclasses.fields(ThemePreset)}
-    for path in sorted(THEMES_ROOT.glob("*.json")):
+    for path in sorted(PALETTES_ROOT.glob("*.json")):
         keys = set(json.loads(path.read_text(encoding="utf-8")))
         unknown = keys - known
         assert not unknown, f"{path.name} sets unknown theme keys: {sorted(unknown)}"

@@ -16,10 +16,19 @@
     },
     "theme": {
       "type": "string",
-      "default": "slate_dark"
+      "deprecated": true,
+      "description": "Deprecated alias for palette. Name a palette here or via palette."
     },
     "palette": {
-      "$ref": "#/$defs/palette"
+      "anyOf": [
+        {
+          "type": "string",
+          "description": "Palette preset id, e.g. 'slate_dark'."
+        },
+        {
+          "$ref": "#/$defs/palette"
+        }
+      ]
     },
     "style": {
       "type": "string",
@@ -1096,6 +1105,10 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "preset": {
+          "type": "string",
+          "description": "Palette preset id to start from before the hex overrides below."
+        },
         "bg_hex": {
           "type": "string"
         },

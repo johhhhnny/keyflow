@@ -1,6 +1,6 @@
 {
   "title": "同一件事，两条路线",
-  "theme": "slate_dark",
+  "palette": "slate_dark",
   "scenes": [
     {
       "id": "onepager",

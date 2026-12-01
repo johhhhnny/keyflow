@@ -45,7 +45,7 @@ from keyflow.layouts.types import (
     _text_units,
 )
 from keyflow.schema import NodeVariant
-from keyflow.themes import ThemePreset, contrast_ratio, hex_to_rgb_float
+from keyflow.palettes import PaletteSpec, contrast_ratio, hex_to_rgb_float
 from keyflow.tokens import LINE_HEIGHT_RATIO, MIN_READABLE_SCALE, MUTED_CARD_ALPHA
 
 _BG_PRESET_ID = "keyflow_bg_fill"
@@ -80,7 +80,7 @@ def _rgba4(rgba: tuple[float, float, float, float]) -> RGBA:
     return RGBA(red=rgba[0], green=rgba[1], blue=rgba[2], alpha=rgba[3])
 
 
-def _fill_for_variant(theme: ThemePreset, variant: NodeVariant, is_subcard: bool) -> RGBA:
+def _fill_for_variant(theme: PaletteSpec, variant: NodeVariant, is_subcard: bool) -> RGBA:
     if variant == "accent":
         return _rgba(theme.accent_fill_rgb)
     if variant == "success":
@@ -93,7 +93,7 @@ def _fill_for_variant(theme: ThemePreset, variant: NodeVariant, is_subcard: bool
     return _rgba(theme.subcard_fill_rgb if is_subcard else theme.card_fill_rgb)
 
 
-def _stroke_for_box(theme: ThemePreset, variant: NodeVariant, is_subcard: bool) -> Stroke:
+def _stroke_for_box(theme: PaletteSpec, variant: NodeVariant, is_subcard: bool) -> Stroke:
     border_map = {
         "accent": (theme.accent_border_rgb, 2.5),
         "success": (theme.success_border_rgb, 2.0),
@@ -113,7 +113,7 @@ def _stroke_for_box(theme: ThemePreset, variant: NodeVariant, is_subcard: bool) 
     )
 
 
-def _build_background_preset(theme: ThemePreset, ident: str = _BG_PRESET_ID) -> Preset:
+def _build_background_preset(theme: PaletteSpec, ident: str = _BG_PRESET_ID) -> Preset:
     """Build a shared Fill preset (linear gradient or solid color) stored in presets.json."""
     if theme.bg_gradient_end_rgb is not None:
         props: dict[str, Any] = {
@@ -356,7 +356,7 @@ def _make_solid_card(
 def _make_dashed_container(
     ident: str,
     rect: BoxRect,
-    theme: ThemePreset,
+    theme: PaletteSpec,
     *,
     corner_px: float = 18.0,
     opacity: float = 1.0,
@@ -478,7 +478,7 @@ def compute_box_text_layout(
 def _make_box_objects(
     slide_prefix: str,
     box: PlacedBox,
-    theme: ThemePreset,
+    theme: PaletteSpec,
     *,
     scale: float,
     caption_color: RGBA,

@@ -12,7 +12,7 @@ from keyflow.audit import audit_deck
 from keyflow.compiler import compile_deck
 from keyflow.schema import parse_deck, validate_deck
 from keyflow.styles import STYLES, get_style, style_from_dict
-from keyflow.themes import THEMES
+from keyflow.palettes import PALETTES
 
 PNG_8x4 = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAIAAAA8r+mnAAAAGUlEQVR42mO8Y2PDAAMJNgvgbCYGHIB0CQDupAKY6FyRogAAAABJRU5ErkJggg=="
@@ -63,7 +63,7 @@ def test_builtin_styles_are_well_formed() -> None:
         assert len(set(style.type_scale)) == len(style.type_scale), style.id
         assert style.blueprints, f"{style.id} has no blueprints"
         assert len({bp.id for bp in style.blueprints}) == len(style.blueprints)
-        assert style.theme in THEMES, f"{style.id} points at unknown theme '{style.theme}'"
+        assert style.palette in PALETTES, f"{style.id} points at unknown theme '{style.palette}'"
 
 
 @pytest.mark.parametrize(
@@ -135,18 +135,18 @@ def test_unknown_style_is_rejected() -> None:
 
 def test_style_supplies_its_theme() -> None:
     deck = _deck_from_blueprint("paper_light", "quote_band")
-    assert parse_deck(deck).theme == "paper_light"
+    assert parse_deck(deck).palette_id == "paper_light"
 
     explicit = json.loads(json.dumps(deck))
     explicit["theme"] = "slate_dark"
-    assert parse_deck(explicit).theme == "slate_dark", "an explicit theme must win over the style"
+    assert parse_deck(explicit).palette_id == "slate_dark", "an explicit theme must win over the style"
 
 
 def test_style_parser_rejects_unknown_fields_and_bad_scale() -> None:
     base = {
         "id": "x",
         "name": "X",
-        "theme": "slate_dark",
+        "palette": "slate_dark",
         "type_scale": [40, 24],
     }
     assert style_from_dict(base).type_scale == (40.0, 24.0)

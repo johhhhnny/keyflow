@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from keyflow.audit.report import AuditFinding
 from keyflow.layouts import BoxRect, PlacedBox, ResolvedFrame
 from keyflow.objects.helpers import compute_box_text_layout
-from keyflow.themes import ThemePreset, contrast_ratio, hex_to_rgb_float
+from keyflow.palettes import PaletteSpec, contrast_ratio, hex_to_rgb_float
 from keyflow.tokens import (
     CHART_BAR_SLOT_STEP_PT,
     CHART_GROUP_PAD_PT,
@@ -113,7 +113,7 @@ class _FrameAudit:
             )
 
 
-def _backdrop_rgb(rect: BoxRect, frame: ResolvedFrame, theme: ThemePreset) -> tuple[float, float, float]:
+def _backdrop_rgb(rect: BoxRect, frame: ResolvedFrame, theme: PaletteSpec) -> tuple[float, float, float]:
     """Background behind a textbox: a filled shape it sits on, else the slide.
 
     Text is often laid over a coloured band (a banner, a pill). Comparing it with
@@ -142,7 +142,7 @@ def _audit_frame(
     slide_w: int,
     slide_h: int,
     findings: list[AuditFinding],
-    theme: ThemePreset | None = None,
+    theme: PaletteSpec | None = None,
 ) -> None:
     # Every check below reports through this sink, which carries the frame context.
     ctx = _FrameAudit(findings, slide_num, slide_w, slide_h, frame.scene_id, frame.frame_index)
@@ -469,7 +469,7 @@ def _audit_frame(
 
 
 def _audit_theme_aesthetics(
-    theme: ThemePreset,
+    theme: PaletteSpec,
     *,
     scene_id: str,
     slide_num: int,

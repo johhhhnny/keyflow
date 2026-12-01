@@ -27,7 +27,7 @@ def _png(width: int = 1600, height: int = 900, color: tuple[int, int, int] = (40
 
 def _deck(src: str = "assets/hero.png") -> dict:
     return {
-        "title": "Assets", "theme": "slate_dark",
+        "title": "Assets", "palette": "slate_dark",
         "scenes": [{
             "id": "s1", "title": "s", "layout": "canvas", "show_title": False,
             "objects": [{"id": "hero", "kind": "image", "step": 1,

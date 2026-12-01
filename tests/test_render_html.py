@@ -151,7 +151,7 @@ def _donut() -> dict:
 def test_render_compiled_deck_reports_counts(tmp_path: Path) -> None:
     deck = {
         "title": "HTML preview",
-        "theme": "slate_dark",
+        "palette": "slate_dark",
         "scenes": [
             {
                 "id": "one",
@@ -248,7 +248,7 @@ def test_render_missing_file(tmp_path: Path) -> None:
 def test_cli_preview_html(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     deck = {
         "title": "CLI",
-        "theme": "paper_light",
+        "palette": "paper_light",
         "scenes": [{"id": "s", "title": "S", "layout": "canvas",
                     "objects": [
                         {"id": "l", "kind": "card", "label": "左", "step": 1,
@@ -413,7 +413,7 @@ def test_render_native_charts_draw_geometry_not_placeholders(tmp_path: Path) -> 
     series = [{"name": "甲", "values": [12, 18, 15, 24]}, {"name": "乙", "values": [8, 11, 10, 13]}]
     kinds = ["column", "bar", "line", "area", "stacked_column", "scatter"]
     deck = {
-        "title": "Charts", "theme": "slate_dark",
+        "title": "Charts", "palette": "slate_dark",
         "scenes": [{
             "id": "s", "title": "Charts", "layout": "canvas", "show_title": False,
             "objects": [
@@ -440,8 +440,8 @@ def test_pie_labels_carry_the_unit_and_pick_a_readable_colour(tmp_path: Path) ->
     from keyflow.compiler import compile_deck
 
     deck = {
-        "title": "Donut", "theme": "paper_light",
-        "palette": {"series_colors": ["#F3DFA2", "#5B61D6", "#1F2328"]},
+        "title": "Donut",
+        "palette": {"preset": "paper_light", "series_colors": ["#F3DFA2", "#5B61D6", "#1F2328"]},
         "scenes": [{
             "id": "s", "title": "s", "layout": "canvas", "show_title": False,
             "objects": [{

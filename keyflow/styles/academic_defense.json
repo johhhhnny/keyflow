@@ -1,7 +1,7 @@
 {
   "id": "academic_defense",
   "name": "Academic Defense",
-  "theme": "academic_defense",
+  "palette": "academic_defense",
   "best_for": "科研申报、基金答辩、中期检查、论文答辩与结题验收",
   "visual_direction": "白底学术蓝：标题深蓝、正文墨黑，正式红只给结论与风险；证据优先于修辞",
   "type_scale": [

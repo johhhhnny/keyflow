@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Mapping
 
 from keyflow.schema.models import (
     AnchorSpec,
@@ -75,14 +75,38 @@ def _parse_reflection(raw: Any) -> ReflectionSpec | None:
     )
 
 
-def _style_theme(style_id: Any) -> str | None:
-    """A style carries its theme; a deck naming the style but not the theme inherits it."""
+def _style_palette(style_id: Any) -> str | None:
+    """A style names its default palette; a deck naming the style inherits it."""
     if not isinstance(style_id, str) or not style_id:
         return None
     from keyflow.styles import STYLES
 
     spec = STYLES.get(style_id)
-    return spec.theme if spec is not None else None
+    return spec.palette if spec is not None else None
+
+
+def _palette_preset(raw: Mapping[str, Any]) -> str | None:
+    """The palette an object names: ``palette: "id"``, ``palette: {preset: ...}``, or legacy ``theme``."""
+    value = raw.get("palette")
+    if isinstance(value, str) and value.strip():
+        return value.strip()
+    if isinstance(value, dict):
+        preset = value.get("preset")
+        if isinstance(preset, str) and preset.strip():
+            return preset.strip()
+    theme = raw.get("theme")
+    if isinstance(theme, str) and theme.strip():
+        return theme.strip()
+    return None
+
+
+def _palette_overrides(raw: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Hex overrides that ride on top of the preset."""
+    value = raw.get("palette")
+    if not isinstance(value, dict):
+        return None
+    overrides = {key: item for key, item in value.items() if key != "preset"}
+    return overrides or None
 
 
 def parse_deck(raw: dict[str, Any]) -> DeckSpec:
@@ -343,7 +367,8 @@ def parse_deck(raw: dict[str, Any]) -> DeckSpec:
                 pacing=s_raw.get("pacing", default_pacing),
                 intro_note=str(s_raw.get("intro_note", "")),
                 show_title=bool(s_raw.get("show_title", True)),
-                palette=dict(s_raw["palette"]) if isinstance(s_raw.get("palette"), dict) else None,
+                palette_id=_palette_preset(s_raw),
+                palette_overrides=_palette_overrides(s_raw),
                 style_config=_parse_style_config(s_raw.get("style_config")),
                 grid=grid,
                 regions=regions,
@@ -371,9 +396,9 @@ def parse_deck(raw: dict[str, Any]) -> DeckSpec:
     slide_size = raw.get("slide_size", {})
     return DeckSpec(
         title=str(raw.get("title", "Untitled Deck")),
-        theme=str(raw.get("theme") or _style_theme(raw.get("style")) or "slate_dark"),
+        palette_id=str(_palette_preset(raw) or _style_palette(raw.get("style")) or "slate_dark"),
         style=str(raw["style"]) if raw.get("style") else None,
-        palette=dict(raw["palette"]) if isinstance(raw.get("palette"), dict) else None,
+        palette_overrides=_palette_overrides(raw),
         slide_width=int(slide_size.get("width", 1920)),
         slide_height=int(slide_size.get("height", 1080)),
         cover=cover_spec,

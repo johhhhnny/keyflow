@@ -32,7 +32,7 @@ from creator_studio_doc_format.core import (
 
 from keyflow.layouts.types import BoxRect, PlacedImage
 from keyflow.objects.decoration import reflection_model, shadow_model
-from keyflow.themes import ThemePreset
+from keyflow.palettes import PaletteSpec
 
 _DATA_URI = re.compile(r"^data:(image/[\w.+-]+);base64,(?P<payload>.+)$", re.DOTALL | re.IGNORECASE)
 
@@ -134,7 +134,7 @@ def _fit_rects(rect: BoxRect, fit: str, natural: tuple[int, int] | None) -> tupl
 def make_image_objects(
     slide_prefix: str,
     image: PlacedImage,
-    theme: ThemePreset,
+    theme: PaletteSpec,
     *,
     base_dir: str | Path | None = None,
 ) -> list[SlideObject]:
