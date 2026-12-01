@@ -143,6 +143,14 @@ def _text(
     )
 
 
+# Data typography: the number is the reason the reader is here, so it starts at a
+# size that survives projection. Native charts get this from the deck (chart
+# value_label_size / axis_label_size) or from these defaults; vector charts keep
+# their per-bar fit heuristic, which already lands in the same band.
+DEFAULT_VALUE_LABEL_PT = 26.0
+DEFAULT_AXIS_LABEL_PT = 18.0
+
+
 def _make_chart_header_and_legend(
     slide_prefix: str,
     chart: PlacedChart,
@@ -1426,10 +1434,12 @@ def _make_chart_objects(slide_prefix: str, chart: PlacedChart, theme: PaletteSpe
 
     # Axis labels are read from the back of a room, not a laptop; 16pt of subtitle
     # grey on a near-black slide disappears when projected.
+    axis_pt = chart.axis_label_size or DEFAULT_AXIS_LABEL_PT
+    value_pt = chart.value_label_size or DEFAULT_VALUE_LABEL_PT
     label_style = ParagraphProperties(
         character_properties=CharacterProperties(
             font_name=theme.font_body,
-            font_size=18.0,
+            font_size=axis_pt,
             bold=False,
             character_fill=Fill(color=Color(rgba=_rgba(theme.text_rgb))),
         )
@@ -1437,7 +1447,7 @@ def _make_chart_objects(slide_prefix: str, chart: PlacedChart, theme: PaletteSpe
     value_label_style = ParagraphProperties(
         character_properties=CharacterProperties(
             font_name=theme.font_body,
-            font_size=17.0,
+            font_size=value_pt,
             bold=True,
             character_fill=Fill(color=Color(rgba=_rgba(theme.text_rgb))),
         )
@@ -1466,7 +1476,7 @@ def _make_chart_objects(slide_prefix: str, chart: PlacedChart, theme: PaletteSpe
             in_style = ParagraphProperties(
                 character_properties=CharacterProperties(
                     font_name=theme.font_body,
-                    font_size=15.0,
+                    font_size=value_pt,
                     bold=True,
                     character_fill=Fill(color=Color(rgba=_rgba(in_rgb))),
                 )
@@ -1520,7 +1530,7 @@ def _make_chart_objects(slide_prefix: str, chart: PlacedChart, theme: PaletteSpe
                     value_label_text_style=ParagraphProperties(
                         character_properties=CharacterProperties(
                             font_name=theme.font_body,
-                            font_size=15.0,
+                            font_size=value_pt,
                             bold=True,
                             character_fill=Fill(color=Color(rgba=_rgba(s_in_rgb))),
                         )

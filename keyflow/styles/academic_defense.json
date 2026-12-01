@@ -72,7 +72,7 @@
             "height": 0.32
           },
           "metric": "p<0.01",
-          "sublabel": "显著性"
+          "note": "显著性"
         },
         {
           "id": "limit",

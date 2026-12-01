@@ -8,6 +8,51 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-01
+
+### Changed: the card is one line, and the number is 26pt
+
+Three complaints about a real 12-slide deck turned out to be three primitives shipping
+the wrong default, not three authoring mistakes. Each one had a mechanism behind it.
+
+**A card carried three lines because three layers were legal and nothing else was
+available.** `kind: card` requires `label`, so a metric card is at least two lines;
+`sublabel` makes three. `card_text_bloat` existed but exempted any card *with* a metric —
+exactly the KPI shape — and the blueprint library itself shipped 26 three-line cards
+(`kpi_row` k1–k3, `data_dashboard` kpi_strip, `mckinsey` kpi_row, …), which is what
+`style stamp` handed to every new deck. Now: `label` alone renders at the card ladder's
+display tier (44/36/30 pt) and fills its box instead of floating as a 30 pt caption in
+empty space; the 26 blueprints were rewritten to one or two lines with the caption moved
+into `note`; `card_text_bloat` fires on *any* card at three or more layers.
+
+**Every page was cards because the deck's other primitives were never offered, and
+nothing asked for them.** Of the 152 objects in the nine style blueprints, 60 were cards
+and 5 were charts, 2 tables, 2 images and zero callouts — while six styles allow
+`callout`. Cards are also the only primitive that fits a generic region slot gracefully,
+and the audit only capped them (`max_cards`) without ever asking for variety; even
+`visual_monotony` recommended *more card surfaces* (`accent_bar`, `borderless`) as the
+remedy. Now the audit has `primitive_monotony` (3 consecutive scenes of cards and text,
+no chart/table/image) and `no_structural_primitive` (5+ scenes, never a chart, table or
+image), both critique-tier so they inform rather than block, and the skill carries an
+explicit "which primitive answers which question" table.
+
+**Chart numbers were 15pt because chart typography was a literal inside the painter.**
+`style.type_scale` governs textboxes and the audit enforces it there; cards had a private
+ramp (48/30/19/15) and charts had literals (15/16/17/18), so neither was reachable by a
+style, a deck or a reviewer. The number a reader came for was the smallest text on the
+slide while the card metric — the same number in a box — was 48 pt. Now
+`chart.value_label_size` (default 26) and `chart.axis_label_size` (default 18) are part of
+the chart contract, the preview reads the compiled sizes instead of guessing 12–16 px, and
+the CSS-preview tick labels stop being invisible.
+
+`tests/test_primitive_contract.py` pins the new contract from both sides: a lone line
+renders at ≥40 pt, no shipped blueprint carries three layers, a metric card keeps the
+number above its name, `primitive_monotony` fires on a card-only run and stays quiet when
+a table appears, a long all-card deck raises `no_structural_primitive`, and a metric card
+with a sublabel raises `card_text_bloat`. `tests/test_chart_layout.py` covers the label
+sizes and their overrides.
+
+
 ## [0.5.1] - 2026-12-01
 
 ### Fixed: three chart-preview defects a real deck found

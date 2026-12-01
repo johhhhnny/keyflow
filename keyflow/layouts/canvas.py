@@ -493,6 +493,8 @@ def _resolve_canvas_scene(
                         show_title=ch.show_title,
                         show_legend=show_leg,
                         show_value_labels=ch.show_value_labels,
+                        value_label_size=ch.value_label_size,
+                        axis_label_size=ch.axis_label_size,
                         axis_min=ax_min,
                         axis_max=ax_max,
                         opacity=opacity,

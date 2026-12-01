@@ -1,13 +1,13 @@
 {
   "decks": {
     "equity_valuation_bespoke_stage1": {
-      "main_sha256": "f0aa4efaefdbc3b0dd7e7ecab1727d3437381068d83d67dfb686f354e2a3d27b",
+      "main_sha256": "f98d66f48dcc08a9453894f634bfa6516a7c1a288951bc189a139d84a862b67a",
       "objects": 157,
       "presets_sha256": "e556e865c3fb45503e35f6d69747b627eeb95e95b9965b11a1dbbb27000e3bf4",
       "slides": 9
     },
     "freeform_canvas_stage1": {
-      "main_sha256": "007dad84d3fb12a796fb3a431e62de37ec2c2e05442aea37f8cda613a35ac25c",
+      "main_sha256": "506882fc47705f81ab89e7db9e8f6a6c5a3f05acdd94674dbf5b8ce65a4e80e6",
       "objects": 255,
       "presets_sha256": "ae3cfd634da4e9b16777fe238b256fea3ea1b8bd4e21e59c42c926592002e90b",
       "slides": 9

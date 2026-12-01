@@ -67,6 +67,30 @@ Before finalizing Stage 1 JSON, run the **Director -> Critic** loop (see `refere
 Translate the Stage 0 brief into clean Stage 1 scenes. Do **not** hand-write `frames` unless custom choreography is required:
 
 1. **No Default Visual Primitive**: Explicitly choose `layout` and, for every visible canvas primitive, `kind`. Canvas may be inferred only from explicit canvas fields; a `nodes` list never implies a card layout. Do not turn headings, claims, or entities into cards by default. Begin with the argument and choose among typography (`textbox`), spatial geometry (`shape`), data displays (`chart`/`table`), diagrams, or a card only when a bounded information unit genuinely benefits from a container. A card is an opt-in choice, not a generic node renderer. If a composition is not yet justified, leave `objects` empty in the Stage 1 seed rather than inventing cards.
+   **A card's default is one line; a KPI card is two.** `label` alone renders at the display tier of the
+   card ladder (44/36/30 pt) and fills the card — it is a *statement*, not a caption in an empty box.
+   `metric + label` is the KPI form, with the number at 48 pt and the name beneath it. A third layer
+   (`sublabel`, or `badge + label + sublabel`) is the exception: `audit` raises `card_text_bloat` on any
+   card with three or more layers, and the fix is to move that text into `note` (presenter notes). The
+   library used to ship 26 three-line KPI cards; it now ships 59 one- or two-line cards and zero
+   three-line ones, so `style stamp` cannot teach the bad shape either.
+
+   Which primitive answers which question (choose before writing objects — a card is not the default
+   container):
+
+   | The point is… | Primitive |
+   | --- | --- |
+   | a magnitude on a scale | `chart` (`column`, `bar`, `line`; `value_label_size` defaults to 26 pt, axis 18) |
+   | a set of enumerated rows / a comparison matrix | `table` (`highlight_rows`, `merges`, `cell_tones`) |
+   | a subject, product, screenshot or photo | `image` (`fit: fill/fit/stretch`) |
+   | one claim, or two lines of prose | `textbox` — plain typography, no container |
+   | 2–5 discrete items that each need a frame | `card` (one line) |
+   | one conclusion that closes a page | `callout` |
+
+   Three consecutive scenes built only from cards and text raise `primitive_monotony`; a deck of five or
+   more scenes that never uses a chart, table or image raises `no_structural_primitive`. Both are
+   critique-tier: they do not fail `--strict`, but they are the reviewer's "万物皆卡" detector.
+
    When a card is intentionally selected, keep it to **one short `label` line** (1–4 words / ≤ 12 CJK chars). Do **not** pack `badge + label + sublabel` onto cards, and do **not** add epistemic badges (`"FACT"`, `"INFERENCE"`, `"THESIS"`, `"COUNTER"`)—express the author's intent through visual hierarchy, contrast, and spatial relationships, and move all explanations into `note` (Presenter Notes). Add extra layers only when they serve an explicit visual purpose:
    - object `step` pacing for total -> parts decomposition across frames;
    - `metric`: hero number/stat for KPI or single-thesis centerpiece blocks (e.g., `"75%"`, `"10×"`, `"0 依赖"`);
@@ -136,7 +160,7 @@ Once the Stage 1 topology satisfies your Stage 0 narrative check, run the **2-ti
 1. **Three-Tier Audit (Engineering vs. Content vs. Critique)**:
    - Run `audit_storyboard` (MCP) or `uv run keyflow audit -i stage1.json --strict` before rendering.
    - `engineering` (bounds, collisions, coordinate stability) and `content` (`story_model` fidelity, scope mixing) findings block `--strict` compilation and must be fixed.
-   - `critique` findings (`visual_monotony`, `card_text_bloat`, `intent_form_alignment`) are **non-blocking design reflections**: if repeating a layout serves rigorous horizontal comparison across entities, keep it intentionally; otherwise use it as a cue to sharpen visual hierarchy.
+   - `critique` findings (`visual_monotony`, `card_text_bloat`, `primitive_monotony`, `no_structural_primitive`, `intent_form_alignment`) are **non-blocking design reflections**: if repeating a layout serves rigorous horizontal comparison across entities, keep it intentionally; otherwise use it as a cue to sharpen visual hierarchy.
 2. **Tier 2 Keynote Render & Targeted PNG Inspection (macOS)**:
    - Expand and compile with audit gate enabled via `pace_storyboard` -> `compile_keyx(..., preview_dir=..., fail_on_audit=True)`, or CLI:
      ```bash

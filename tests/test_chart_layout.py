@@ -114,13 +114,7 @@ def test_value_axis_draws_nice_ticks(tmp_path: Path) -> None:
     html = _preview(tmp_path, _deck("column"))
     # Axis ticks are the 50px-wide, right-aligned labels in the left gutter; bar
     # value labels are 80px wide and centred, so the two never mix.
-    ticks = sorted(
-        {
-            float(text)
-            for style, text in re.findall(r'<div class="tb" style="([^"]*)">([\d.]+)</div>', html)
-            if "width:50px" in style
-        }
-    )
+    ticks = sorted(float(text) for text in re.findall(r'<div class="tb tick" style="[^"]*">([\d.]+)</div>', html))
     assert len(ticks) >= 3, ticks
     steps = [round(ticks[index + 1] - ticks[index], 6) for index in range(len(ticks) - 1)]
     assert len(set(steps)) == 1, f"uneven tick spacing: {steps}"

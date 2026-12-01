@@ -131,6 +131,10 @@ class ChartSpec:
     show_title: bool | None = None
     show_legend: bool | None = None
     show_value_labels: bool = True
+    # Data typography is part of the contract: the number a reader came for is the
+    # one primitive whose size nobody could set. None = the style default.
+    value_label_size: float | None = None
+    axis_label_size: float | None = None
     axis_min: float | None = None
     axis_max: float | None = None
     reveal: ChartReveal = "whole"

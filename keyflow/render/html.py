@@ -383,6 +383,15 @@ def _native_chart(chart: Mapping[str, Any], kind: str) -> tuple[list[str], list[
     svg: list[str] = [f'<rect x="{_fmt(px)}" y="{_fmt(py)}" width="{_fmt(pw)}" height="{_fmt(ph)}" fill="none"/>']
     html: list[str] = []
 
+    # Sizes come from the compiled payload so the preview matches Keynote instead of
+    # guessing 12-16pt numbers the reader cannot see.
+    axis_chars = (((chart.get("category_axis") or {}).get("label_text_style") or {}).get("character_properties") or {})
+    tick_pt = _num(axis_chars.get("font_size"), 18.0)
+    first_series = (chart.get("series") or [{}])[0] or {}
+    value_chars = ((first_series.get("value_label_text_style") or {}).get("character_properties") or {})
+    value_pt = _num(value_chars.get("font_size"), 26.0)
+    tick_h = round(tick_pt * 1.2, 1)
+
     axis_color = "#98A1B2"
     if horizontal:
         svg.append(
@@ -415,8 +424,9 @@ def _native_chart(chart: Mapping[str, Any], kind: str) -> tuple[list[str], list[
             )
             label_left = min(gx - 26, px + pw - 50)
             style = (
-                f"left:{_fmt(label_left)}px;top:{_fmt(py + ph + 4)}px;width:52px;height:16px;"
-                f"justify-content:center;align-items:center;color:{axis_color};font-size:14px;white-space:nowrap"
+                f"left:{_fmt(label_left - 10)}px;top:{_fmt(py + ph + 3)}px;width:{_fmt(tick_h * 3)}px;height:{_fmt(tick_h)}px;"
+                f"justify-content:center;align-items:center;color:{axis_color};"
+                f"font-size:{_fmt(tick_pt)}px;white-space:nowrap"
             )
         else:
             gy = py + ph - _scale(tick) * ph
@@ -425,10 +435,12 @@ def _native_chart(chart: Mapping[str, Any], kind: str) -> tuple[list[str], list[
                 f'stroke="rgba(255,255,255,0.09)" stroke-width="1"/>'
             )
             style = (
-                f"left:{_fmt(px - 56)}px;top:{_fmt(gy - 8)}px;width:50px;height:16px;"
-                f"justify-content:flex-end;align-items:center;color:{axis_color};font-size:14px;white-space:nowrap"
+                f"left:{_fmt(px - 16 - tick_h * 2.2)}px;top:{_fmt(gy - tick_h / 2)}px;"
+                f"width:{_fmt(tick_h * 2.2)}px;height:{_fmt(tick_h)}px;"
+                f"justify-content:flex-end;align-items:center;color:{axis_color};"
+                f"font-size:{_fmt(tick_pt)}px;white-space:nowrap"
             )
-        html.append(f'<div class="tb" style="{style}">{escape(label)}</div>')
+        html.append(f'<div class="tb tick" style="{style}">{escape(label)}</div>')
 
     if kind in ("line", "area"):
         step = pw / max(1, len(grid) - 1) if len(grid) > 1 else 0.0
@@ -505,7 +517,7 @@ def _native_chart(chart: Mapping[str, Any], kind: str) -> tuple[list[str], list[
                                 f"left:{_fmt(px + max(1.0, length) + 8)}px;top:{_fmt(bar_y)}px;"
                                 f"width:90px;height:{_fmt(max(1.0, bar * 0.82))}px;"
                                 f"justify-content:flex-start;align-items:center;color:#E6E9EF;"
-                                f"font-size:15px;white-space:nowrap"
+                                f"font-size:{_fmt(value_pt)}px;white-space:nowrap"
                             )
                             html.append(f'<div class="tb" style="{style}">{escape(text)}</div>')
                     else:
@@ -520,7 +532,7 @@ def _native_chart(chart: Mapping[str, Any], kind: str) -> tuple[list[str], list[
                                 f"left:{_fmt(offset + bar * 0.82 / 2 - 40)}px;top:{_fmt(top - 22)}px;"
                                 f"width:80px;height:20px;"
                                 f"justify-content:center;align-items:center;color:#E6E9EF;"
-                                f"font-size:15px;white-space:nowrap"
+                                f"font-size:{_fmt(value_pt)}px;white-space:nowrap"
                             )
                             html.append(f'<div class="tb" style="{style}">{escape(text)}</div>')
 
@@ -534,7 +546,7 @@ def _native_chart(chart: Mapping[str, Any], kind: str) -> tuple[list[str], list[
         )
         html.append(f'<div class="tb" style="{style}">{escape(axis_title)}</div>')
 
-    label_size = 16.0
+    label_size = tick_pt
     label_slot = ((ph if horizontal else pw) / max(1, len(categories)))
     for i, name in enumerate(categories):
         slot = label_slot

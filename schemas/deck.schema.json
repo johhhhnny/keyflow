@@ -668,7 +668,19 @@
                       "type": "boolean",
                       "default": true
                     },
-                    "axis_min": {
+                    "value_label_size": {
+                  "type": ["number", "null"],
+                  "minimum": 6,
+                  "maximum": 96,
+                  "description": "Font size for data labels; null = the style default (28pt)."
+                },
+                "axis_label_size": {
+                  "type": ["number", "null"],
+                  "minimum": 6,
+                  "maximum": 96,
+                  "description": "Font size for axis tick labels; null = the style default (18pt)."
+                },
+                "axis_min": {
                       "type": "number"
                     },
                     "axis_max": {

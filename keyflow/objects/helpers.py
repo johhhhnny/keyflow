@@ -445,8 +445,18 @@ def compute_box_text_layout(
     text_w = max(40.0, box.rect.w - 2 * pad_x)
     text_x = box.rect.x + pad_x
 
+    # A card that carries one line is a statement, not a caption inside an empty
+    # box. It used to render at the caption size (30pt) and leave most of the card
+    # blank — which is exactly what invites the filler sublabel, and from there the
+    # three-line card became the default shape. A single line now takes the display
+    # tier of the card ladder.
+    single_line = bool(box.label) and not (box.metric or box.sublabel or box.badge)
     label_ladder = (24.0, 19.0, 15.0) if is_sub else (30.0, 24.0, 19.0)
-    main_size = _step_down_font(label_ladder, box.label, text_w, eff_scale) if box.label else label_ladder[0]
+    statement_ladder = (34.0, 28.0, 22.0) if is_sub else (44.0, 36.0, 30.0)
+    if single_line:
+        main_size = _step_down_font(statement_ladder, box.label or "", text_w, eff_scale)
+    else:
+        main_size = _step_down_font(label_ladder, box.label, text_w, eff_scale) if box.label else label_ladder[0]
 
     gap_sm = 4.0 if eff_scale >= 0.85 else 3.0
     gap_md = 6.0 if eff_scale >= 0.85 else 4.0

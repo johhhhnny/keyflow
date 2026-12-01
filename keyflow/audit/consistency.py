@@ -162,14 +162,12 @@ def _audit_cross_page_consistency(
             continue
         first_slide = scene_frames[sc_idx][1] if sc_idx < len(scene_frames) else 1
         for obj in sc.objects:
-            if (
-                obj.kind == "card"
-                and obj.surface != "borderless"
-                and not obj.metric
-                and obj.badge
-                and obj.label
-                and obj.sublabel
-            ):
+            layers = [name for name in ("badge", "metric", "label", "sublabel") if getattr(obj, name, None)]
+            if obj.kind == "card" and obj.surface != "borderless" and len(layers) >= 3:
+                # A metric card used to be exempt, which made "number + name + caption"
+                # the sanctioned shape and every KPI strip three lines tall. The card's
+                # default is one line; two (metric + name) is the KPI form. The third
+                # line belongs in presenter notes.
                 findings.append(
                     AuditFinding(
                         severity="warning",
@@ -179,8 +177,15 @@ def _audit_cross_page_consistency(
                         scene_id=sc.id,
                         frame_index=0,
                         target_id=obj.id,
-                        message=f"Card '{obj.id}' packs 3 text layers (badge + label + sublabel) without a metric or unpack structure.",
-                        suggestion="Keep plain cards to 1 line ('label') and move explanatory 'sublabel' text into 'note' (Presenter Notes).",
+                        message=(
+                            f"Card '{obj.id}' stacks {len(layers)} text layers "
+                            f"({', '.join(layers)}); a card carries one line, a KPI two."
+                        ),
+                        suggestion=(
+                            "Drop 'sublabel' (move the text into 'note' / presenter notes) or "
+                            "split the card; keep 'badge + metric + label' for the one card that "
+                            "needs a unit and a name."
+                        ),
                         suggested_action="move_sublabel_to_note",
                     )
                 )
@@ -379,6 +384,91 @@ def _audit_cross_page_consistency(
                     suggested_action="reduce_filled_card_monotony",
                 )
             )
+
+        # 4b. Primitive monotony: a deck can vary surfaces forever and still be 100% cards.
+        card_only_ids: list[str] = []
+        card_only_slides: list[int] = []
+        for sc_id, first_slide, frames in scene_frames:
+            if not frames:
+                continue
+            lf = frames[-1]
+            structural = bool(lf.charts or lf.tables or lf.images or lf.edges)
+            boxish = [b for b in lf.boxes if b.kind in ("card", "callout") and "__" not in b.id]
+            prose = [t for t in lf.textboxes if t.text.strip()]
+            if boxish and not structural and len(boxish) >= len(prose):
+                if not card_only_ids:
+                    card_only_slides = [first_slide]
+                card_only_ids.append(sc_id)
+            else:
+                if len(card_only_ids) >= 3:
+                    findings.append(
+                        AuditFinding(
+                            severity="warning",
+                            tier="critique",
+                            category="primitive_monotony",
+                            slide_num=card_only_slides[0] if card_only_slides else 1,
+                            scene_id=card_only_ids[0],
+                            frame_index=0,
+                            message=(
+                                f"{len(card_only_ids)} consecutive scenes ({', '.join(card_only_ids)}) are "
+                                "built only from cards and text; no chart, table, image or diagram."
+                            ),
+                            suggestion=(
+                                "Answer the same point with the primitive that fits it: a table for "
+                                "enumerated rows, a chart for a magnitude, an image for a subject, "
+                                "text typography for a single claim. Cards are for discrete items "
+                                "that need a frame, not the default container."
+                            ),
+                            suggested_action="vary_primitives",
+                        )
+                    )
+                card_only_ids = []
+                card_only_slides = []
+        if len(card_only_ids) >= 3:
+            findings.append(
+                AuditFinding(
+                    severity="warning",
+                    tier="critique",
+                    category="primitive_monotony",
+                    slide_num=card_only_slides[0] if card_only_slides else 1,
+                    scene_id=card_only_ids[0],
+                    frame_index=0,
+                    message=(
+                        f"{len(card_only_ids)} consecutive scenes ({', '.join(card_only_ids)}) are "
+                        "built only from cards and text."
+                    ),
+                    suggestion="Swap at least one for a table, chart, image or plain typography page.",
+                    suggested_action="vary_primitives",
+                )
+            )
+
+        # 4c. Deck-level: a long deck that never uses a structural primitive is a
+        # slide-deck-shaped document, not a designed deck.
+        canvas_scenes_all = [sc for sc in deck.scenes if sc.layout == "canvas"]
+        if len(canvas_scenes_all) >= 5:
+            kinds_used = {
+                o.kind for sc in canvas_scenes_all for o in sc.objects if getattr(o, "kind", "")
+            }
+            if not kinds_used & {"chart", "table", "image"}:
+                findings.append(
+                    AuditFinding(
+                        severity="warning",
+                        tier="critique",
+                        category="no_structural_primitive",
+                        slide_num=scene_frames[0][1] if scene_frames else 1,
+                        scene_id=str(getattr(canvas_scenes_all[0], "id", "")),
+                        frame_index=0,
+                        message=(
+                            f"{len(canvas_scenes_all)} canvas scenes and none uses a chart, table or "
+                            "image; every page is cards and text."
+                        ),
+                        suggestion=(
+                            "Pick the two or three pages whose point is a magnitude, a set of rows or a "
+                            "subject and give them the primitive that carries it."
+                        ),
+                        suggested_action="vary_primitives",
+                    )
+                )
 
         # Deck-level header-skeleton monotony check: all >=3 canvas scenes locking to top header
         canvas_scenes = [sc for sc in deck.scenes if sc.layout == "canvas"]

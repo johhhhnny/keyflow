@@ -61,7 +61,7 @@
             "height": 0.34
           },
           "metric": "¥12.4M",
-          "sublabel": "+18% QoQ"
+          "note": "+18% QoQ"
         },
         {
           "id": "k2",
@@ -74,7 +74,7 @@
             "height": 0.34
           },
           "metric": "42%",
-          "sublabel": "+3.1pt"
+          "note": "+3.1pt"
         },
         {
           "id": "k3",
@@ -87,7 +87,7 @@
             "height": 0.34
           },
           "metric": "1.2h",
-          "sublabel": "-0.6h"
+          "note": "-0.6h"
         },
         {
           "id": "k4",
@@ -100,7 +100,7 @@
             "height": 0.34
           },
           "metric": "1.8%",
-          "sublabel": "-0.4pt"
+          "note": "-0.4pt"
         }
       ]
     },
@@ -205,7 +205,7 @@
             "height": 0.16
           },
           "metric": "+38%",
-          "sublabel": "同比"
+          "note": "同比"
         },
         {
           "id": "s2",
@@ -218,7 +218,7 @@
             "height": 0.16
           },
           "metric": "-6pt",
-          "sublabel": "连续两季"
+          "note": "连续两季"
         },
         {
           "id": "s3",
@@ -231,7 +231,7 @@
             "height": 0.16
           },
           "metric": "稳定",
-          "sublabel": "无明显变化"
+          "note": "无明显变化"
         }
       ]
     },

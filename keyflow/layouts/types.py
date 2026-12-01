@@ -90,6 +90,8 @@ class PlacedChart:
     show_title: bool | None = None
     show_legend: bool = True
     show_value_labels: bool = True
+    value_label_size: float | None = None
+    axis_label_size: float | None = None
     axis_min: float | None = None
     axis_max: float | None = None
     opacity: float = 1.0

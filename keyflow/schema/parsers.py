@@ -216,6 +216,8 @@ def parse_deck(raw: dict[str, Any]) -> DeckSpec:
                     show_title=ch_raw.get("show_title"),
                     show_legend=ch_raw.get("show_legend"),
                     show_value_labels=bool(ch_raw.get("show_value_labels", True)),
+                    value_label_size=float(ch_raw["value_label_size"]) if ch_raw.get("value_label_size") is not None else None,
+                    axis_label_size=float(ch_raw["axis_label_size"]) if ch_raw.get("axis_label_size") is not None else None,
                     axis_min=float(ch_raw["axis_min"]) if ch_raw.get("axis_min") is not None else None,
                     axis_max=float(ch_raw["axis_max"]) if ch_raw.get("axis_max") is not None else None,
                     reveal=ch_raw.get("reveal", "whole"),

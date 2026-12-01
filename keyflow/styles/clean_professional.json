@@ -70,26 +70,26 @@
           "variant": "accent",
           "label": "证据一",
           "metric": "38%",
-          "sublabel": "同比",
           "geometry": {
             "x": 0.06,
             "y": 0.4,
             "width": 0.42,
             "height": 0.34
-          }
+          },
+          "note": "同比"
         },
         {
           "id": "proof_2",
           "kind": "card",
           "label": "证据二",
           "metric": "2.1×",
-          "sublabel": "对比基线",
           "geometry": {
             "x": 0.52,
             "y": 0.4,
             "width": 0.42,
             "height": 0.34
-          }
+          },
+          "note": "对比基线"
         }
       ]
     },
@@ -116,39 +116,39 @@
           "kind": "card",
           "label": "收入",
           "metric": "¥12.4M",
-          "sublabel": "+18% QoQ",
           "geometry": {
             "x": 0.06,
             "y": 0.3,
             "width": 0.28,
             "height": 0.36
-          }
+          },
+          "note": "+18% QoQ"
         },
         {
           "id": "kpi_2",
           "kind": "card",
           "label": "毛利",
           "metric": "42%",
-          "sublabel": "+3.1pt",
           "geometry": {
             "x": 0.36,
             "y": 0.3,
             "width": 0.28,
             "height": 0.36
-          }
+          },
+          "note": "+3.1pt"
         },
         {
           "id": "kpi_3",
           "kind": "card",
           "label": "流失",
           "metric": "1.8%",
-          "sublabel": "-0.4pt",
           "geometry": {
             "x": 0.66,
             "y": 0.3,
             "width": 0.28,
             "height": 0.36
-          }
+          },
+          "note": "-0.4pt"
         }
       ]
     },
@@ -302,7 +302,7 @@
             "height": 0.22
           },
           "metric": "38%",
-          "sublabel": "同比"
+          "note": "同比"
         },
         {
           "id": "rail_note",

@@ -60,7 +60,7 @@
             "height": 0.32
           },
           "metric": "12 项",
-          "sublabel": "完成率 100%"
+          "note": "完成率 100%"
         },
         {
           "id": "a2",
@@ -73,7 +73,7 @@
             "height": 0.32
           },
           "metric": "8 项",
-          "sublabel": "提前完成"
+          "note": "提前完成"
         },
         {
           "id": "a3",
@@ -86,7 +86,7 @@
             "height": 0.32
           },
           "metric": "3 项",
-          "sublabel": "稳步推进"
+          "note": "稳步推进"
         },
         {
           "id": "next",
@@ -216,7 +216,7 @@
             "height": 0.26
           },
           "metric": "5 项",
-          "sublabel": "省部级"
+          "note": "省部级"
         },
         {
           "id": "m2",
@@ -229,7 +229,7 @@
             "height": 0.26
           },
           "metric": "18 人",
-          "sublabel": "市厅级"
+          "note": "市厅级"
         }
       ]
     },

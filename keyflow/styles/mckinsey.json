@@ -53,40 +53,40 @@
           "id": "finding_1",
           "kind": "card",
           "label": "发现一",
-          "sublabel": "一句话证据",
           "metric": "01",
           "geometry": {
             "x": 0.06,
             "y": 0.22,
             "width": 0.27,
             "height": 0.3
-          }
+          },
+          "note": "一句话证据"
         },
         {
           "id": "finding_2",
           "kind": "card",
           "label": "发现二",
-          "sublabel": "一句话证据",
           "metric": "02",
           "geometry": {
             "x": 0.36,
             "y": 0.22,
             "width": 0.27,
             "height": 0.3
-          }
+          },
+          "note": "一句话证据"
         },
         {
           "id": "finding_3",
           "kind": "card",
           "label": "发现三",
-          "sublabel": "一句话证据",
           "metric": "03",
           "geometry": {
             "x": 0.66,
             "y": 0.22,
             "width": 0.27,
             "height": 0.3
-          }
+          },
+          "note": "一句话证据"
         },
         {
           "id": "so_what",
@@ -205,39 +205,39 @@
           "kind": "card",
           "label": "上游",
           "metric": "32%",
-          "sublabel": "毛利占比",
           "geometry": {
             "x": 0.05,
             "y": 0.24,
             "width": 0.21,
             "height": 0.34
-          }
+          },
+          "note": "毛利占比"
         },
         {
           "id": "chain_2",
           "kind": "card",
           "label": "制造",
           "metric": "28%",
-          "sublabel": "毛利占比",
           "geometry": {
             "x": 0.28,
             "y": 0.24,
             "width": 0.21,
             "height": 0.34
-          }
+          },
+          "note": "毛利占比"
         },
         {
           "id": "chain_3",
           "kind": "card",
           "label": "渠道",
           "metric": "25%",
-          "sublabel": "毛利占比",
           "geometry": {
             "x": 0.51,
             "y": 0.24,
             "width": 0.21,
             "height": 0.34
-          }
+          },
+          "note": "毛利占比"
         },
         {
           "id": "chain_4",
@@ -245,13 +245,13 @@
           "variant": "accent",
           "label": "服务",
           "metric": "15%",
-          "sublabel": "毛利占比",
           "geometry": {
             "x": 0.74,
             "y": 0.24,
             "width": 0.21,
             "height": 0.34
-          }
+          },
+          "note": "毛利占比"
         },
         {
           "id": "chain_note",

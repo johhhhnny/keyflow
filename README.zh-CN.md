@@ -281,6 +281,15 @@ uv run keyflow sample -i deck.json --slides 2,5,9 -o out/pick   # 只编第 2、
 | `style_type_scale` | 字号不在阶梯上 | `Textbox 'tb' sets 31pt, off the 'slate_dark' type scale (92, 58, 40, 28, 22, 18)` |
 | `style_primitive` | 使用了风格不承载的原语 | `paper_light` 里出现 `callout` |
 | `style_density` | 一页对象/卡片超过配额 | 5 个对象放进 4 个上限的主张页 |
+| `card_text_bloat` | 卡片堆到 3 层文字 | `metric + label + sublabel` 的 KPI 卡 |
+| `primitive_monotony` | 连续 3 页只有卡片和文字 | 三页全是 KPI 卡 |
+| `no_structural_primitive` | 5 页以上没有任何图表/表格/图片 | 全卡片的文档式演示 |
+
+卡片契约：**单行是常态，两行是 KPI，三行是例外**。只有 `label` 时按卡片阶梯的展示档（44/36/30 pt）
+撑满整张卡；`metric + label` 是 KPI 形；第三层（`sublabel`）会被 `card_text_bloat` 指出，正确做法是
+把那段文字移进 `note`（演讲者备注）。`style stamp` 的 blueprint 已经全部是一到两行，26 张三行 KPI 卡
+已改掉。图表的数值字号由 `chart.value_label_size`（默认 26 pt）与 `chart.axis_label_size`（默认 18 pt）
+控制——数值是观众来的理由，不该是 15 pt。
 
 命令行：
 
