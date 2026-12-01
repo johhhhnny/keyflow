@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added: `low_resolution` asset check
+
+A 320 px wide bitmap stretched across half of a 1920×1080 slide is being
+upscaled 3×, and it reads as soft no matter how the page is styled. `keyflow
+assets --check` (and therefore `verify`) now compares each image's real pixel
+size — parsed from the PNG/JPEG/GIF/WebP header, no imaging dependency — with the
+space it is placed in, and warns with both numbers.
+
 ### Added: `keyflow assets` — every image says where it came from
 
 A bitmap gives up all its history the moment it becomes bytes, so the deck now

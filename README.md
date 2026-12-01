@@ -284,7 +284,7 @@ keyflow assets -i deck.json --add hero.png --kind generated \
 keyflow assets -i deck.json --check              # non-zero on errors, fits CI
 ```
 
-The manifest (`assets/manifest.json`) records `sha256`, size, origin (`generated`/`stock`/`screenshot`/`user`/`diagram`), and for generated images the prompt and model. Errors: missing file, changed file, generated without provenance. Warnings: untracked file, orphan entry, inline data URI nobody can trace. `keyflow verify` runs the same checks.
+The manifest (`assets/manifest.json`) records `sha256`, size, origin (`generated`/`stock`/`screenshot`/`user`/`diagram`), and for generated images the prompt and model. Errors: missing file, changed file, generated without provenance. Warnings: untracked file, orphan entry, inline data URI nobody can trace, and `low_resolution` — a bitmap smaller than the space it is stretched across (a 320 px file filling 960 px of a 1920×1080 slide will look soft). Sizes are read from the file header; no imaging library is involved. `keyflow verify` runs the same checks.
 
 **Hard rule: never fake a substitute.** If generation is unavailable — no key, model can't do it, gateway errors — stop and tell the user this slide needs an image that cannot be produced right now. Do not draw a stand-in, drop in a grey box, or pretend the step happened.
 

@@ -125,6 +125,8 @@ keyflow assets -i deck.json --check             # error-level findings exit non-
 
 `--kind` is one of `generated` / `stock` / `screenshot` / `user` / `diagram`. Generated images **must** record `--prompt` and `--model`; the command refuses otherwise. Replacing a file without re-adding it is `asset_changed` and fails the check.
 
+Resolution is checked against the slide: at 1920×1080, `geometry.width: 0.5` needs 960 real pixels. A `low_resolution` warning means the picture is being upscaled — ask for a larger render rather than shipping a soft one.
+
 **When you cannot produce the image, say so and stop.** No local drawing, no gradient rectangle passed off as a hero image, no placeholder that reads as a finished slide. Report which slide needs what, and what blocked generation (no key, model lacks image support, gateway error). A deck with an honest hole is reviewable; a deck with a fake picture is not.
 
 ## Stage 2: Progressive Pacing, Quality-Gated Compile & Fidelity Loop

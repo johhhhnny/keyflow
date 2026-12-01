@@ -216,6 +216,7 @@ def _cmd_assets(args: argparse.Namespace) -> int:
         "manifest_entries": len(manifest.get("assets", [])),
         "findings": findings,
         "errors": sum(1 for f in findings if f["severity"] == "error"),
+        "warnings": sum(1 for f in findings if f["severity"] == "warning"),
     }
     print(json.dumps(payload, ensure_ascii=False, indent=2))
     return 1 if args.check and payload["errors"] else 0

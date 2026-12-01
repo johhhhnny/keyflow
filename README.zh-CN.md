@@ -301,8 +301,11 @@ keyflow assets -i deck.json --check              # 有错误则非 0，可挂 CI
 | `untracked_asset` | warning | 文件在，但清单里没有出处 |
 | `orphan_manifest_entry` | warning | 清单里有，文件没了 |
 | `inline_without_provenance` | warning | data URI 内嵌图，无处可查 |
+| `low_resolution` | warning | 图片像素小于放大后的显示尺寸（如 320px 的图铺到 960px 宽），会发虚 |
 
 `keyflow verify` 会一并跑这套检查；缺图会直接报出是哪张，而不是抛异常。
+
+分辨率按幻灯片 1920×1080 计算：`geometry.width: 0.5` 的图要占 960px 宽，文件本身不足 960px 就会被放大并判为 `low_resolution`（警告，不影响退出码）。PNG/JPEG/GIF/WebP 的尺寸从文件头读取，不引入任何图像库。
 
 **硬规则：不要伪造替代品。** 生成不可用（无 key、模型不支持、网关报错）时，停下来告诉用户"这一页需要一张图，现在生成不了"，不要用本地绘制、色块或占位图冒充成品，也不要把这一步假装做完了。
 

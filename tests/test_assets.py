@@ -9,11 +9,11 @@ from pathlib import Path
 
 import pytest
 
-from keyflow.assets import add_asset, check_assets, iter_image_refs, load_manifest
+from keyflow.assets import add_asset, check_assets, image_size, iter_image_refs, load_manifest
 from keyflow.cli import main as cli_main
 
 
-def _png(width: int = 8, height: int = 4, color: tuple[int, int, int] = (40, 70, 200)) -> bytes:
+def _png(width: int = 1600, height: int = 900, color: tuple[int, int, int] = (40, 70, 200)) -> bytes:
     raw = b"".join(b"\x00" + bytes(color) * width for _ in range(height))
 
     def chunk(tag: bytes, data: bytes) -> bytes:
@@ -110,3 +110,49 @@ def test_assets_cli_and_verify_surface_the_same_error(tmp_path: Path) -> None:
 
     verifier = cli_main(["verify", "-i", str(deck), "-o", str(tmp_path / "out")])
     assert verifier == 1
+
+
+def test_image_size_reads_png_and_jpeg_headers() -> None:
+    assert image_size(_png(width=320, height=180)) == (320, 180)
+
+    sof = b"\x08" + struct.pack(">HH", 180, 320) + b"\x03" + b"\x00" * 9
+    jpeg = b"\xff\xd8" + b"\xff\xc0" + struct.pack(">H", 17) + sof
+    assert image_size(jpeg) == (320, 180)
+
+
+def test_image_size_ignores_unknown_payloads() -> None:
+    assert image_size(b"not an image") is None
+
+
+def test_upscaled_bitmap_warns(tmp_path: Path) -> None:
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets/hero.png").write_bytes(_png(width=320, height=180))
+
+    findings = check_assets(_deck(), tmp_path)
+    low = [f for f in findings if f["code"] == "low_resolution"]
+    assert len(low) == 1
+    assert low[0]["severity"] == "warning"
+    assert low[0]["intrinsic"] == [320, 180]
+    assert low[0]["placed"] == [960, 432]
+    assert "3.0× upscale" in low[0]["message"]
+
+
+def test_native_sized_bitmap_is_quiet(tmp_path: Path) -> None:
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets/hero.png").write_bytes(_png(width=1600, height=900))
+
+    assert [f for f in check_assets(_deck(), tmp_path) if f["code"] == "low_resolution"] == []
+
+
+def test_low_resolution_is_a_warning_not_a_failure(tmp_path: Path, capsys) -> None:
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets/hero.png").write_bytes(_png(width=160, height=90))
+    source = tmp_path / "hero.png"
+    source.write_bytes(_png(width=160, height=90))
+    add_asset(tmp_path, source, kind="user")
+
+    deck = tmp_path / "deck.json"
+    deck.write_text(json.dumps(_deck(), ensure_ascii=False), encoding="utf-8")
+    assert cli_main(["verify", "-i", str(deck), "-o", str(tmp_path / "out")]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert [f["code"] for f in payload["assets"]["findings"]] == ["low_resolution"]

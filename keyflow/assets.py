@@ -23,6 +23,8 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Iterable
 
+from keyflow.tokens import SLIDE_HEIGHT, SLIDE_WIDTH
+
 ASSET_KINDS = ("generated", "stock", "screenshot", "user", "diagram")
 MANIFEST_NAME = "manifest.json"
 ASSET_DIR = "assets"
@@ -70,6 +72,57 @@ def save_manifest(base_dir: str | Path, manifest: dict[str, Any]) -> Path:
 
 def _sha256(payload: bytes) -> str:
     return hashlib.sha256(payload).hexdigest()
+
+
+def image_size(payload: bytes) -> tuple[int, int] | None:
+    """Pixel size of a PNG/GIF/JPEG/WebP, read from the header. ``None`` if unknown.
+
+    KeyFlow has no imaging dependency, so this parses the few bytes that carry
+    the dimensions instead of decoding anything.
+    """
+    import struct
+
+    if payload[:8] == b"\x89PNG\r\n\x1a\n" and payload[12:16] == b"IHDR":
+        return struct.unpack(">II", payload[16:24])
+    if payload[:6] in (b"GIF87a", b"GIF89a"):
+        width, height = struct.unpack("<HH", payload[6:10])
+        return width, height
+    if payload[:2] == b"\xff\xd8":  # JPEG: walk segments until a Start Of Frame
+        index = 2
+        while index + 9 < len(payload):
+            if payload[index] != 0xFF:
+                index += 1
+                continue
+            marker = payload[index + 1]
+            if marker in (0xD8, 0xD9):
+                index += 2
+                continue
+            length = struct.unpack(">H", payload[index + 2:index + 4])[0]
+            if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+                height, width = struct.unpack(">HH", payload[index + 5:index + 9])
+                return width, height
+            index += 2 + length
+        return None
+    if payload[:4] == b"RIFF" and payload[8:12] == b"WEBP":
+        chunk = payload[12:16]
+        if chunk == b"VP8X":
+            width = 1 + int.from_bytes(payload[24:27], "little")
+            height = 1 + int.from_bytes(payload[27:30], "little")
+            return width, height
+        if chunk == b"VP8 ":
+            width, height = struct.unpack("<HH", payload[26:30])
+            return width & 0x3FFF, height & 0x3FFF
+    return None
+
+
+def _placed_px(obj: dict[str, Any]) -> tuple[float, float] | None:
+    geometry = obj.get("geometry")
+    if not isinstance(geometry, dict):
+        return None
+    try:
+        return float(geometry["width"]) * SLIDE_WIDTH, float(geometry["height"]) * SLIDE_HEIGHT
+    except (KeyError, TypeError, ValueError):
+        return None
 
 
 def iter_image_refs(deck: dict[str, Any]) -> list[dict[str, str]]:
@@ -149,12 +202,58 @@ def _inline_entry(src: str) -> AssetEntry | None:
     return AssetEntry(src=f"inline:{digest[:12]}", sha256=digest, bytes=len(payload), kind="user", added="")
 
 
-def check_assets(deck: dict[str, Any], base_dir: str | Path) -> list[dict[str, str]]:
+def _image_bytes(src: str, base_dir: Path) -> bytes | None:
+    match = _DATA_URI.match(src.strip())
+    if match:
+        try:
+            return base64.b64decode(match.group("payload"), validate=True)
+        except (ValueError, base64.binascii.Error):  # type: ignore[attr-defined]
+            return None
+    path = (base_dir / src).expanduser()
+    return path.read_bytes() if path.is_file() else None
+
+
+def check_resolution(deck: dict[str, Any], base_dir: str | Path) -> list[dict[str, Any]]:
+    """Warn when a bitmap is stretched beyond its own pixels.
+
+    A slide is 1920×1080, so a picture placed across half the canvas needs about
+    960 px of real width. Below that it is being upscaled and will read as soft,
+    which no amount of styling hides.
+    """
+    base = Path(base_dir)
+    findings: list[dict[str, Any]] = []
+    for scene in deck.get("scenes") or []:
+        for obj in scene.get("objects") or []:
+            image = obj.get("image")
+            if not isinstance(image, dict) or not image.get("src"):
+                continue
+            placed = _placed_px(obj)
+            size = image_size(_image_bytes(str(image["src"]), base) or b"")
+            if placed is None or size is None:
+                continue
+            ratio = min(size[0] / placed[0], size[1] / placed[1])
+            if ratio >= 1.0:
+                continue
+            findings.append({
+                "severity": "warning",
+                "code": "low_resolution",
+                "target": f"{scene.get('id', '')}/{obj.get('id', '')}",
+                "message": (
+                    f"'{image['src']}' is placed at {round(placed[0])}×{round(placed[1])} px "
+                    f"but the file is {size[0]}×{size[1]} px ({1 / ratio:.1f}× upscale); it will look soft."
+                ),
+                "intrinsic": [size[0], size[1]],
+                "placed": [round(placed[0]), round(placed[1])],
+            })
+    return findings
+
+
+def check_assets(deck: dict[str, Any], base_dir: str | Path) -> list[dict[str, Any]]:
     """Findings about the deck's bitmaps: missing, drifted, or unexplained."""
     base = Path(base_dir)
     manifest = load_manifest(base)
     by_src = {str(a.get("src")): a for a in manifest.get("assets", [])}
-    findings: list[dict[str, str]] = []
+    findings: list[dict[str, Any]] = []
     seen: set[str] = set()
 
     for ref in iter_image_refs(deck):
@@ -218,6 +317,8 @@ def check_assets(deck: dict[str, Any], base_dir: str | Path) -> list[dict[str, s
                     "a generated image nobody can reproduce is not evidence."
                 ),
             })
+
+    findings.extend(check_resolution(deck, base))
 
     for src in sorted(set(by_src) - seen):
         if not (base / src).is_file():
