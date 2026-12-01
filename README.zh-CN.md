@@ -93,6 +93,10 @@ KeyFlow 自带 **Agent Skill**（[skills/keyflow/SKILL.md](skills/keyflow/SKILL.
 - `compile_keyx`：编译生成 `.keyx` 文稿，并在返回中附带视觉自检摘要与重点 `review_pngs` 抽检清单
 - `preview_keyx`：将已生成的 `.keyx` 导出为逐页 PNG 图片
 - `list_palettes`（别名 `list_themes`）：列出可用的内置调色板
+- `list_styles`：列出设计系统——字号阶梯、密度上限、允许原语、蓝图与默认调色板
+- `assets_report`：盘点 deck 的图片并报告缺图、哈希漂移、生成图无 prompt、未登记文件与分辨率不足
+- `compile_sample`：只编前 N 页或指定页（`"slides": "2,5,9"`），让整册开工前先看样张
+- `verify_deck`：整册编译 + `contact.html` 联系表，报告空页、无法渲染的类型、过小字号与图片问题
 
 ### 方式二：两阶段命令行工作流
 

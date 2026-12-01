@@ -166,7 +166,7 @@ def test_sample_rejects_slides_out_of_range(tmp_path: Path, capsys) -> None:
     src.write_text(json.dumps(_stepped_deck(), ensure_ascii=False), encoding="utf-8")
 
     assert cli_main(["sample", "-i", str(src), "--slides", "2,9", "-o", str(tmp_path / "bad")]) == 1
-    assert "slide 9 out of range" in capsys.readouterr().err
+    assert "9 out of range" in capsys.readouterr().err
     assert not (tmp_path / "bad" / "sample.keyx").exists()
 
 

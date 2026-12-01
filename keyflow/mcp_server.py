@@ -10,20 +10,79 @@ from pathlib import Path
 from typing import Any, TextIO
 
 from keyflow import __version__
+from keyflow.assets import check_assets, iter_image_refs
 from keyflow.audit import audit_deck
 from keyflow.compiler import compile_deck
 from keyflow.exporter import export_slide_pngs
 from keyflow.outline import extract_markdown_outline
 from keyflow.pace import pace_deck
 from keyflow.palettes import PALETTES
+from keyflow.render.contact import build_contact_sheet, inspect_slides
+from keyflow.render.html import render_keyx_html
+from keyflow.sampling import select_slides
 from keyflow.schema import validate_deck
 from keyflow.snippets import list_snippets, load_builtin_snippet
+from keyflow.styles import STYLES
 
 TOOLS: list[dict[str, Any]] = [
     {
-        "name": "list_themes",
-        "description": "List available KeyFlow visual theme presets for .keyx presentations.",
+        "name": "list_palettes",
+        "description": "List built-in palettes: the paint layer (colors and fonts) a style starts from. 'list_themes' is the legacy name.",
         "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "list_themes",
+        "description": "Deprecated alias for list_palettes.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "list_styles",
+        "description": "List built-in design systems: type scale, density budget, allowed primitives, blueprints and the palette each starts from.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "assets_report",
+        "description": "Inventory the deck's bitmaps and report provenance problems: missing files, hash drift, generated images with no prompt, untracked files, low resolution.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "storyboard": {"type": "object", "description": "Inline storyboard JSON object."},
+                "input_path": {"type": "string", "description": "Path to a storyboard JSON file (relative image paths resolve beside it)."},
+            },
+        },
+    },
+    {
+        "name": "compile_sample",
+        "description": "Compile only part of the deck so it can be judged before the rest exists: the first N slides, or the slides you name.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "storyboard": {"type": "object", "description": "Inline storyboard JSON object."},
+                "input_path": {"type": "string", "description": "Path to a storyboard JSON file."},
+                "count": {"type": "integer", "description": "How many slides from the start (default 3)."},
+                "slides": {"type": "string", "description": "Comma-separated slide numbers, e.g. '2,5,9'. Wins over count."},
+                "output_dir": {"type": "string", "description": "Directory for sample.keyx and sample.html."},
+                "palette": {"type": "string", "description": "Optional palette override."},
+                "title": {"type": "string", "description": "Title for the HTML preview."},
+            },
+            "required": ["output_dir"],
+        },
+    },
+    {
+        "name": "verify_deck",
+        "description": "Compile the whole deck, write a contact sheet, and report what would embarrass us: empty slides, unreadable kinds, tiny type, asset problems.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "storyboard": {"type": "object", "description": "Inline storyboard JSON object."},
+                "input_path": {"type": "string", "description": "Path to a storyboard JSON file."},
+                "output_dir": {"type": "string", "description": "Directory for deck.keyx, deck.html and contact.html."},
+                "strict": {"type": "boolean", "default": False, "description": "Treat audit warnings as failures."},
+                "palette": {"type": "string", "description": "Optional palette override."},
+                "title": {"type": "string", "description": "Title for the preview and contact sheet."},
+            },
+            "required": ["output_dir"],
+        },
     },
     {
         "name": "list_snippets",
@@ -210,6 +269,13 @@ def _check_palette_ref(value: Any, workspace_root: Path | None) -> None:
     _check_path(name, workspace_root)
 
 
+def _asset_base(args: dict[str, Any], root: Path | None) -> Path:
+    """Where relative image paths resolve from: the storyboard's own directory."""
+    if args.get("input_path"):
+        return Path(str(args["input_path"])).expanduser().resolve().parent
+    return root or Path.cwd()
+
+
 def _load_storyboard(args: dict[str, Any], workspace_root: Path | None = None) -> dict[str, Any]:
     if "storyboard" in args and isinstance(args["storyboard"], dict):
         data = _validate_json_limits(args["storyboard"])
@@ -349,6 +415,97 @@ def dispatch_tool(
         out_dir = _check_path(args["output_dir"], root)
         pngs = export_slide_pngs(in_path, out_dir)
         return {"previews": [str(p) for p in pngs]}
+
+    if name == "list_styles":
+        return {
+            "styles": {
+                spec.id: {
+                    "name": spec.name,
+                    "palette": spec.palette,
+                    "type_scale": list(spec.type_scale),
+                    "best_for": spec.best_for,
+                    "visual_direction": spec.visual_direction,
+                    "blueprints": [bp.id for bp in spec.blueprints],
+                }
+                for spec in STYLES.values()
+            }
+        }
+
+    if name == "assets_report":
+        raw = _load_storyboard(args, root)
+        base = _asset_base(args, root)
+        findings = check_assets(raw, base)
+        return {
+            "assets_dir": str(base / "assets"),
+            "images": iter_image_refs(raw),
+            "findings": findings,
+            "errors": sum(1 for f in findings if f["severity"] == "error"),
+            "warnings": sum(1 for f in findings if f["severity"] == "warning"),
+        }
+
+    if name == "compile_sample":
+        raw = _load_storyboard(args, root)
+        out_dir = _check_path(args["output_dir"], root)
+        paced = pace_deck(raw, overwrite_existing=False)
+        try:
+            sliced, chosen, total = select_slides(
+                paced, count=args.get("count"), slides=args.get("slides")
+            )
+        except ValueError as exc:
+            return {"compiled": False, "error": str(exc)}
+        val = validate_deck(sliced)
+        if not val.valid:
+            return {"compiled": False, **val.to_dict()}
+        out_dir.mkdir(parents=True, exist_ok=True)
+        keyx = out_dir / "sample.keyx"
+        palette_override = args.get("palette") or args.get("theme")
+        _check_palette_ref(palette_override, root)
+        compile_deck(
+            sliced,
+            keyx,
+            theme_override=palette_override,
+            asset_root=_asset_base(args, root),
+        )
+        preview = render_keyx_html(keyx, out_dir / "sample.html", title=args.get("title"))
+        return {
+            "compiled": True,
+            "keyx": str(keyx),
+            "preview": str(preview.html_path),
+            "slides": len(chosen),
+            "of_slides": total,
+            "selected": chosen,
+            "warnings": val.warnings,
+        }
+
+    if name == "verify_deck":
+        raw = _load_storyboard(args, root)
+        val = validate_deck(raw)
+        if not val.valid:
+            return {"passed": False, **val.to_dict()}
+        out_dir = _check_path(args["output_dir"], root)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        asset_findings = check_assets(raw, _asset_base(args, root))
+        keyx = out_dir / "deck.keyx"
+        palette_override = args.get("palette") or args.get("theme")
+        _check_palette_ref(palette_override, root)
+        compile_deck(raw, keyx, theme_override=palette_override, asset_root=_asset_base(args, root))
+        preview = render_keyx_html(keyx, out_dir / "deck.html", title=args.get("title"))
+        findings = inspect_slides(keyx)
+        contact = build_contact_sheet(preview.html_path, out_dir / "contact.html", title=args.get("title"))
+        report = audit_deck(raw, strict=bool(args.get("strict", False)))
+        errors = [f for f in findings if f["severity"] == "error"]
+        errors += [f for f in asset_findings if f["severity"] == "error"]
+        return {
+            "passed": not errors and report.passed,
+            "keyx": str(keyx),
+            "preview": str(preview.html_path),
+            "contact_sheet": str(contact),
+            "slides": preview.slide_count,
+            "objects": preview.object_count,
+            "slide_findings": findings,
+            "asset_findings": asset_findings,
+            "audit": report.to_dict(),
+        }
 
     raise ValueError(f"Unknown tool: {name}")
 

@@ -93,6 +93,10 @@ Available MCP tools:
 - `compile_keyx`: Compiles a deck into `.keyx`, returning visual `audit` metrics and optional `review_pngs` paths; supports `fail_on_audit` and `strict` quality gates.
 - `preview_keyx`: Exports an existing `.keyx` presentation into per-slide PNG images.
 - `list_palettes` (alias `list_themes`): Lists built-in palettes.
+- `list_styles`: Lists design systems — type scale, density budget, allowed primitives, blueprints, default palette.
+- `assets_report`: Inventories the deck's bitmaps and reports missing files, hash drift, generated images without a prompt, untracked files and low resolution.
+- `compile_sample`: Compiles the first N slides, or the slides you name (`"slides": "2,5,9"`), so a deck can be judged before the rest exists.
+- `verify_deck`: Compiles the whole deck, writes `contact.html`, and reports empty slides, unreadable kinds, tiny type and asset problems.
 
 ### Option 2: Two-Stage CLI Workflow
 

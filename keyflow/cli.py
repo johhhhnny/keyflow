@@ -222,47 +222,6 @@ def _cmd_assets(args: argparse.Namespace) -> int:
     return 1 if args.check and payload["errors"] else 0
 
 
-def _parse_slide_list(text: str) -> list[int]:
-    wanted: list[int] = []
-    for part in text.replace(" ", "").split(","):
-        if not part:
-            continue
-        if not part.lstrip("+").isdigit():
-            raise ValueError(f"'{part}' is not a slide number.")
-        wanted.append(int(part))
-    return wanted
-
-
-def _flatten_slides(materialized: dict) -> list[tuple[int, int | None]]:
-    """Every compiled slide as ``(scene_index, frame_index)``; frames absent means one."""
-    flat: list[tuple[int, int | None]] = []
-    for index, scene in enumerate(materialized.get("scenes") or []):
-        frames = scene.get("frames") or []
-        if frames:
-            flat.extend((index, frame) for frame in range(len(frames)))
-        else:
-            flat.append((index, None))
-    return flat
-
-
-def _keep_slides(materialized: dict, chosen: list[tuple[int, int | None]]) -> dict:
-    """Rebuild the deck so it contains exactly the chosen slides, in deck order."""
-    by_scene: dict[int, list[int]] = {}
-    for scene_index, frame_index in chosen:
-        by_scene.setdefault(scene_index, [])
-        if frame_index is not None:
-            by_scene[scene_index].append(frame_index)
-
-    scenes = []
-    for scene_index in sorted(by_scene):
-        scene = materialized["scenes"][scene_index]
-        frames = scene.get("frames") or []
-        if frames:
-            scene = {**scene, "frames": [frames[i] for i in by_scene[scene_index]]}
-        scenes.append(scene)
-    return {**materialized, "scenes": scenes}
-
-
 def _cmd_sample(args: argparse.Namespace) -> int:
     """Compile a slice of the deck -- the first N slides, or the slides you name."""
     raw = _load_json(args.input)
@@ -273,32 +232,16 @@ def _cmd_sample(args: argparse.Namespace) -> int:
     # Sample by *slides*, not scenes: pacing expands one scene into several frames,
     # so a slide number is what a reviewer thinks in.
     from keyflow.pace import pace_deck
+    from keyflow.sampling import select_slides
 
     materialized = pace_deck(raw, overwrite_existing=False)
-    flat = _flatten_slides(materialized)
-    total = len(flat)
-
-    if args.slides:
-        try:
-            wanted = _parse_slide_list(args.slides)
-        except ValueError as exc:
-            print(f"sample: {exc}", file=sys.stderr)
-            return 1
-        if not wanted:
-            print("sample: --slides needs at least one slide number", file=sys.stderr)
-            return 1
-        bad = [str(n) for n in wanted if n < 1 or n > total]
-        if bad:
-            print(f"sample: slide {', '.join(bad)} out of range; this deck has {total} slides.",
-                  file=sys.stderr)
-            return 1
-        chosen_numbers = sorted({n for n in wanted})
-    else:
-        chosen_numbers = list(range(1, min(max(1, int(args.count)), total) + 1))
-
-    chosen = [flat[n - 1] for n in chosen_numbers]
-    deck = _keep_slides(materialized, chosen)
-    raw = deck
+    try:
+        raw, chosen_numbers, total = select_slides(
+            materialized, count=args.count, slides=args.slides
+        )
+    except ValueError as exc:
+        print(f"sample: {exc}", file=sys.stderr)
+        return 1
 
     res = validate_deck(raw)
     if not res.valid:
@@ -318,7 +261,7 @@ def _cmd_sample(args: argparse.Namespace) -> int:
         "keyx": str(keyx),
         "scenes": len(raw["scenes"]),
         "of_scenes": len(scenes),
-        "slides": len(chosen),
+        "slides": len(chosen_numbers),
         "of_slides": total,
         "selected": chosen_numbers,
     }
