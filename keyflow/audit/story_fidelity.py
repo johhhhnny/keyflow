@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Sequence
+
 from keyflow.audit.report import AuditFinding
 from keyflow.schema import DeckSpec
 

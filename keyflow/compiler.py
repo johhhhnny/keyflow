@@ -3,79 +3,37 @@
 from __future__ import annotations
 
 import json
-import math
 from pathlib import Path
 from typing import Any, Mapping
 
 from creator_studio_doc_format.core import (
-    RGBA,
     AlignmentType,
-    AreaChart,
-    BarChart,
     BezierPath,
-    BodyStrokeProperties,
     CanvasObject,
-    Cell,
-    CellProperties,
     CharacterProperties,
-    Chart,
-    ChartCategoryAxis,
-    ChartColor,
-    ChartData,
-    ChartDataRow,
-    ChartDataSource,
-    ChartDataValue,
-    ChartSeries,
-    ChartValueAxis,
     Color,
-    ColumnChart,
-    ColumnHeader,
-    Constituent,
-    DonutChart,
     Fill,
-    Flavor,
     Geometry,
     Group,
-    Gradient,
     KeynoteTheme,
     KeyxDocument,
     LayoutProperties,
     Line,
-    LineChart,
     LineEnd,
-    Linear,
-    OverallProperties,
-    Paragraph,
     ParagraphProperties,
     Pattern,
-    PieChart,
-    PlotDirection,
     Position,
     Presentation,
     Preset,
-    Rect,
-    Row,
-    ScatterChart,
-    SeriesValueLabelPosition,
     Shape,
     Size,
     Slide,
     SlideBackground,
     SlideObject,
-    StackedBarChart,
-    StackedColumnChart,
-    Stop,
     Stroke,
-    Table,
-    TableColumnHeaderKind,
-    TableColumnHeaderVisibilityState,
-    TableRowKind,
-    TableRowVisibilityState,
     Text,
-    Textbox,
     TextRun,
     VerticalAlignmentType,
-    VisualProperties,
 )
 from creator_studio_doc_format.core import Path as ShapePath
 from creator_studio_doc_format.validation import validate_document
@@ -83,33 +41,25 @@ from creator_studio_doc_format.validation import validate_document
 from keyflow.exporter import export_slide_pngs  # noqa: F401 (backward-compat re-export)
 from keyflow.layout import (
     BoxRect,
-    PlacedBox,
-    PlacedChart,
     PlacedEdge,
     PlacedRegionFrame,
     PlacedShape,
-    PlacedTable,
-    PlacedTextbox,
     ResolvedFrame,
     _text_units,
     resolve_scene,
 )
 from keyflow.pace import pace_deck
-from keyflow.schema import DeckSpec, NodeVariant, StyleConfigSpec, parse_deck, validate_deck
+from keyflow.schema import DeckSpec, StyleConfigSpec, parse_deck, validate_deck
 from keyflow.styles import STYLES, StyleSpec
-from keyflow.themes import ThemePreset, apply_palette_overrides, contrast_ratio, get_theme, hex_to_rgb_float
+from keyflow.themes import ThemePreset, apply_palette_overrides, get_theme, hex_to_rgb_float
 from keyflow.tokens import (
-    CHART_Y_LABEL_MAX_W_PT,
-    CHART_Y_LABEL_MIN_W_PT,
     DEFAULT_ARROW_WIDTH,
     DEFAULT_CARD_CORNER_PX,
     DEFAULT_SUBTITLE_SIZE,
     DEFAULT_TITLE_MAX_SIZE,
     DEFAULT_TITLE_MIN_SIZE,
-    MUTED_CARD_ALPHA,
 )
 
-from keyflow.objects import OBJECT_RENDERERS
 from keyflow.objects.charts import (  # noqa: F401
     _CHART_MODEL_MAP,
     _format_chart_num,

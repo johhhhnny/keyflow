@@ -21,7 +21,7 @@ import shutil
 from dataclasses import asdict, dataclass
 from datetime import date
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 from keyflow.tokens import SLIDE_HEIGHT, SLIDE_WIDTH
 
@@ -329,10 +329,3 @@ def check_assets(deck: dict[str, Any], base_dir: str | Path) -> list[dict[str, A
                 "message": f"Manifest lists '{src}' but the file is gone.",
             })
     return findings
-
-
-def summarise(refs: Iterable[dict[str, str]]) -> dict[str, int]:
-    counts: dict[str, int] = {}
-    for ref in refs:
-        counts[ref["src"]] = counts.get(ref["src"], 0) + 1
-    return counts

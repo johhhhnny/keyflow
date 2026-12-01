@@ -81,3 +81,26 @@ def test_verify_rasterises_when_a_browser_exists(tmp_path: Path, capsys) -> None
     assert pngs and Path(pngs[0]).is_file()
     packet = json.loads(Path(payload["vision"]["packet"]).read_text(encoding="utf-8"))
     assert len(packet["slides"]) == len(pngs)
+
+
+def test_a_partial_raster_packet_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Half a packet would read as "reviewed everything" while covering less."""
+    preview = tmp_path / "deck.html"
+    preview.write_text(
+        "<style>.slide{width:10px;height:10px}</style>"
+        "<section class=\"slide\"></section><section class=\"slide\"></section>",
+        encoding="utf-8",
+    )
+
+    calls: list[int] = []
+
+    def fake_run(args: list[str], **kwargs: object):
+        calls.append(1)
+        target = next(arg for arg in args if str(arg).startswith("--screenshot="))
+        if len(calls) == 1:  # first slide renders, second never does
+            Path(target.split("=", 1)[1]).write_bytes(b"\x89PNG\r\n\x1a\n")
+
+    monkeypatch.setattr(raster, "find_rasterizer", lambda: "/usr/bin/true")
+    monkeypatch.setattr(raster.subprocess, "run", fake_run)
+
+    assert raster.rasterize_slides(preview, tmp_path / "out") is None

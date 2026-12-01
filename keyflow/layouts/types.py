@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Any
 
 from keyflow.schema import EdgeStyle, NodeVariant, SurfaceStyle, TextAlign
 

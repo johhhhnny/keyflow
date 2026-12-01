@@ -8,6 +8,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed: packaging, and a health-check sweep
+
+`pip install keyflow` shipped no styles: `[tool.setuptools.package-data]` listed
+`themes/` and `snippets/` but not `styles/`, so `keyflow styles` came back empty
+and `style show` raised a traceback in a clean virtualenv. Added, and guarded by
+`tests/test_packaging.py`, which also pins the shipped schema to `schemas/`.
+
+Also from the sweep: 126 unused imports removed across the package, two missing
+typing imports (`Any` in `layouts/types.py`, `Sequence` in
+`audit/story_fidelity.py`) fixed, a dead helper in `assets.py` deleted, and
+`rasterize_slides` now refuses to return a partial packet — half a vision
+checklist silently covers fewer slides than the deck.
+
 ### Added: `keyflow sample --slides` — compile the pages worth reviewing
 
 `-n` only ever meant "the first N". `--slides 2,5,9` compiles the pages you name,

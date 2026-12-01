@@ -89,6 +89,7 @@ def rasterize_slides(
     target = Path(out_dir)
     target.mkdir(parents=True, exist_ok=True)
     pngs: list[Path] = []
+    failed = False
     for index, section in enumerate(sections, start=1):
         page = target / f".slide_{index:02d}.html"
         page.write_text(_single_slide_page(styles, section), encoding="utf-8")
@@ -113,9 +114,13 @@ def rasterize_slides(
         page.unlink(missing_ok=True)
         if png.is_file():
             pngs.append(png)
-        elif result.returncode != 0:
-            return pngs or None
-    return pngs or None
+        else:
+            failed = True
+    # A partial packet is worse than none: the checklist would cover fewer slides
+    # than the deck and read as "reviewed everything".
+    if failed or len(pngs) != len(sections):
+        return None
+    return pngs
 
 
 def write_vision_packet(

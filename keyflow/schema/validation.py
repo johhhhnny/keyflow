@@ -14,7 +14,7 @@ from keyflow.schema.references import (
     _validate_style_config,
 )
 from keyflow.schema.canvas import _validate_canvas_scene
-from keyflow.themes import THEMES, is_valid_hex_color, load_theme_file
+from keyflow.themes import THEMES, load_theme_file
 
 
 def validate_deck(raw: dict[str, Any]) -> ValidationResult:

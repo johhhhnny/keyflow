@@ -3,13 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from functools import lru_cache
-import json
-import math
-from pathlib import Path
-from typing import Any, Literal, Sequence
+from typing import Any, Literal
 
-from keyflow.themes import THEMES, is_valid_hex_color, load_theme_file
 
 LayoutMode = Literal["canvas"]
 

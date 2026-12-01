@@ -11,7 +11,6 @@ from creator_studio_doc_format.core import (
     AreaChart,
     BarChart,
     BezierPath,
-    BodyStrokeProperties,
     CanvasObject,
     CharacterProperties,
     Chart,
@@ -25,24 +24,17 @@ from creator_studio_doc_format.core import (
     ChartValueAxis,
     Color,
     ColumnChart,
-    ColumnHeader,
-    Constituent,
     DonutChart,
     Fill,
     Geometry,
-    LayoutProperties,
     Line,
     LineChart,
     LineEnd,
-    OverallProperties,
-    Paragraph,
     ParagraphProperties,
     Pattern,
     PieChart,
     PlotDirection,
     Position,
-    Rect,
-    Row,
     ScatterChart,
     SeriesValueLabelPosition,
     Shape,
@@ -51,10 +43,6 @@ from creator_studio_doc_format.core import (
     StackedBarChart,
     StackedColumnChart,
     Stroke,
-    Text,
-    TextRun,
-    VerticalAlignmentType,
-    VisualProperties,
 )
 from creator_studio_doc_format.core import Path as ShapePath
 
@@ -67,7 +55,6 @@ from keyflow.objects.helpers import (
     _readable_text_rgb,
     _rgba,
     _rgba_int,
-    _rounded_rect_path,
 )
 from keyflow.objects.registry import register_object_renderer
 from keyflow.themes import ThemePreset, contrast_ratio, hex_to_rgb_float

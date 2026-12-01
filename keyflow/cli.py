@@ -48,7 +48,7 @@ def _cmd_styles(_: argparse.Namespace) -> int:
 
 
 def _cmd_style(args: argparse.Namespace) -> int:
-    from keyflow.styles import STYLES, get_style
+    from keyflow.styles import get_style
 
     spec = get_style(args.style_id)
     if args.action == "show":
@@ -377,12 +377,20 @@ def _cmd_verify(args: argparse.Namespace) -> int:
             vision.update({"rasterizer": Path(chrome).name if chrome else None,
                            "pngs": [str(p) for p in pngs], "packet": str(packet)})
         else:
-            vision.update({
-                "rasterizer": None,
-                "pngs": [],
-                "next": ("No headless browser found. Review contact.html yourself, or set KEYFLOW_CHROME "
-                         "to a Chrome/Chromium binary to get PNGs."),
-            })
+            if chrome:
+                vision.update({
+                    "rasterizer": Path(chrome).name,
+                    "pngs": [],
+                    "next": ("Slides could not all be rasterised, so no vision packet was written. "
+                             "Review contact.html yourself."),
+                })
+            else:
+                vision.update({
+                    "rasterizer": None,
+                    "pngs": [],
+                    "next": ("No headless browser found. Review contact.html yourself, or set KEYFLOW_CHROME "
+                             "to a Chrome/Chromium binary to get PNGs."),
+                })
 
     problems = [f for f in findings if f["severity"] == "error"]
     problems += [f for f in asset_findings if f["severity"] == "error"]

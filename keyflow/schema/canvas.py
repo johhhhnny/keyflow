@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 import re
 from typing import Any
 
@@ -13,7 +12,6 @@ from keyflow.schema.references import (
     _check_evidence_refs,
     _check_label_density,
     _is_in,
-    _schema_key_sets,
 )
 from keyflow.themes import is_valid_hex_color
 

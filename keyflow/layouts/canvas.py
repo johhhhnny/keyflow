@@ -22,7 +22,7 @@ from keyflow.layouts.types import (
     ResolvedFrame,
     _text_units,
 )
-from keyflow.schema import CanvasObjectSpec, ChartSpec, FrameSpec, RegionSpec, SceneSpec, TableSpec
+from keyflow.schema import CanvasObjectSpec, ChartSpec, FrameSpec, RegionSpec, SceneSpec
 
 
 def _compute_chart_axis_bounds(chart: ChartSpec) -> tuple[float | None, float | None]:
