@@ -3,4 +3,5 @@
 from .context import ConvertContext
 from .converter import convert_deck, convert_page
 
-__all__ = ["ConvertContext", "convert_deck", "convert_page"]
+__version__ = "0.7.0"
+__all__ = ["ConvertContext", "__version__", "convert_deck", "convert_page"]
