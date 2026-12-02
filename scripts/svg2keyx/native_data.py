@@ -344,15 +344,66 @@ def convert_native_chart(group_el: Any, payload: dict[str, Any], matrix: Matrix)
 
     show_legend = bool(payload.get("show_legend", len(series_list) > 1 or chart_kind in ("pie", "donut")))
     title_str = str(payload.get("title") or "").strip()
+    title_style = ParagraphProperties(
+        alignment=AlignmentType.CENTER,
+        character_properties=CharacterProperties(
+            font_name="PingFang SC",
+            font_size=15.0,
+            bold=True,
+            character_fill=solid_fill((0.06, 0.09, 0.16, 1.0)),
+        ),
+    )
     title = (
         Label(
-            text=Text(paragraphs=[Paragraph(contents=[Constituent(run=TextRun(string=title_str))])]),
+            text=Text(
+                paragraphs=[
+                    Paragraph(
+                        style=title_style,
+                        contents=[Constituent(run=TextRun(string=title_str, style=title_style.character_properties.get()))],
+                    )
+                ]
+            ),
+            paragraph_properties=title_style,
             is_visible=True,
         )
         if title_str
         else None
     )
     show_labels = bool(payload.get("data_labels", False))
+    val_label_style = ParagraphProperties(
+        character_properties=CharacterProperties(
+            font_name="PingFang SC",
+            font_size=12.0,
+            bold=True,
+            character_fill=solid_fill((1.0, 1.0, 1.0, 1.0)),
+        )
+    )
+    val_outside_style = ParagraphProperties(
+        character_properties=CharacterProperties(
+            font_name="PingFang SC",
+            font_size=12.0,
+            bold=True,
+            character_fill=solid_fill((0.20, 0.25, 0.33, 1.0)),
+        )
+    )
+    axis_label_style = ParagraphProperties(
+        character_properties=CharacterProperties(
+            font_name="PingFang SC",
+            font_size=12.0,
+            character_fill=solid_fill((0.28, 0.33, 0.41, 1.0)),
+        )
+    )
+
+    # Keynote's Chart.geometry is the inner plot area; inset from outer SVG frame
+    # so title, legend, and axis labels stay inside the intended bounds.
+    top_inset = (46.0 if title_str else 12.0) + (28.0 if show_legend else 0.0)
+    bottom_inset = 12.0 if chart_kind in ("pie", "donut") else 34.0
+    left_inset = 16.0 if chart_kind in ("pie", "donut") else 42.0
+    right_inset = 16.0
+    plot_x = x + left_inset
+    plot_y = y + top_inset
+    plot_w = max(80.0, w - left_inset - right_inset)
+    plot_h = max(80.0, h - top_inset - bottom_inset)
 
     if chart_kind in ("pie", "donut"):
         sr0 = series_list[0]
@@ -373,6 +424,8 @@ def convert_native_chart(group_el: Any, payload: dict[str, Any], matrix: Matrix)
             ChartSeries(
                 series_index=i,
                 show_value_labels=show_labels,
+                value_label_text_style=val_label_style,
+                value_label_outside_text_style=val_outside_style,
                 fill=solid_fill(palette[i % len(palette)]),
             )
             for i in range(max(1, cat_count))
@@ -407,6 +460,8 @@ def convert_native_chart(group_el: Any, payload: dict[str, Any], matrix: Matrix)
                 ChartSeries(
                     series_index=s_idx,
                     show_value_labels=show_labels,
+                    value_label_text_style=val_label_style,
+                    value_label_outside_text_style=val_outside_style,
                     fill=s_fill,
                     stroke=s_stroke,
                     symbol_fill=s_fill,
@@ -414,11 +469,14 @@ def convert_native_chart(group_el: Any, payload: dict[str, Any], matrix: Matrix)
             )
 
     kwargs: dict[str, Any] = {
-        "geometry": Geometry(position=Position(x=round(x, 2), y=round(y, 2)), size=Size(width=round(w, 2), height=round(h, 2))),
+        "geometry": Geometry(
+            position=Position(x=round(plot_x, 2), y=round(plot_y, 2)),
+            size=Size(width=round(plot_w, 2), height=round(plot_h, 2)),
+        ),
         "title": title,
         "data": data,
         "show_legend": show_legend,
-        "legend": ChartLegend() if show_legend else None,
+        "legend": ChartLegend(label_text_style=axis_label_style) if show_legend else None,
         "series": series_models,
     }
     if chart_kind in ("pie", "donut"):
@@ -426,11 +484,11 @@ def convert_native_chart(group_el: Any, payload: dict[str, Any], matrix: Matrix)
             ChartColor(fill=solid_fill(palette[i % len(palette)])) for i in range(max(1, len(categories)))
         ]
     elif chart_kind == "scatter":
-        kwargs["value_axis_x"] = ChartValueAxis()
-        kwargs["value_axis_y"] = ChartValueAxis()
+        kwargs["value_axis_x"] = ChartValueAxis(label_text_style=axis_label_style)
+        kwargs["value_axis_y"] = ChartValueAxis(label_text_style=axis_label_style)
     else:
-        kwargs["category_axis"] = ChartCategoryAxis()
-        kwargs["value_axis"] = ChartValueAxis()
+        kwargs["category_axis"] = ChartCategoryAxis(label_text_style=axis_label_style)
+        kwargs["value_axis"] = ChartValueAxis(label_text_style=axis_label_style)
 
     inner_chart = model_cls(**kwargs)
     return SlideObject(source_kind=SourceKind.USER, object=CanvasObject(chart=Chart(**{field_name: inner_chart})))
