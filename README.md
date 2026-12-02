@@ -93,3 +93,4 @@ pytest tests/test_svg_to_keyx.py -v
 
 - 动画与转场配置支持（`animations.json`）
 - 旁白音频嵌入
+- 将静态页面转换成适合 Magic Move（神奇移动）的连续帧（保持跨页稳定对象 `identifier` 与渐进拆帧）
