@@ -467,8 +467,33 @@ def convert_native_chart(group_el: Any, payload: dict[str, Any], matrix: Matrix)
     cat_axis_cfg = axes_cfg.get("category") if isinstance(axes_cfg.get("category"), dict) else {}
     show_val_grid = bool(payload.get("gridlines", val_axis_cfg.get("gridlines", False)))
     show_cat_grid = bool(cat_axis_cfg.get("gridlines", False))
+    show_val_labels = bool(val_axis_cfg.get("show_labels", True))
+    show_val_ticks = bool(val_axis_cfg.get("show_major_tickmarks", show_val_labels))
+    show_cat_labels = bool(cat_axis_cfg.get("show_labels", True))
+    show_cat_ticks = bool(cat_axis_cfg.get("show_major_tickmarks", show_cat_labels))
     val_min = val_axis_cfg.get("minimum")
     val_max = val_axis_cfg.get("maximum")
+
+    # Support per-bar point_colors on single-series column/bar by splitting into stacked series
+    if chart_kind in ("column", "bar") and len(series_list) == 1:
+        raw_pc = series_list[0].get("point_colors") or payload.get("point_colors")
+        if isinstance(raw_pc, list) and len(raw_pc) >= 2:
+            norm_pc = [str(c).strip() if c else "" for c in raw_pc]
+            distinct = list(dict.fromkeys(c for c in norm_pc if c))
+            if len(distinct) > 1:
+                orig_vals = list(series_list[0].get("values") or [])
+                base_name = str(series_list[0].get("name") or "Series 1")
+                new_series: list[dict[str, Any]] = []
+                for idx_c, col_hex in enumerate(distinct):
+                    s_vals = [
+                        orig_vals[i] if (i < len(orig_vals) and i < len(norm_pc) and norm_pc[i] == col_hex) else None
+                        for i in range(max(len(categories), len(orig_vals)))
+                    ]
+                    new_series.append({"name": f"{base_name}_{idx_c + 1}", "values": s_vals, "color": col_hex})
+                series_list = new_series
+                chart_kind = "stacked_column" if chart_kind == "column" else "stacked_bar"
+                field_name, model_cls = model_map[chart_kind]
+                show_legend = bool(payload.get("show_legend", False))
     val_label_style = ParagraphProperties(
         character_properties=CharacterProperties(
             font_name="PingFang SC",
@@ -496,8 +521,8 @@ def convert_native_chart(group_el: Any, payload: dict[str, Any], matrix: Matrix)
     # Keynote's Chart.geometry is the inner plot area; inset from outer SVG frame
     # so title, legend, and axis labels stay inside the intended bounds.
     top_inset = (56.0 if title_str else 16.0) + (28.0 if show_legend else 0.0)
-    bottom_inset = 14.0 if chart_kind in ("pie", "donut") else 36.0
-    left_inset = 18.0 if chart_kind in ("pie", "donut") else 46.0
+    bottom_inset = 14.0 if chart_kind in ("pie", "donut") else (36.0 if show_cat_labels else 18.0)
+    left_inset = 18.0 if chart_kind in ("pie", "donut") else (46.0 if show_val_labels else 22.0)
     right_inset = 18.0
     plot_x = x + left_inset
     plot_y = y + top_inset
@@ -588,11 +613,15 @@ def convert_native_chart(group_el: Any, payload: dict[str, Any], matrix: Matrix)
         kwargs["value_axis_x"] = ChartValueAxis(
             label_text_style=axis_label_style,
             show_axis=True,
+            show_labels=show_cat_labels,
+            show_major_tickmarks=show_cat_ticks,
             show_major_gridlines=show_cat_grid,
         )
         kwargs["value_axis_y"] = ChartValueAxis(
             label_text_style=axis_label_style,
             show_axis=True,
+            show_labels=show_val_labels,
+            show_major_tickmarks=show_val_ticks,
             show_major_gridlines=show_val_grid,
             min=float(val_min) if val_min is not None else None,
             max=float(val_max) if val_max is not None else None,
@@ -601,11 +630,15 @@ def convert_native_chart(group_el: Any, payload: dict[str, Any], matrix: Matrix)
         kwargs["category_axis"] = ChartCategoryAxis(
             label_text_style=axis_label_style,
             show_axis=True,
+            show_labels=show_cat_labels,
+            show_major_tickmarks=show_cat_ticks,
             show_major_gridlines=show_cat_grid,
         )
         kwargs["value_axis"] = ChartValueAxis(
             label_text_style=axis_label_style,
             show_axis=True,
+            show_labels=show_val_labels,
+            show_major_tickmarks=show_val_ticks,
             show_major_gridlines=show_val_grid,
             min=float(val_min) if val_min is not None else None,
             max=float(val_max) if val_max is not None else None,
