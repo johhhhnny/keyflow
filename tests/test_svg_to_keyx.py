@@ -16,6 +16,7 @@ SCRIPTS_DIR = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 from svg2keyx import ConvertContext, convert_deck, convert_page  # noqa: E402
+from svg2keyx.fonts import baseline_k, measure_run_width, resolve_font  # noqa: E402
 from svg2keyx.svgpath import normalize, tokenize  # noqa: E402
 from svg2keyx.transforms import multiply, parse_transform  # noqa: E402
 
@@ -198,3 +199,17 @@ def test_cli_invocation(tmp_path: Path):
     )
     assert "slides=1 objects=1" in proc.stdout
     assert out.is_file()
+
+
+def test_dynamic_font_resolution_and_metrics():
+    # CSS font-stack & semantic fallback
+    assert resolve_font("PingFang SC, Arial, sans-serif", text="中文") == "PingFang SC"
+    assert resolve_font("JetBrains Mono, monospace", text="code") in ("Menlo", "Courier New")
+    assert resolve_font("Unknown Serif, serif", text="Hello") in ("Times New Roman", "PingFang SC")
+
+    # Dynamic baseline_k and HarfBuzz width measurement on real system fonts
+    k_menlo = baseline_k("Menlo", False, "hello")
+    assert 0.7 < k_menlo < 1.3
+    w_narrow = measure_run_width("iiii", "Arial", False, 24.0)
+    w_wide = measure_run_width("WWWW", "Arial", False, 24.0)
+    assert w_wide > w_narrow * 2.0

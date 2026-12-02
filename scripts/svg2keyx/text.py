@@ -1,4 +1,4 @@
-"""SVG <text> / <tspan> conversion with Keynote baseline calibration and line splitting."""
+"""SVG <text> / <tspan> conversion with dynamic font metrics and line splitting."""
 
 from __future__ import annotations
 
@@ -23,27 +23,9 @@ from creator_studio_doc_format.core import (
 )
 
 from .context import ConvertContext
+from .fonts import DEFAULT_K, baseline_k, find_font_face, measure_line_width, resolve_font
 from .paint import NS, get_attr, parse_color, parse_style, solid_fill, with_alpha
 from .transforms import Matrix, apply_point, scale_factor
-
-BASELINE_K = {
-    "PingFang SC": 1.0561,
-    "PingFang SC|bold": 1.0576,
-    "Arial": 0.9147,
-    "Arial|bold": 0.9162,
-}
-DEFAULT_K = 1.0561
-CJK_K = 1.0561
-
-FONT_MAP = {
-    "SimHei": "PingFang SC",
-    "Microsoft YaHei": "PingFang SC",
-    "microsoft yahei": "PingFang SC",
-    "Helvetica": "Arial",
-    "Helvetica Neue": "Arial",
-    "sans-serif": "PingFang SC",
-}
-KNOWN_FONTS = {"PingFang SC", "Arial"}
 
 
 def _num_val(val: str | None, default: float = 0.0) -> float:
@@ -53,25 +35,6 @@ def _num_val(val: str | None, default: float = 0.0) -> float:
         return float(str(val).replace("px", "").strip())
     except ValueError:
         return default
-
-
-def char_w(ch: str, fs: float) -> float:
-    return fs * (1.0 if ord(ch) > 0x2E7F else 0.52)
-
-
-def text_width_estimate(s: str, fs: float, tracking: float = 0.0) -> float:
-    return sum(char_w(c, fs) + tracking * fs for c in s)
-
-
-def has_cjk(s: str) -> bool:
-    return any(ord(c) > 0x2E7F or 0x3000 <= ord(c) <= 0x303F or 0xFF00 <= ord(c) <= 0xFFEF for c in s)
-
-
-def baseline_k(font: str, bold: bool, text: str = "") -> float:
-    k = BASELINE_K.get(f"{font}|bold" if bold else font, BASELINE_K.get(font, DEFAULT_K))
-    if has_cjk(text):
-        k = max(k, CJK_K)
-    return k
 
 
 def _run_of(
@@ -86,7 +49,7 @@ def _run_of(
     style = CharacterProperties(font_size=round(float(fs), 2))
     if font:
         style.font_name = font
-        if font not in KNOWN_FONTS:
+        if font not in ("PingFang SC", "Arial") and find_font_face(font, bold=bold) is None:
             ctx.warn_font_once(font, DEFAULT_K)
     if bold:
         style.bold = True
@@ -107,28 +70,27 @@ def make_textbox(
     bold: bool = False,
     font: str = "PingFang SC",
 ) -> SlideObject:
-    plain = "".join(r[0] for r in runs)
     k = max(baseline_k(r[1], r[3], r[0]) for r in runs) if runs else baseline_k(font, bold)
     top = y - k * fs
 
-    max_tr = max((r[4] for r in runs), default=0.0)
-    est = text_width_estimate(plain, fs, max_tr) + fs * 2.5
+    # Exact HarfBuzz-measured advance + modest safety padding to prevent unexpected wrapping
+    measured_w = measure_line_width(runs) + fs * 0.8
 
     if anchor == "middle":
-        box_w = max(est, 60.0)
+        box_w = max(measured_w, 60.0)
         box_x = x - box_w / 2
         if box_x < 0:
             box_w += box_x * 2
             box_x = 0.0
         align = AlignmentType.CENTER
     elif anchor == "end":
-        box_w = max(est, 60.0)
+        box_w = max(measured_w, 60.0)
         box_x = x - box_w
         if box_x < 0:
             box_w, box_x = x, 0.0
         align = AlignmentType.RIGHT
     else:
-        box_w, box_x = max(est, 60.0), max(0.0, x)
+        box_w, box_x = max(measured_w, 60.0), max(0.0, x)
         align = None
 
     g = Geometry(
@@ -161,17 +123,14 @@ def emit_text(
     root_font: str | None,
     matrix: Matrix,
 ) -> list[SlideObject]:
-    """Convert an SVG <text> (and its <tspan> children) into one or more Textbox SlideObjects.
-
-    <tspan> elements with explicit ``x``, ``y``, or non-zero ``dy`` start a new
-    positioned line so vertical baseline calibration stays exact in Keynote.
-    """
+    """Convert an SVG <text> (and its <tspan> children) into one or more Textbox SlideObjects."""
     style_map = parse_style(el)
     scale = scale_factor(matrix)
     fs_attr = get_attr(el, "font-size", style_map)
     base_fs = (_num_val(fs_attr) if fs_attr else (inherit.get("size") or 18.0)) * scale
-    fam = (get_attr(el, "font-family", style_map) or inherit.get("font") or root_font or "").strip()
-    base_font = FONT_MAP.get(fam, fam) or "PingFang SC"
+    full_text = "".join(el.itertext())
+    fam = get_attr(el, "font-family", style_map) or inherit.get("font") or root_font or ""
+    base_font = resolve_font(fam, default="PingFang SC", text=full_text)
     w_attr = get_attr(el, "font-weight", style_map) or inherit.get("weight")
     base_bold = w_attr in ("bold", "700", "800", "900")
     ls_attr = get_attr(el, "letter-spacing", style_map)
@@ -184,7 +143,6 @@ def emit_text(
     cur_x = _num_val(el.get("x"))
     cur_y = _num_val(el.get("y"))
 
-    # Group runs by line: [(line_x, line_y, line_fs, line_anchor, runs)]
     lines: list[tuple[float, float, float, str, list[Any]]] = []
     cur_runs: list[Any] = []
     line_x, line_y, line_fs, line_anchor = cur_x, cur_y, base_fs, anchor
@@ -227,8 +185,8 @@ def emit_text(
 
         txt = "".join(child.itertext())
         if txt:
-            cf = (get_attr(child, "font-family", cstyle) or base_font).strip()
-            cf = FONT_MAP.get(cf, cf) or base_font
+            cf_raw = get_attr(child, "font-family", cstyle)
+            cf = resolve_font(cf_raw, default=base_font, text=txt) if cf_raw else base_font
             cw = get_attr(child, "font-weight", cstyle)
             cb = cw in ("bold", "700", "800", "900") or (cw is None and base_bold)
             cfs_raw = get_attr(child, "font-size", cstyle)
@@ -237,7 +195,6 @@ def emit_text(
             clos = _num_val(clos_raw) * scale if clos_raw else base_ls
             cfop = _num_val(get_attr(child, "fill-opacity", cstyle), 1.0) * _num_val(get_attr(child, "opacity", cstyle), 1.0) * op
             cfill_attr = get_attr(child, "fill", cstyle)
-            # Inherit parent <text> fill when <tspan> does not override fill.
             if cfill_attr is None:
                 cfill = base_fill
             elif cfill_attr == "none":
