@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import glob
 import logging
 import os
 from dataclasses import dataclass
@@ -67,7 +68,7 @@ _FONT_DIRS = (
     "/System/Library/Fonts",
     "/Library/Fonts",
     os.path.expanduser("~/Library/Fonts"),
-)
+) + tuple(sorted(glob.glob("/System/Library/AssetsV2/com_apple_MobileAsset_Font*")))
 
 
 @dataclass(frozen=True)
