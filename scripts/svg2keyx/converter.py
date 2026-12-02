@@ -333,14 +333,16 @@ def convert_page(
                 if native_charts_and_tables and replace_with in ("table", "chart"):
                     payload = extract_json_metadata(el)
                     if payload is not None:
-                        native_obj = (
-                            convert_native_table(el, payload, el_m)
-                            if replace_with == "table"
-                            else convert_native_chart(el, payload, el_m)
-                        )
-                        if native_obj is not None:
-                            contents.append(native_obj)
-                            continue
+                        if replace_with == "table":
+                            native_obj = convert_native_table(el, payload, el_m)
+                            if native_obj is not None:
+                                contents.append(native_obj)
+                                continue
+                        else:
+                            native_objs = convert_native_chart(el, payload, el_m)
+                            if native_objs is not None:
+                                contents.extend(native_objs)
+                                continue
 
                 nxt = dict(inherit)
                 for attr, key, is_num in (

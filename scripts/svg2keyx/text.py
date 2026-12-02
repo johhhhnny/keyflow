@@ -73,8 +73,8 @@ def make_textbox(
     k = max(baseline_k(r[1], r[3], r[0]) for r in runs) if runs else baseline_k(font, bold)
     top = y - k * fs
 
-    # Exact HarfBuzz-measured advance + modest safety padding to prevent unexpected wrapping
-    measured_w = measure_line_width(runs) + fs * 0.8
+    # Exact HarfBuzz-measured advance + safety padding to prevent unexpected wrapping
+    measured_w = measure_line_width(runs) + fs * 1.2
 
     if anchor == "middle":
         box_w = max(measured_w, 60.0)

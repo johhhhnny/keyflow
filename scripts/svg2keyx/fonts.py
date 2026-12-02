@@ -286,7 +286,10 @@ def measure_run_width(text: str, font_name: str, bold: bool, fs: float, tracking
             buf.guess_segment_properties()
             hb.shape(hb_f, buf)
             adv_units = sum(pos.x_advance for pos in (buf.glyph_positions or []))
-            return (adv_units / upem) * fs + tracking * fs * len(text)
+            w = (adv_units / upem) * fs + tracking * fs * len(text)
+            if bold and not face.is_bold:
+                w *= 1.08
+            return w
     return _heuristic_width(text, fs, tracking)
 
 

@@ -9,6 +9,7 @@ from creator_studio_doc_format.core import (
     AlignmentType,
     AreaChart,
     BarChart,
+    BezierPath,
     BodyStrokeProperties,
     CanvasObject,
     Cell,
@@ -24,6 +25,7 @@ from creator_studio_doc_format.core import (
     ChartLegend,
     ChartSeries,
     ChartValueAxis,
+    Color,
     ColumnChart,
     ColumnHeader,
     Constituent,
@@ -41,9 +43,11 @@ from creator_studio_doc_format.core import (
     PieChart,
     PlotDirection,
     Position,
+    Rect,
     Row,
     ScatterChart,
     SeriesValueLabelPosition,
+    Shape,
     Size,
     SlideObject,
     SourceKind,
@@ -60,8 +64,9 @@ from creator_studio_doc_format.core import (
     VerticalAlignmentType,
     VisualProperties,
 )
+from creator_studio_doc_format.core import Path as ShapePath
 
-from .paint import NS, color_obj, parse_color, solid_fill
+from .paint import NS, color_obj, get_attr, parse_color, parse_style, solid_fill, stroke_obj
 from .transforms import Matrix, apply_point
 
 _DEFAULT_PALETTE = [
@@ -301,8 +306,70 @@ def convert_native_table(group_el: Any, payload: dict[str, Any], matrix: Matrix)
     return SlideObject(source_kind=SourceKind.USER, object=CanvasObject(table=tbl))
 
 
-def convert_native_chart(group_el: Any, payload: dict[str, Any], matrix: Matrix) -> SlideObject | None:
-    """Convert <g data-pptx-replace-with='chart'> JSON payload into a native .keyx Chart."""
+def _extract_chart_bg_shape(
+    group_el: Any, x: float, y: float, w: float, h: float
+) -> SlideObject | None:
+    """Preserve a full-frame background <rect> from the SVG chart fallback, if present."""
+    for child in list(group_el):
+        tag = child.tag[len(NS) :] if child.tag.startswith(NS) else child.tag
+        if tag != "rect":
+            continue
+        try:
+            rx_pos = float(child.get("x") or 0)
+            ry_pos = float(child.get("y") or 0)
+            rw = float(child.get("width") or 0)
+            rh = float(child.get("height") or 0)
+        except ValueError:
+            continue
+        if abs(rw - w) > 4.0 or abs(rh - h) > 4.0:
+            continue
+        st = parse_style(child)
+        f_rgba = parse_color(get_attr(child, "fill", st))
+        s_rgba = parse_color(get_attr(child, "stroke", st))
+        if f_rgba is None and s_rgba is None:
+            return None
+        sw = float(get_attr(child, "stroke-width", st, "1.0") or 1.0)
+        cr = float(child.get("rx") or child.get("ry") or 0.0)
+        k = 0.5522847498307936
+        if cr > 0:
+            cr = min(cr, rw / 2, rh / 2)
+            kr = cr * k
+            path_d = (
+                f"M {cr:.2f} 0 L {rw - cr:.2f} 0 "
+                f"C {rw - cr + kr:.2f} 0 {rw:.2f} {cr - kr:.2f} {rw:.2f} {cr:.2f} "
+                f"L {rw:.2f} {rh - cr:.2f} "
+                f"C {rw:.2f} {rh - cr + kr:.2f} {rw - cr + kr:.2f} {rh:.2f} {rw - cr:.2f} {rh:.2f} "
+                f"L {cr:.2f} {rh:.2f} "
+                f"C {cr - kr:.2f} {rh:.2f} 0 {rh - cr + kr:.2f} 0 {rh - cr:.2f} "
+                f"L 0 {cr:.2f} "
+                f"C 0 {cr - kr:.2f} {cr - kr:.2f} 0 {cr:.2f} 0 Z"
+            )
+        else:
+            path_d = f"M 0 0 L {rw:.2f} 0 L {rw:.2f} {rh:.2f} L 0 {rh:.2f} Z"
+        return SlideObject(
+            source_kind=SourceKind.USER,
+            object=CanvasObject(
+                shape=Shape(
+                    geometry=Geometry(
+                        position=Position(x=round(x, 2), y=round(y, 2)),
+                        size=Size(width=round(rw, 2), height=round(rh, 2)),
+                    ),
+                    fill=solid_fill(f_rgba),
+                    stroke=stroke_obj(s_rgba, sw) if s_rgba else Stroke(empty=True),
+                    path=ShapePath(
+                        bezier=BezierPath(
+                            path=path_d,
+                            space=Rect(position=Position(x=0, y=0), size=Size(width=rw, height=rh)),
+                        )
+                    ),
+                )
+            ),
+        )
+    return None
+
+
+def convert_native_chart(group_el: Any, payload: dict[str, Any], matrix: Matrix) -> list[SlideObject] | None:
+    """Convert <g data-pptx-replace-with='chart'> JSON payload into native .keyx Chart (+ optional bg card)."""
     bounds = _resolve_bounds(group_el, payload, matrix)
     if bounds is None:
         return None
@@ -428,10 +495,10 @@ def convert_native_chart(group_el: Any, payload: dict[str, Any], matrix: Matrix)
 
     # Keynote's Chart.geometry is the inner plot area; inset from outer SVG frame
     # so title, legend, and axis labels stay inside the intended bounds.
-    top_inset = (46.0 if title_str else 12.0) + (28.0 if show_legend else 0.0)
-    bottom_inset = 12.0 if chart_kind in ("pie", "donut") else 34.0
-    left_inset = 16.0 if chart_kind in ("pie", "donut") else 42.0
-    right_inset = 16.0
+    top_inset = (56.0 if title_str else 16.0) + (28.0 if show_legend else 0.0)
+    bottom_inset = 14.0 if chart_kind in ("pie", "donut") else 36.0
+    left_inset = 18.0 if chart_kind in ("pie", "donut") else 46.0
+    right_inset = 18.0
     plot_x = x + left_inset
     plot_y = y + top_inset
     plot_w = max(80.0, w - left_inset - right_inset)
@@ -520,10 +587,12 @@ def convert_native_chart(group_el: Any, payload: dict[str, Any], matrix: Matrix)
     elif chart_kind == "scatter":
         kwargs["value_axis_x"] = ChartValueAxis(
             label_text_style=axis_label_style,
+            show_axis=True,
             show_major_gridlines=show_cat_grid,
         )
         kwargs["value_axis_y"] = ChartValueAxis(
             label_text_style=axis_label_style,
+            show_axis=True,
             show_major_gridlines=show_val_grid,
             min=float(val_min) if val_min is not None else None,
             max=float(val_max) if val_max is not None else None,
@@ -531,14 +600,18 @@ def convert_native_chart(group_el: Any, payload: dict[str, Any], matrix: Matrix)
     else:
         kwargs["category_axis"] = ChartCategoryAxis(
             label_text_style=axis_label_style,
+            show_axis=True,
             show_major_gridlines=show_cat_grid,
         )
         kwargs["value_axis"] = ChartValueAxis(
             label_text_style=axis_label_style,
+            show_axis=True,
             show_major_gridlines=show_val_grid,
             min=float(val_min) if val_min is not None else None,
             max=float(val_max) if val_max is not None else None,
         )
 
     inner_chart = model_cls(**kwargs)
-    return SlideObject(source_kind=SourceKind.USER, object=CanvasObject(chart=Chart(**{field_name: inner_chart})))
+    chart_obj = SlideObject(source_kind=SourceKind.USER, object=CanvasObject(chart=Chart(**{field_name: inner_chart})))
+    bg_shape = _extract_chart_bg_shape(group_el, x, y, w, h)
+    return [bg_shape, chart_obj] if bg_shape is not None else [chart_obj]

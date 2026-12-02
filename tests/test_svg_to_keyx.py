@@ -167,7 +167,7 @@ def test_full_project_with_notes_and_native_chart_table(tmp_path: Path):
     out_keyx = proj / "exports" / "out.keyx"
     slides_n, objs_n = convert_deck(proj, out_keyx)
     assert slides_n == 2
-    assert objs_n == 3
+    assert objs_n == 4
     assert out_keyx.is_file()
 
     # Verify zip structure & serialized main.json
@@ -179,7 +179,8 @@ def test_full_project_with_notes_and_native_chart_table(tmp_path: Path):
     assert slides[0]["note"]["paragraphs"][0]["contents"][0]["run"]["string"] == "Welcome to KeyFlow."
     assert slides[1]["note"]["paragraphs"][0]["contents"][0]["run"]["string"] == "Here is the table and chart."
     assert "table" in slides[1]["contents"][0]["object"]
-    assert "chart" in slides[1]["contents"][1]["object"]
+    assert "shape" in slides[1]["contents"][1]["object"]
+    assert "chart" in slides[1]["contents"][2]["object"]
 
 
 def test_cli_invocation(tmp_path: Path):
