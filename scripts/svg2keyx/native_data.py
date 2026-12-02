@@ -43,6 +43,7 @@ from creator_studio_doc_format.core import (
     Position,
     Row,
     ScatterChart,
+    SeriesValueLabelPosition,
     Size,
     SlideObject,
     SourceKind,
@@ -369,7 +370,38 @@ def convert_native_chart(group_el: Any, payload: dict[str, Any], matrix: Matrix)
         if title_str
         else None
     )
-    show_labels = bool(payload.get("data_labels", False))
+    dl_raw = payload.get("data_labels", False)
+    if isinstance(dl_raw, dict):
+        show_labels = bool(dl_raw.get("show", dl_raw.get("enabled", True)))
+        dl_pos_str = str(dl_raw.get("position") or "outside_top").strip().lower()
+    else:
+        show_labels = bool(dl_raw)
+        dl_pos_str = str(payload.get("data_labels_position") or "outside_top").strip().lower()
+
+    _pos_map = {
+        "outside": SeriesValueLabelPosition.OUTSIDE,
+        "outside_end": SeriesValueLabelPosition.OUTSIDE_TOP,
+        "outside_top": SeriesValueLabelPosition.OUTSIDE_TOP,
+        "top": SeriesValueLabelPosition.OUTSIDE_TOP,
+        "inside": SeriesValueLabelPosition.INSIDE,
+        "inside_end": SeriesValueLabelPosition.INSIDE_TOP,
+        "inside_top": SeriesValueLabelPosition.INSIDE_TOP,
+        "center": SeriesValueLabelPosition.CENTER,
+        "inside_base": SeriesValueLabelPosition.INSIDE_BOTTOM,
+    }
+    val_label_pos = (
+        SeriesValueLabelPosition.INSIDE
+        if chart_kind in ("pie", "donut") and dl_pos_str == "outside_top"
+        else _pos_map.get(dl_pos_str, SeriesValueLabelPosition.OUTSIDE_TOP)
+    )
+
+    axes_cfg = payload.get("axes") if isinstance(payload.get("axes"), dict) else {}
+    val_axis_cfg = axes_cfg.get("value") if isinstance(axes_cfg.get("value"), dict) else {}
+    cat_axis_cfg = axes_cfg.get("category") if isinstance(axes_cfg.get("category"), dict) else {}
+    show_val_grid = bool(payload.get("gridlines", val_axis_cfg.get("gridlines", False)))
+    show_cat_grid = bool(cat_axis_cfg.get("gridlines", False))
+    val_min = val_axis_cfg.get("minimum")
+    val_max = val_axis_cfg.get("maximum")
     val_label_style = ParagraphProperties(
         character_properties=CharacterProperties(
             font_name="PingFang SC",
@@ -424,6 +456,7 @@ def convert_native_chart(group_el: Any, payload: dict[str, Any], matrix: Matrix)
             ChartSeries(
                 series_index=i,
                 show_value_labels=show_labels,
+                value_label_position=val_label_pos,
                 value_label_text_style=val_label_style,
                 value_label_outside_text_style=val_outside_style,
                 fill=solid_fill(palette[i % len(palette)]),
@@ -460,6 +493,7 @@ def convert_native_chart(group_el: Any, payload: dict[str, Any], matrix: Matrix)
                 ChartSeries(
                     series_index=s_idx,
                     show_value_labels=show_labels,
+                    value_label_position=val_label_pos,
                     value_label_text_style=val_label_style,
                     value_label_outside_text_style=val_outside_style,
                     fill=s_fill,
@@ -484,11 +518,27 @@ def convert_native_chart(group_el: Any, payload: dict[str, Any], matrix: Matrix)
             ChartColor(fill=solid_fill(palette[i % len(palette)])) for i in range(max(1, len(categories)))
         ]
     elif chart_kind == "scatter":
-        kwargs["value_axis_x"] = ChartValueAxis(label_text_style=axis_label_style)
-        kwargs["value_axis_y"] = ChartValueAxis(label_text_style=axis_label_style)
+        kwargs["value_axis_x"] = ChartValueAxis(
+            label_text_style=axis_label_style,
+            show_major_gridlines=show_cat_grid,
+        )
+        kwargs["value_axis_y"] = ChartValueAxis(
+            label_text_style=axis_label_style,
+            show_major_gridlines=show_val_grid,
+            min=float(val_min) if val_min is not None else None,
+            max=float(val_max) if val_max is not None else None,
+        )
     else:
-        kwargs["category_axis"] = ChartCategoryAxis(label_text_style=axis_label_style)
-        kwargs["value_axis"] = ChartValueAxis(label_text_style=axis_label_style)
+        kwargs["category_axis"] = ChartCategoryAxis(
+            label_text_style=axis_label_style,
+            show_major_gridlines=show_cat_grid,
+        )
+        kwargs["value_axis"] = ChartValueAxis(
+            label_text_style=axis_label_style,
+            show_major_gridlines=show_val_grid,
+            min=float(val_min) if val_min is not None else None,
+            max=float(val_max) if val_max is not None else None,
+        )
 
     inner_chart = model_cls(**kwargs)
     return SlideObject(source_kind=SourceKind.USER, object=CanvasObject(chart=Chart(**{field_name: inner_chart})))

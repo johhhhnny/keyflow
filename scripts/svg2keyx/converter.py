@@ -99,12 +99,17 @@ def _rect_path(w: float, h: float, rx: float = 0.0, ry: float = 0.0) -> str:
         return f"M 0 0 L {w:.2f} 0 L {w:.2f} {h:.2f} L 0 {h:.2f} Z"
     rx = min(rx or ry, w / 2)
     ry = min(ry or rx, h / 2)
+    k = 0.5522847498307936
+    kx, ky = rx * k, ry * k
     return (
         f"M {rx:.2f} 0 L {w - rx:.2f} 0 "
-        f"C {w:.2f} 0 {w:.2f} 0 {w:.2f} {ry:.2f} "
-        f"L {w:.2f} {h - ry:.2f} C {w:.2f} {h:.2f} {w:.2f} {h:.2f} {w - rx:.2f} {h:.2f} "
-        f"L {rx:.2f} {h:.2f} C 0 {h:.2f} 0 {h:.2f} 0 {h - ry:.2f} "
-        f"L 0 {ry:.2f} C 0 0 0 0 {rx:.2f} 0 Z"
+        f"C {w - rx + kx:.2f} 0 {w:.2f} {ry - ky:.2f} {w:.2f} {ry:.2f} "
+        f"L {w:.2f} {h - ry:.2f} "
+        f"C {w:.2f} {h - ry + ky:.2f} {w - rx + kx:.2f} {h:.2f} {w - rx:.2f} {h:.2f} "
+        f"L {rx:.2f} {h:.2f} "
+        f"C {rx - kx:.2f} {h:.2f} 0 {h - ry + ky:.2f} 0 {h - ry:.2f} "
+        f"L 0 {ry:.2f} "
+        f"C 0 {ry - ky:.2f} {rx - kx:.2f} 0 {rx:.2f} 0 Z"
     )
 
 
