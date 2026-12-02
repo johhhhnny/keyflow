@@ -214,3 +214,61 @@ def test_dynamic_font_resolution_and_metrics():
     w_narrow = measure_run_width("iiii", "Arial", False, 24.0)
     w_wide = measure_run_width("WWWW", "Arial", False, 24.0)
     assert w_wide > w_narrow * 2.0
+
+
+def test_chart_fidelity_fallback_and_native_override(tmp_path: Path):
+    chart_json_auto = json.dumps(
+        {
+            "x": 100,
+            "y": 100,
+            "width": 400,
+            "height": 240,
+            "type": "column",
+            "categories": ["A", "B"],
+            "series": [{"name": "S", "values": [10, 20], "point_colors": ["#2563EB", "#0EA5E9"]}],
+            "data_labels": True,
+        }
+    )
+    chart_json_forced = json.dumps(
+        {
+            "x": 100,
+            "y": 100,
+            "width": 400,
+            "height": 240,
+            "type": "column",
+            "keyx_mode": "native",
+            "categories": ["A", "B"],
+            "series": [{"name": "S", "values": [10, 20], "point_colors": ["#2563EB", "#0EA5E9"]}],
+            "data_labels": True,
+        }
+    )
+
+    svg_auto = tmp_path / "auto.svg"
+    svg_auto.write_text(
+        f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <g data-pptx-replace-with="chart">
+    <metadata type="application/json">{chart_json_auto}</metadata>
+    <rect x="100" y="100" width="400" height="240" rx="8" fill="#F8FAFC"/>
+    <rect x="140" y="160" width="40" height="120" rx="4" fill="#2563EB"/>
+    <rect x="240" y="120" width="40" height="160" rx="4" fill="#0EA5E9"/>
+  </g>
+</svg>""",
+        encoding="utf-8",
+    )
+    _, _, objs_auto, _ = convert_page(ConvertContext(), svg_auto, 1)
+    assert all(o.object.chart is None for o in objs_auto)
+    assert len(objs_auto) == 3  # bg rect + 2 rounded bars as vector shapes
+
+    svg_forced = tmp_path / "forced.svg"
+    svg_forced.write_text(
+        f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <g data-pptx-replace-with="chart">
+    <metadata type="application/json">{chart_json_forced}</metadata>
+    <rect x="100" y="100" width="400" height="240" rx="8" fill="#F8FAFC"/>
+    <rect x="140" y="160" width="40" height="120" rx="4" fill="#2563EB"/>
+  </g>
+</svg>""",
+        encoding="utf-8",
+    )
+    _, _, objs_forced, _ = convert_page(ConvertContext(), svg_forced, 1)
+    assert any(o.object.chart is not None for o in objs_forced)

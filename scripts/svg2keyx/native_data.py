@@ -368,12 +368,42 @@ def _extract_chart_bg_shape(
     return None
 
 
+def _has_rounded_bar_fallback(group_el: Any, w: float, h: float) -> bool:
+    """Return True if the SVG fallback draws rounded-corner bars (rx/ry > 0) inside the chart."""
+    for child in group_el.iter():
+        tag = child.tag[len(NS) :] if child.tag.startswith(NS) else child.tag
+        if tag != "rect":
+            continue
+        try:
+            rw = float(child.get("width") or 0)
+            rh = float(child.get("height") or 0)
+            rx = float(child.get("rx") or child.get("ry") or 0)
+        except ValueError:
+            continue
+        # Ignore the outer full-frame background card
+        if abs(rw - w) <= 4.0 and abs(rh - h) <= 4.0:
+            continue
+        if rx > 0.5 and rw > 0 and rh > 0:
+            return True
+    return False
+
+
 def convert_native_chart(group_el: Any, payload: dict[str, Any], matrix: Matrix) -> list[SlideObject] | None:
-    """Convert <g data-pptx-replace-with='chart'> JSON payload into native .keyx Chart (+ optional bg card)."""
+    """Convert <g data-pptx-replace-with='chart'> JSON payload into native .keyx Chart (+ optional bg card).
+
+    Prioritizes SVG visual fidelity: returns None (falling back to SVG vector shapes)
+    when the SVG design uses features native .keyx charts cannot faithfully reproduce
+    (e.g. rounded bars, or per-bar point_colors combined with outside data labels),
+    unless ``keyx_mode="native"`` is explicitly requested.
+    """
     bounds = _resolve_bounds(group_el, payload, matrix)
     if bounds is None:
         return None
     x, y, w, h = bounds
+
+    mode = str(payload.get("keyx_mode") or group_el.get("data-keyx-mode") or "auto").strip().lower()
+    if mode == "vector":
+        return None
 
     raw_type = str(payload.get("type") or "column").strip().lower()
     grouping = str(payload.get("grouping") or "").strip().lower()
@@ -475,12 +505,14 @@ def convert_native_chart(group_el: Any, payload: dict[str, Any], matrix: Matrix)
     val_max = val_axis_cfg.get("maximum")
 
     # Support per-bar point_colors on single-series column/bar by splitting into stacked series
+    has_distinct_point_colors = False
     if chart_kind in ("column", "bar") and len(series_list) == 1:
         raw_pc = series_list[0].get("point_colors") or payload.get("point_colors")
         if isinstance(raw_pc, list) and len(raw_pc) >= 2:
             norm_pc = [str(c).strip() if c else "" for c in raw_pc]
             distinct = list(dict.fromkeys(c for c in norm_pc if c))
             if len(distinct) > 1:
+                has_distinct_point_colors = True
                 orig_vals = list(series_list[0].get("values") or [])
                 base_name = str(series_list[0].get("name") or "Series 1")
                 new_series: list[dict[str, Any]] = []
@@ -494,6 +526,17 @@ def convert_native_chart(group_el: Any, payload: dict[str, Any], matrix: Matrix)
                 chart_kind = "stacked_column" if chart_kind == "column" else "stacked_bar"
                 field_name, model_cls = model_map[chart_kind]
                 show_legend = bool(payload.get("show_legend", False))
+
+    # Visual-fidelity-first guard: fall back to SVG vector graphics when native .keyx
+    # cannot reproduce key visual design features in the SVG.
+    if mode != "native":
+        if chart_kind in ("column", "bar", "stacked_column", "stacked_bar") and _has_rounded_bar_fallback(group_el, w, h):
+            return None
+        if has_distinct_point_colors and show_labels and val_label_pos in (
+            SeriesValueLabelPosition.OUTSIDE,
+            SeriesValueLabelPosition.OUTSIDE_TOP,
+        ):
+            return None
     val_label_style = ParagraphProperties(
         character_properties=CharacterProperties(
             font_name="PingFang SC",
