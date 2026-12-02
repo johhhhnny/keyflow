@@ -359,7 +359,7 @@ def convert_native_chart(group_el: Any, payload: dict[str, Any], matrix: Matrix)
                 paragraphs=[
                     Paragraph(
                         style=title_style,
-                        contents=[Constituent(run=TextRun(string=title_str, style=title_style.character_properties.get()))],
+                        contents=[Constituent(run=TextRun(string=title_str, style=title_style.character_properties))],
                     )
                 ]
             ),
