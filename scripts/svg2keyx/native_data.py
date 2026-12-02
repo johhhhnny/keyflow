@@ -1,0 +1,436 @@
+"""Native Table and Chart conversion from ppt-master inline JSON metadata."""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from creator_studio_doc_format.core import (
+    AlignmentType,
+    AreaChart,
+    BarChart,
+    BodyStrokeProperties,
+    CanvasObject,
+    Cell,
+    CellProperties,
+    CharacterProperties,
+    Chart,
+    ChartCategoryAxis,
+    ChartColor,
+    ChartData,
+    ChartDataRow,
+    ChartDataSource,
+    ChartDataValue,
+    ChartLegend,
+    ChartSeries,
+    ChartValueAxis,
+    ColumnChart,
+    ColumnHeader,
+    Constituent,
+    DonutChart,
+    Fill,
+    Geometry,
+    HeaderFooterStrokeProperties,
+    Label,
+    Line,
+    LineChart,
+    OverallProperties,
+    Paragraph,
+    ParagraphProperties,
+    Pattern,
+    PieChart,
+    PlotDirection,
+    Position,
+    Row,
+    ScatterChart,
+    Size,
+    SlideObject,
+    SourceKind,
+    StackedBarChart,
+    StackedColumnChart,
+    Stroke,
+    Table,
+    TableColumnHeaderKind,
+    TableColumnHeaderVisibilityState,
+    TableRowKind,
+    TableRowVisibilityState,
+    Text,
+    TextRun,
+    VerticalAlignmentType,
+    VisualProperties,
+)
+
+from .paint import NS, color_obj, parse_color, solid_fill
+from .transforms import Matrix, apply_point
+
+_DEFAULT_PALETTE = [
+    "#2563EB",
+    "#0EA5E9",
+    "#10B981",
+    "#F59E0B",
+    "#EF4444",
+    "#8B5CF6",
+    "#EC4899",
+    "#14B8A6",
+]
+
+_ALIGN_MAP = {
+    "l": AlignmentType.LEFT,
+    "left": AlignmentType.LEFT,
+    "ctr": AlignmentType.CENTER,
+    "center": AlignmentType.CENTER,
+    "r": AlignmentType.RIGHT,
+    "right": AlignmentType.RIGHT,
+}
+
+_VALIGN_MAP = {
+    "top": VerticalAlignmentType.TOP,
+    "middle": VerticalAlignmentType.CENTER,
+    "center": VerticalAlignmentType.CENTER,
+    "bottom": VerticalAlignmentType.BOTTOM,
+}
+
+
+def extract_json_metadata(group_el: Any) -> dict[str, Any] | None:
+    """Read the direct <metadata type='application/json'> child of a replacement group."""
+    for child in list(group_el):
+        tag = child.tag[len(NS) :] if child.tag.startswith(NS) else child.tag
+        if tag == "metadata" and (child.get("type") or "").strip().lower() == "application/json":
+            raw = "".join(child.itertext()).strip()
+            if not raw:
+                return None
+            try:
+                data = json.loads(raw)
+                return data if isinstance(data, dict) else None
+            except json.JSONDecodeError:
+                return None
+    return None
+
+
+def _resolve_bounds(group_el: Any, payload: dict[str, Any], matrix: Matrix) -> tuple[float, float, float, float] | None:
+    def _f(v: Any) -> float | None:
+        if v is None:
+            return None
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            return None
+
+    x = _f(payload.get("x")) or _f(group_el.get("data-pptx-x"))
+    y = _f(payload.get("y")) or _f(group_el.get("data-pptx-y"))
+    w = _f(payload.get("width")) or _f(group_el.get("data-pptx-width"))
+    h = _f(payload.get("height")) or _f(group_el.get("data-pptx-height"))
+    if x is None or y is None or w is None or h is None or w <= 0 or h <= 0:
+        return None
+    x1, y1 = apply_point(matrix, x, y)
+    x2, y2 = apply_point(matrix, x + w, y + h)
+    return (min(x1, x2), min(y1, y2), max(1.0, abs(x2 - x1)), max(1.0, abs(y2 - y1)))
+
+
+def _cell_text(cell: Any) -> str:
+    if isinstance(cell, str):
+        return cell
+    if isinstance(cell, (int, float)):
+        return str(cell)
+    if isinstance(cell, dict):
+        if "text" in cell and cell["text"] is not None:
+            return str(cell["text"])
+        if isinstance(cell.get("paragraphs"), list):
+            parts: list[str] = []
+            for p in cell["paragraphs"]:
+                if isinstance(p, str):
+                    parts.append(p)
+                elif isinstance(p, dict):
+                    if "text" in p:
+                        parts.append(str(p["text"]))
+                    elif isinstance(p.get("runs"), list):
+                        parts.append("".join(str(r.get("text", "")) for r in p["runs"] if isinstance(r, dict)))
+            return "\n".join(parts)
+    return ""
+
+
+def convert_native_table(group_el: Any, payload: dict[str, Any], matrix: Matrix) -> SlideObject | None:
+    """Convert <g data-pptx-replace-with='table'> JSON payload into a native .keyx Table."""
+    bounds = _resolve_bounds(group_el, payload, matrix)
+    if bounds is None:
+        return None
+    x, y, w, h = bounds
+
+    columns = payload.get("columns") or []
+    body_rows = payload.get("rows") or []
+    all_rows: list[tuple[bool, list[Any]]] = []
+    if columns:
+        all_rows.append((True, list(columns)))
+    for r in body_rows:
+        if isinstance(r, list):
+            all_rows.append((False, r))
+    if not all_rows:
+        return None
+
+    n_cols = max(len(r) for _, r in all_rows)
+    n_rows = len(all_rows)
+    if n_cols <= 0 or n_rows <= 0:
+        return None
+
+    col_weights = payload.get("column_widths") or [1.0] * n_cols
+    if len(col_weights) < n_cols:
+        col_weights = list(col_weights) + [1.0] * (n_cols - len(col_weights))
+    total_cw = sum(float(v) for v in col_weights[:n_cols]) or float(n_cols)
+    col_widths = [round(w * float(v) / total_cw, 2) for v in col_weights[:n_cols]]
+
+    row_weights = payload.get("row_heights") or [1.0] * n_rows
+    if len(row_weights) < n_rows:
+        row_weights = list(row_weights) + [1.0] * (n_rows - len(row_weights))
+    total_rw = sum(float(v) for v in row_weights[:n_rows]) or float(n_rows)
+    row_heights = [round(h * float(v) / total_rw, 2) for v in row_weights[:n_rows]]
+
+    defaults = payload.get("defaults") or {}
+    default_cell = defaults.get("cell") or {}
+    cell_styles = payload.get("cell_styles") or {}
+
+    grid_line = Stroke(
+        line=Line(
+            color=color_obj((0.82, 0.85, 0.90, 1.0)),
+            width=0.75,
+            pattern=Pattern.SOLID,
+        )
+    )
+    default_header_fill = solid_fill((0.15, 0.23, 0.36, 1.0))
+    default_body_fill = solid_fill((1.0, 1.0, 1.0, 1.0))
+
+    col_headers = [
+        ColumnHeader(
+            title=_cell_text(columns[c]) if c < len(columns) else "",
+            column_width=col_widths[c],
+            visibility_state=TableColumnHeaderVisibilityState.VISIBLE,
+            kind=TableColumnHeaderKind(body=True),
+        )
+        for c in range(n_cols)
+    ]
+
+    content_rows: list[Row] = []
+    for r_idx, (is_hdr, raw_row) in enumerate(all_rows):
+        cells: list[Cell] = []
+        for c_idx in range(n_cols):
+            raw_cell = raw_row[c_idx] if c_idx < len(raw_row) else ""
+            if isinstance(raw_cell, dict) and raw_cell.get("merge_continuation"):
+                cells.append(Cell(value="", column_index=c_idx))
+                continue
+
+            merged_style: dict[str, Any] = dict(default_cell)
+            if isinstance(raw_cell, dict):
+                style_ref = raw_cell.get("style")
+                if isinstance(style_ref, str) and isinstance(cell_styles.get(style_ref), dict):
+                    merged_style.update(cell_styles[style_ref])
+                merged_style.update(raw_cell)
+
+            fill_rgba = parse_color(merged_style.get("fill"))
+            cell_fill = solid_fill(fill_rgba) if fill_rgba else (default_header_fill if is_hdr else default_body_fill)
+
+            text_rgba = parse_color(merged_style.get("color"))
+            if text_rgba is None:
+                text_rgba = (1.0, 1.0, 1.0, 1.0) if is_hdr else (0.12, 0.14, 0.18, 1.0)
+
+            fs = float(merged_style.get("font_size") or (14.0 if is_hdr else 12.0))
+            bold = bool(merged_style.get("bold", is_hdr))
+            align = _ALIGN_MAP.get(str(merged_style.get("align") or ("ctr" if is_hdr else "l")).lower(), AlignmentType.LEFT)
+            valign = _VALIGN_MAP.get(str(merged_style.get("valign") or "middle").lower(), VerticalAlignmentType.CENTER)
+
+            cells.append(
+                Cell(
+                    value=_cell_text(raw_cell),
+                    column_index=c_idx,
+                    cell_properties=CellProperties(
+                        fill=cell_fill,
+                        vertical_alignment=valign,
+                    ),
+                    text_properties=ParagraphProperties(
+                        alignment=align,
+                        character_properties=CharacterProperties(
+                            font_name="PingFang SC",
+                            font_size=round(fs, 2),
+                            bold=bold,
+                            character_fill=solid_fill(text_rgba),
+                        ),
+                    ),
+                )
+            )
+        content_rows.append(
+            Row(
+                row_index=r_idx,
+                row_height=row_heights[r_idx],
+                visibility_state=TableRowVisibilityState.VISIBLE,
+                kind=TableRowKind(body=True),
+                cells=cells,
+            )
+        )
+
+    tbl = Table(
+        geometry=Geometry(position=Position(x=round(x, 2), y=round(y, 2)), size=Size(width=round(w, 2), height=round(h, 2))),
+        number_of_columns=n_cols,
+        number_of_rows=n_rows,
+        number_of_header_rows=1 if columns else 0,
+        default_column_width=round(w / n_cols, 2),
+        default_row_height=round(h / n_rows, 2),
+        visual_properties=VisualProperties(
+            overall_properties=OverallProperties(has_alternating_rows=False, auto_resize=False),
+            header_row_cell_properties=CellProperties(fill=default_header_fill, vertical_alignment=VerticalAlignmentType.CENTER),
+            header_row_stroke_properties=HeaderFooterStrokeProperties(
+                border_stroke=grid_line,
+                separator_stroke=grid_line,
+                horizontal_stroke=grid_line,
+                vertical_stroke=grid_line,
+                separator_visible=True,
+                across_strokes_visible=True,
+            ),
+            body_cell_properties=CellProperties(fill=default_body_fill, vertical_alignment=VerticalAlignmentType.CENTER),
+            body_stroke_properties=BodyStrokeProperties(
+                horizontal_stroke=grid_line,
+                vertical_stroke=grid_line,
+                horizontal_border_stroke=grid_line,
+                vertical_border_stroke=grid_line,
+                border_strokes_visible=True,
+                horizontal_strokes_visible=True,
+                vertical_strokes_visible=True,
+            ),
+        ),
+        column_headers=col_headers,
+        content=content_rows,
+    )
+    return SlideObject(source_kind=SourceKind.USER, object=CanvasObject(table=tbl))
+
+
+def convert_native_chart(group_el: Any, payload: dict[str, Any], matrix: Matrix) -> SlideObject | None:
+    """Convert <g data-pptx-replace-with='chart'> JSON payload into a native .keyx Chart."""
+    bounds = _resolve_bounds(group_el, payload, matrix)
+    if bounds is None:
+        return None
+    x, y, w, h = bounds
+
+    raw_type = str(payload.get("type") or "column").strip().lower()
+    grouping = str(payload.get("grouping") or "").strip().lower()
+    if raw_type == "column" and grouping == "stacked":
+        chart_kind = "stacked_column"
+    elif raw_type == "bar" and grouping == "stacked":
+        chart_kind = "stacked_bar"
+    elif raw_type == "doughnut":
+        chart_kind = "donut"
+    else:
+        chart_kind = raw_type
+
+    model_map: dict[str, tuple[str, Any]] = {
+        "column": ("column", ColumnChart),
+        "bar": ("bar", BarChart),
+        "stacked_column": ("stacked_column", StackedColumnChart),
+        "stacked_bar": ("stacked_bar", StackedBarChart),
+        "line": ("line", LineChart),
+        "area": ("area", AreaChart),
+        "pie": ("pie", PieChart),
+        "donut": ("donut", DonutChart),
+        "scatter": ("scatter", ScatterChart),
+    }
+    if chart_kind not in model_map:
+        return None
+
+    field_name, model_cls = model_map[chart_kind]
+    categories = [str(c) for c in (payload.get("categories") or [])]
+    series_list = [s for s in (payload.get("series") or []) if isinstance(s, dict)]
+    if not series_list:
+        return None
+
+    style_cfg = payload.get("style") if isinstance(payload.get("style"), dict) else {}
+    palette_hex = list(style_cfg.get("colors") or _DEFAULT_PALETTE)
+    palette = [parse_color(c) or (0.15, 0.39, 0.92, 1.0) for c in palette_hex]
+
+    show_legend = bool(payload.get("show_legend", len(series_list) > 1 or chart_kind in ("pie", "donut")))
+    title_str = str(payload.get("title") or "").strip()
+    title = (
+        Label(
+            text=Text(paragraphs=[Paragraph(contents=[Constituent(run=TextRun(string=title_str))])]),
+            is_visible=True,
+        )
+        if title_str
+        else None
+    )
+    show_labels = bool(payload.get("data_labels", False))
+
+    if chart_kind in ("pie", "donut"):
+        sr0 = series_list[0]
+        vals = sr0.get("values") or []
+        cat_count = max(len(categories), len(vals))
+        row_vals = [
+            ChartDataValue(number=float(vals[i])) if i < len(vals) and vals[i] is not None else ChartDataValue(empty=True)
+            for i in range(cat_count)
+        ]
+        data = ChartData(
+            chart_data_source=ChartDataSource.CHART_DATA_GRID,
+            plot_direction=PlotDirection.COLUMNS_AS_SERIES,
+            column_labels=categories or [f"Item {i + 1}" for i in range(cat_count)],
+            row_labels=[str(sr0.get("name") or "Series 1")],
+            rows=[ChartDataRow(values=row_vals)],
+        )
+        series_models = [
+            ChartSeries(
+                series_index=i,
+                show_value_labels=show_labels,
+                fill=solid_fill(palette[i % len(palette)]),
+            )
+            for i in range(max(1, cat_count))
+        ]
+    else:
+        cat_count = max(len(categories), max((len(s.get("values") or []) for s in series_list), default=0))
+        data_rows: list[ChartDataRow] = []
+        for c_idx in range(cat_count):
+            row_vals = []
+            for sr in series_list:
+                vals = sr.get("values") or []
+                v = vals[c_idx] if c_idx < len(vals) else None
+                row_vals.append(ChartDataValue(number=float(v)) if v is not None else ChartDataValue(empty=True))
+            data_rows.append(ChartDataRow(values=row_vals))
+        data = ChartData(
+            chart_data_source=ChartDataSource.CHART_DATA_GRID,
+            plot_direction=PlotDirection.COLUMNS_AS_SERIES,
+            column_labels=[str(s.get("name") or f"Series {i + 1}") for i, s in enumerate(series_list)],
+            row_labels=categories or [f"Cat {i + 1}" for i in range(cat_count)],
+            rows=data_rows,
+        )
+        series_models = []
+        for s_idx, sr in enumerate(series_list):
+            col_rgba = parse_color(sr.get("color")) or palette[s_idx % len(palette)]
+            s_fill = solid_fill(col_rgba)
+            s_stroke = (
+                Stroke(line=Line(color=color_obj(col_rgba), width=2.5, pattern=Pattern.SOLID))
+                if chart_kind in ("line", "area")
+                else None
+            )
+            series_models.append(
+                ChartSeries(
+                    series_index=s_idx,
+                    show_value_labels=show_labels,
+                    fill=s_fill,
+                    stroke=s_stroke,
+                    symbol_fill=s_fill,
+                )
+            )
+
+    kwargs: dict[str, Any] = {
+        "geometry": Geometry(position=Position(x=round(x, 2), y=round(y, 2)), size=Size(width=round(w, 2), height=round(h, 2))),
+        "title": title,
+        "data": data,
+        "show_legend": show_legend,
+        "legend": ChartLegend() if show_legend else None,
+        "series": series_models,
+    }
+    if chart_kind in ("pie", "donut"):
+        kwargs["chart_colors"] = [
+            ChartColor(fill=solid_fill(palette[i % len(palette)])) for i in range(max(1, len(categories)))
+        ]
+    elif chart_kind == "scatter":
+        kwargs["value_axis_x"] = ChartValueAxis()
+        kwargs["value_axis_y"] = ChartValueAxis()
+    else:
+        kwargs["category_axis"] = ChartCategoryAxis()
+        kwargs["value_axis"] = ChartValueAxis()
+
+    inner_chart = model_cls(**kwargs)
+    return SlideObject(source_kind=SourceKind.USER, object=CanvasObject(chart=Chart(**{field_name: inner_chart})))

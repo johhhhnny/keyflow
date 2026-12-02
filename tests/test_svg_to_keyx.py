@@ -1,0 +1,200 @@
+"""Tests for skills/keyflow svg2keyx converter."""
+
+from __future__ import annotations
+
+import base64
+import json
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+import pytest
+from creator_studio_doc_format.core import KeyxDocument
+
+SCRIPTS_DIR = Path(__file__).resolve().parents[1] / "scripts"
+sys.path.insert(0, str(SCRIPTS_DIR))
+
+from svg2keyx import ConvertContext, convert_deck, convert_page  # noqa: E402
+from svg2keyx.svgpath import normalize, tokenize  # noqa: E402
+from svg2keyx.transforms import multiply, parse_transform  # noqa: E402
+
+# 1x1 transparent PNG
+_TINY_PNG_B64 = (
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+)
+
+
+def test_svgpath_compact_tokens_and_arc():
+    toks = tokenize("M10-20L30.5.5-5e1+2Z")
+    assert toks == ["M", 10.0, -20.0, "L", 30.5, 0.5, -50.0, 2.0, "Z"]
+
+    nd, bbox = normalize("M 0 0 Q 50 100 100 0")
+    assert nd.startswith("M 0.00 0.00 C ")
+    assert bbox[0] == pytest.approx(0.0, abs=0.1)
+    assert bbox[2] == pytest.approx(100.0, abs=0.1)
+    assert bbox[3] == pytest.approx(50.0, abs=0.1)
+
+    m = multiply(parse_transform("translate(100, 50)"), parse_transform("scale(2)"))
+    nd2, bbox2 = normalize("M 0 0 L 10 20", m)
+    assert nd2 == "M 100.00 50.00 L 120.00 90.00"
+    assert bbox2 == (100.0, 50.0, 120.0, 90.0)
+
+
+def test_tspan_inheritance_and_multiline_split(tmp_path: Path):
+    svg = tmp_path / "01_text.svg"
+    svg.write_text(
+        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <text x="100" y="120" font-size="24" fill="#FFFFFF">Line1 <tspan font-weight="bold">BoldPart</tspan>
+    <tspan x="100" dy="36">Line2</tspan>
+  </text>
+</svg>""",
+        encoding="utf-8",
+    )
+    ctx = ConvertContext()
+    _, _, contents, _ = convert_page(ctx, svg, 1)
+    assert len(contents) == 2
+
+    tb1 = contents[0].object.textbox
+    tb2 = contents[1].object.textbox
+    assert tb1 is not None and tb2 is not None
+    # Inherited white fill on tspan without explicit fill
+    run_bold = tb1.text.paragraphs[0].contents[1].run
+    assert run_bold.style.bold.get() is True
+    rgba = run_bold.style.character_fill.get().color.rgba
+    assert rgba.red == pytest.approx(1.0)
+    assert rgba.green == pytest.approx(1.0)
+    assert rgba.blue == pytest.approx(1.0)
+    # Second line shifted down by 36
+    assert tb2.geometry.position.y > tb1.geometry.position.y + 30.0
+
+
+def test_use_expansion_and_clippath_image(tmp_path: Path):
+    img_path = tmp_path / "dot.png"
+    img_path.write_bytes(base64.b64decode(_TINY_PNG_B64))
+
+    svg = tmp_path / "01_use_clip.svg"
+    svg.write_text(
+        f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <defs>
+    <g id="badge">
+      <rect x="0" y="0" width="40" height="20" rx="4" fill="#2563EB"/>
+    </g>
+    <clipPath id="avatar-clip">
+      <circle cx="200" cy="200" r="50"/>
+    </clipPath>
+  </defs>
+  <use href="#badge" x="50" y="60"/>
+  <image href="dot.png" x="150" y="150" width="100" height="100" clip-path="url(#avatar-clip)"/>
+</svg>""",
+        encoding="utf-8",
+    )
+    ctx = ConvertContext()
+    _, _, contents, _ = convert_page(ctx, svg, 1)
+    assert len(contents) == 2
+
+    badge = contents[0].object.shape
+    assert badge is not None
+    assert badge.geometry.position.x == pytest.approx(50.0)
+    assert badge.geometry.position.y == pytest.approx(60.0)
+
+    clipped = contents[1].object.shape
+    assert clipped is not None
+    assert clipped.fill.image is not None
+    assert clipped.geometry.position.x == pytest.approx(150.0, abs=0.2)
+    assert clipped.geometry.size.width == pytest.approx(100.0, abs=0.2)
+
+
+def test_full_project_with_notes_and_native_chart_table(tmp_path: Path):
+    proj = tmp_path / "demo_proj"
+    svg_dir = proj / "svg_output"
+    notes_dir = proj / "notes"
+    svg_dir.mkdir(parents=True)
+    notes_dir.mkdir(parents=True)
+
+    table_json = json.dumps(
+        {
+            "schema": "ppt-master.semantic-table.v2",
+            "x": 80,
+            "y": 140,
+            "width": 500,
+            "height": 220,
+            "columns": ["Quarter", "Revenue"],
+            "rows": [["Q1", "120M"], ["Q2", "150M"]],
+        }
+    )
+    chart_json = json.dumps(
+        {
+            "x": 640,
+            "y": 140,
+            "width": 540,
+            "height": 320,
+            "type": "column",
+            "title": "Growth",
+            "categories": ["Q1", "Q2"],
+            "series": [{"name": "ARR", "values": [120, 150]}],
+        }
+    )
+
+    (svg_dir / "01_cover.svg").write_text(
+        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#0F172A"/>
+  <g transform="translate(100, 200)">
+    <text x="0" y="0" font-size="48" font-weight="bold" fill="#FFFFFF">KeyFlow Demo</text>
+  </g>
+</svg>""",
+        encoding="utf-8",
+    )
+    (svg_dir / "02_data.svg").write_text(
+        f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <rect id="bg2" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+  <g id="tbl1" data-pptx-replace-with="table">
+    <metadata type="application/json">{table_json}</metadata>
+    <rect x="80" y="140" width="500" height="220" fill="#EEEEEE"/>
+  </g>
+  <g id="cht1" data-pptx-replace-with="chart">
+    <metadata type="application/json">{chart_json}</metadata>
+    <rect x="640" y="140" width="540" height="320" fill="#EEEEEE"/>
+  </g>
+</svg>""",
+        encoding="utf-8",
+    )
+
+    (notes_dir / "01_cover.md").write_text("# Slide 1\n\nWelcome to KeyFlow.", encoding="utf-8")
+    (notes_dir / "slide02.md").write_text("## Data Slide\n\nHere is the table and chart.", encoding="utf-8")
+
+    out_keyx = proj / "exports" / "out.keyx"
+    slides_n, objs_n = convert_deck(proj, out_keyx)
+    assert slides_n == 2
+    assert objs_n == 3
+    assert out_keyx.is_file()
+
+    # Verify zip structure & serialized main.json
+    with zipfile.ZipFile(out_keyx, "r") as zf:
+        assert "main.json" in zf.namelist()
+        main_data = json.loads(zf.read("main.json").decode("utf-8"))
+    slides = main_data["slides"]
+    assert len(slides) == 2
+    assert slides[0]["note"]["paragraphs"][0]["contents"][0]["run"]["string"] == "Welcome to KeyFlow."
+    assert slides[1]["note"]["paragraphs"][0]["contents"][0]["run"]["string"] == "Here is the table and chart."
+    assert "table" in slides[1]["contents"][0]["object"]
+    assert "chart" in slides[1]["contents"][1]["object"]
+
+
+def test_cli_invocation(tmp_path: Path):
+    svg = tmp_path / "single.svg"
+    svg.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">'
+        '<rect x="10" y="10" width="100" height="50" fill="#FF0000"/>'
+        "</svg>",
+        encoding="utf-8",
+    )
+    out = tmp_path / "single.keyx"
+    proc = subprocess.run(
+        [sys.executable, str(SCRIPTS_DIR / "svg_to_keyx.py"), str(svg), "-o", str(out)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "slides=1 objects=1" in proc.stdout
+    assert out.is_file()

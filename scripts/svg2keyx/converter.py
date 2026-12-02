@@ -1,0 +1,584 @@
+"""Core SVG -> .keyx deck and page converter."""
+
+from __future__ import annotations
+
+import os
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from typing import Any
+
+from creator_studio_doc_format.core import (
+    BezierPath,
+    CanvasObject,
+    Constituent,
+    Fill,
+    Geometry,
+    Image,
+    IndirectResource,
+    KeynoteTheme,
+    KeyxDocument,
+    Paragraph,
+    Position,
+    Presentation,
+    Rect,
+    Resource,
+    Shape,
+    Size,
+    Slide,
+    SlideBackground,
+    SlideObject,
+    SourceKind,
+    Stroke,
+    Technique,
+    Text,
+    TextRun,
+)
+from creator_studio_doc_format.core import Path as ShapePath
+from creator_studio_doc_format.validation import validate_document
+
+from .context import ConvertContext
+from .native_data import convert_native_chart, convert_native_table, extract_json_metadata
+from .notes import discover_notes
+from .paint import (
+    NS,
+    NUM_RE,
+    XLINK,
+    add_resource,
+    collect_gradients,
+    collect_patterns,
+    get_attr,
+    gradient_fill,
+    image_fill,
+    parse_color,
+    parse_style,
+    resolve_paint,
+    solid_fill,
+    stroke_obj,
+    technique_from_el,
+)
+from .svgpath import normalize as normalize_path
+from .svgpath import shift_path
+from .text import emit_text
+from .transforms import IDENTITY, Matrix, apply_point, is_identity, multiply, parse_transform, scale_factor
+
+SKIP_TAGS = {
+    "svg",
+    "g",
+    "defs",
+    "symbol",
+    "tspan",
+    "stop",
+    "linearGradient",
+    "radialGradient",
+    "pattern",
+    "clipPath",
+    "mask",
+    "title",
+    "desc",
+    "metadata",
+    "style",
+}
+
+
+def _tag_name(el: Any) -> str:
+    return el.tag[len(NS) :] if el.tag.startswith(NS) else el.tag
+
+
+def _num(el: Any, key: str, default: float = 0.0) -> float:
+    v = el.get(key)
+    if v is None or v == "":
+        return default
+    try:
+        return float(str(v).replace("px", "").strip())
+    except ValueError:
+        return default
+
+
+def _rect_path(w: float, h: float, rx: float = 0.0, ry: float = 0.0) -> str:
+    if rx <= 0 and ry <= 0:
+        return f"M 0 0 L {w:.2f} 0 L {w:.2f} {h:.2f} L 0 {h:.2f} Z"
+    rx = min(rx or ry, w / 2)
+    ry = min(ry or rx, h / 2)
+    return (
+        f"M {rx:.2f} 0 L {w - rx:.2f} 0 "
+        f"C {w:.2f} 0 {w:.2f} 0 {w:.2f} {ry:.2f} "
+        f"L {w:.2f} {h - ry:.2f} C {w:.2f} {h:.2f} {w:.2f} {h:.2f} {w - rx:.2f} {h:.2f} "
+        f"L {rx:.2f} {h:.2f} C 0 {h:.2f} 0 {h:.2f} 0 {h - ry:.2f} "
+        f"L 0 {ry:.2f} C 0 0 0 0 {rx:.2f} 0 Z"
+    )
+
+
+def _ellipse_path(rx: float, ry: float) -> str:
+    k = 0.5522847498307936
+    ox, oy = rx, ry
+    return (
+        f"M 0 {oy:.3f} "
+        f"C 0 {oy - ry * k:.3f} {ox - rx * k:.3f} 0 {ox:.3f} 0 "
+        f"C {ox + rx * k:.3f} 0 {2 * ox:.3f} {oy - ry * k:.3f} {2 * ox:.3f} {oy:.3f} "
+        f"C {2 * ox:.3f} {oy + ry * k:.3f} {ox + rx * k:.3f} {2 * oy:.3f} {ox:.3f} {2 * oy:.3f} "
+        f"C {ox - rx * k:.3f} {2 * oy:.3f} 0 {oy + ry * k:.3f} 0 {oy:.3f} Z"
+    )
+
+
+def _shape_from_d(
+    d: str,
+    matrix: Matrix,
+    *,
+    fill: Fill | None = None,
+    stroke: Stroke | None = None,
+    opacity: float = 1.0,
+) -> SlideObject:
+    nd, b = normalize_path(d, matrix)
+    bx, by = b[0], b[1]
+    bw = max(b[2] - bx, 0.5)
+    bh = max(b[3] - by, 0.5)
+    local = shift_path(nd, -bx, -by)
+    return _place(bx, by, bw, bh, fill=fill, stroke=stroke, path=local, opacity=opacity)
+
+
+def _place(
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    *,
+    fill: Fill | None = None,
+    stroke: Stroke | None = None,
+    path: str | None = None,
+    opacity: float = 1.0,
+) -> SlideObject:
+    kw: dict[str, Any] = {
+        "geometry": Geometry(
+            position=Position(x=round(x, 2), y=round(y, 2)),
+            size=Size(width=round(max(w, 0.05), 2), height=round(max(h, 0.05), 2)),
+        ),
+        "stroke": stroke or Stroke(empty=True),
+    }
+    if path:
+        kw["path"] = ShapePath(
+            bezier=BezierPath(
+                path=path,
+                space=Rect(
+                    position=Position(x=0, y=0),
+                    size=Size(width=max(w, 0.05), height=max(h, 0.05)),
+                ),
+            )
+        )
+    if fill is not None:
+        kw["fill"] = fill
+    if opacity < 1.0:
+        kw["opacity"] = round(opacity, 3)
+    return SlideObject(source_kind=SourceKind.USER, object=CanvasObject(shape=Shape(**kw)))
+
+
+def _covers_page(el: Any, w: float, h: float) -> bool:
+    tag = _tag_name(el)
+    if tag not in ("rect", "image"):
+        return False
+    return _num(el, "x") <= 0.5 and _num(el, "y") <= 0.5 and _num(el, "width") >= w - 0.5 and _num(el, "height") >= h - 0.5
+
+
+def _extract_background(
+    ctx: ConvertContext,
+    root: Any,
+    w: float,
+    h: float,
+    grads: dict[str, dict[str, Any]],
+    patterns: dict[str, str],
+    base_dir: str,
+) -> tuple[Fill | None, set[int]]:
+    """Composite top-level full-page background/decoration layers into Slide.background."""
+    layers: list[Any] = []
+    for el in root:
+        if _tag_name(el) in ("defs", "title", "desc", "metadata"):
+            continue
+        if not _covers_page(el, w, h):
+            break
+        if el.get("data-pptx-role") not in ("background", "decoration"):
+            break
+        layers.append(el)
+    if not layers:
+        return None, set()
+
+    skip_objs = {id(e) for e in layers}
+
+    def alpha_of(el: Any) -> float:
+        st = parse_style(el)
+        op = _num(el, "opacity", float(st.get("opacity", 1.0)) if "opacity" in st else 1.0)
+        fop = _num(el, "fill-opacity", float(st.get("fill-opacity", 1.0)) if "fill-opacity" in st else 1.0)
+        return op * fop
+
+    if len(layers) == 1:
+        el = layers[0]
+        if _tag_name(el) == "image":
+            href = el.get("href") or el.get(XLINK)
+            return image_fill(ctx, href, base_dir, technique_from_el(el)), skip_objs
+        fa = (get_attr(el, "fill", parse_style(el)) or "").strip()
+        if fa.startswith("url("):
+            gid = fa[fa.find("#") + 1 : fa.rfind(")")].strip()
+            if gid in patterns:
+                return image_fill(ctx, patterns[gid], base_dir, Technique.TILE), skip_objs
+            _, g = resolve_paint(fa, grads, 1.0)
+            return (gradient_fill(g) if g else None), skip_objs
+
+    flats: list[tuple[tuple[float, float, float, float], float]] = []
+    for el in layers:
+        fa = get_attr(el, "fill", parse_style(el)) or ""
+        c = parse_color(fa)
+        if c is None:
+            return None, set()
+        flats.append((c, alpha_of(el)))
+
+    r, g, b, ca = flats[0][0]
+    a0 = ca * flats[0][1]
+    pr, pg, pb, pa = r * a0, g * a0, b * a0, a0
+    for c, al in flats[1:]:
+        ea = c[3] * al
+        pr = c[0] * ea + pr * (1 - ea)
+        pg = c[1] * ea + pg * (1 - ea)
+        pb = c[2] * ea + pb * (1 - ea)
+        pa = ea + pa * (1 - ea)
+    if pa <= 1e-6:
+        return None, set()
+    return solid_fill((pr / pa, pg / pa, pb / pa, pa)), skip_objs
+
+
+def _collect_defs(root: Any) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Collect reusable <defs> elements (by id) and <clipPath> elements."""
+    id_map: dict[str, Any] = {}
+    clip_map: dict[str, Any] = {}
+    for el in root.iter():
+        eid = el.get("id")
+        if not eid:
+            continue
+        tag = _tag_name(el)
+        if tag == "clipPath":
+            clip_map[eid] = el
+        elif tag not in ("linearGradient", "radialGradient", "pattern", "stop"):
+            id_map[eid] = el
+    return id_map, clip_map
+
+
+def _clip_shape_d(clip_el: Any) -> str | None:
+    """Extract a normalized-ready path ``d`` from the first geometry child of a <clipPath>."""
+    for ch in list(clip_el):
+        tag = _tag_name(ch)
+        if tag == "rect":
+            x, y, w, h = _num(ch, "x"), _num(ch, "y"), _num(ch, "width"), _num(ch, "height")
+            if w > 0 and h > 0:
+                return shift_path(_rect_path(w, h, _num(ch, "rx"), _num(ch, "ry")), x, y)
+        elif tag in ("circle", "ellipse"):
+            cx, cy = _num(ch, "cx"), _num(ch, "cy")
+            rx = _num(ch, "r") or _num(ch, "rx")
+            ry = _num(ch, "r") or _num(ch, "ry")
+            if rx > 0 and ry > 0:
+                return shift_path(_ellipse_path(rx, ry), cx - rx, cy - ry)
+        elif tag == "path":
+            d = ch.get("d")
+            if d:
+                return d
+    return None
+
+
+def convert_page(
+    ctx: ConvertContext,
+    svg_path: str | os.PathLike[str],
+    slide_index: int = 1,
+    *,
+    native_charts_and_tables: bool = True,
+) -> tuple[float, float, list[SlideObject], Fill | None]:
+    """Convert a single SVG file into (width, height, contents, background_fill)."""
+    root = ET.parse(svg_path).getroot()
+    vb = (root.get("viewBox") or "0 0 1280 720").replace(",", " ").split()
+    w, h = float(vb[2]), float(vb[3])
+    root_font = root.get("font-family")
+    base_dir = os.path.dirname(os.path.abspath(svg_path))
+    grads = collect_gradients(root)
+    patterns = collect_patterns(root)
+    id_map, clip_map = _collect_defs(root)
+    bg_fill, bg_skip = _extract_background(ctx, root, w, h, grads, patterns, base_dir)
+    contents: list[SlideObject] = []
+
+    def walk(
+        node: Any,
+        op_parent: float = 1.0,
+        inherit: dict[str, Any] | None = None,
+        matrix: Matrix = IDENTITY,
+        use_depth: int = 0,
+    ) -> None:
+        if inherit is None:
+            inherit = {
+                "font": root_font,
+                "size": None,
+                "fill": None,
+                "stroke": None,
+                "weight": None,
+                "ls": None,
+            }
+        for el in list(node):
+            if id(el) in bg_skip:
+                continue
+            tag = _tag_name(el)
+            st = parse_style(el)
+            el_m = multiply(matrix, parse_transform(el.get("transform")))
+            el_op = op_parent * _num(el, "opacity", float(st.get("opacity", 1.0)) if "opacity" in st else 1.0)
+
+            if tag == "g":
+                replace_with = (el.get("data-pptx-replace-with") or "").strip().lower()
+                if native_charts_and_tables and replace_with in ("table", "chart"):
+                    payload = extract_json_metadata(el)
+                    if payload is not None:
+                        native_obj = (
+                            convert_native_table(el, payload, el_m)
+                            if replace_with == "table"
+                            else convert_native_chart(el, payload, el_m)
+                        )
+                        if native_obj is not None:
+                            contents.append(native_obj)
+                            continue
+
+                nxt = dict(inherit)
+                for attr, key, is_num in (
+                    ("font-family", "font", False),
+                    ("font-size", "size", True),
+                    ("fill", "fill", False),
+                    ("stroke", "stroke", False),
+                    ("font-weight", "weight", False),
+                    ("letter-spacing", "ls", True),
+                ):
+                    v = get_attr(el, attr, st)
+                    if v is not None:
+                        nxt[key] = _num_val(v) if is_num else v
+                walk(el, el_op, nxt, el_m, use_depth)
+                continue
+
+            if tag == "use":
+                if use_depth >= 8:
+                    continue
+                href = (el.get("href") or el.get(XLINK) or "").strip()
+                if href.startswith("#") and href[1:] in id_map:
+                    target = id_map[href[1:]]
+                    ux, uy = _num(el, "x"), _num(el, "y")
+                    use_m = multiply(el_m, (1.0, 0.0, 0.0, 1.0, ux, uy))
+                    nxt = dict(inherit)
+                    for attr, key, is_num in (
+                        ("font-family", "font", False),
+                        ("font-size", "size", True),
+                        ("fill", "fill", False),
+                        ("stroke", "stroke", False),
+                        ("font-weight", "weight", False),
+                        ("letter-spacing", "ls", True),
+                    ):
+                        v = get_attr(el, attr, st)
+                        if v is not None:
+                            nxt[key] = _num_val(v) if is_num else v
+                    if _tag_name(target) in ("g", "symbol"):
+                        walk(target, el_op, nxt, use_m, use_depth + 1)
+                    else:
+                        emit(target, _tag_name(target), el_op, nxt, use_m)
+                continue
+
+            if tag in SKIP_TAGS or not tag:
+                continue
+            emit(el, tag, op_parent, inherit, el_m)
+
+    def _num_val(val: str, default: float = 0.0) -> float:
+        try:
+            return float(str(val).replace("px", "").strip())
+        except ValueError:
+            return default
+
+    def emit(el: Any, tag: str, op_parent: float, inherit: dict[str, Any], matrix: Matrix) -> None:
+        st = parse_style(el)
+        op = _num(el, "opacity", float(st.get("opacity", 1.0)) if "opacity" in st else 1.0) * op_parent
+        f_attr = get_attr(el, "fill", st)
+        if f_attr is None:
+            f_attr = inherit.get("fill")
+        s_attr = get_attr(el, "stroke", st)
+        if s_attr is None:
+            s_attr = inherit.get("stroke")
+
+        fop = float(get_attr(el, "fill-opacity", st, "1.0") or 1.0)
+        sop = float(get_attr(el, "stroke-opacity", st, "1.0") or 1.0)
+        sw = float(str(get_attr(el, "stroke-width", st, "1.0") or "1.0").replace("px", "")) * scale_factor(matrix)
+        dash = get_attr(el, "stroke-dasharray", st)
+
+        fill: Fill | None = None
+        if f_attr and f_attr.strip().startswith("url("):
+            gid = f_attr[f_attr.find("#") + 1 : f_attr.rfind(")")].strip()
+            if gid in patterns:
+                fill = image_fill(ctx, patterns[gid], base_dir, Technique.TILE)
+        if fill is None:
+            fill_c, fill_g = resolve_paint(f_attr, grads, fop)
+            fill = gradient_fill(fill_g) if fill_g else solid_fill(fill_c)
+        stroke_c, _ = resolve_paint(s_attr, grads, sop)
+        stroke = stroke_obj(stroke_c, sw, dash) if s_attr else None
+
+        if tag == "rect":
+            rw, rh = _num(el, "width"), _num(el, "height")
+            if rw <= 0 or rh <= 0:
+                return
+            rx, ry = _num(el, "rx"), _num(el, "ry")
+            x, y = _num(el, "x"), _num(el, "y")
+            if is_identity(matrix):
+                contents.append(_place(x, y, rw, rh, fill=fill, stroke=stroke, path=_rect_path(rw, rh, rx, ry), opacity=op))
+            else:
+                d = shift_path(_rect_path(rw, rh, rx, ry), x, y)
+                contents.append(_shape_from_d(d, matrix, fill=fill, stroke=stroke, opacity=op))
+
+        elif tag in ("circle", "ellipse"):
+            cx, cy = _num(el, "cx"), _num(el, "cy")
+            rx = _num(el, "r") or _num(el, "rx")
+            ry = _num(el, "r") or _num(el, "ry")
+            if rx <= 0 or ry <= 0:
+                return
+            if is_identity(matrix):
+                contents.append(_place(cx - rx, cy - ry, 2 * rx, 2 * ry, fill=fill, stroke=stroke, path=_ellipse_path(rx, ry), opacity=op))
+            else:
+                d = shift_path(_ellipse_path(rx, ry), cx - rx, cy - ry)
+                contents.append(_shape_from_d(d, matrix, fill=fill, stroke=stroke, opacity=op))
+
+        elif tag == "line":
+            x1, y1 = apply_point(matrix, _num(el, "x1"), _num(el, "y1"))
+            x2, y2 = apply_point(matrix, _num(el, "x2"), _num(el, "y2"))
+            col = stroke_c or (0.0, 0.0, 0.0, 1.0)
+            t = max(sw, 0.75)
+            if abs(y2 - y1) <= abs(x2 - x1):
+                bw, bh = max(abs(x2 - x1) + t, t), t
+                bx, by = min(x1, x2) - t / 2, (y1 + y2) / 2 - t / 2
+            else:
+                bw, bh = t, max(abs(y2 - y1) + t, t)
+                bx, by = (x1 + x2) / 2 - t / 2, min(y1, y2) - t / 2
+            contents.append(_place(bx, by, bw, bh, fill=solid_fill(col), path=_rect_path(bw, bh), opacity=op))
+
+        elif tag in ("polygon", "polyline"):
+            nums = [float(v) for v in NUM_RE.findall(el.get("points", ""))]
+            if len(nums) < 4:
+                return
+            pts = [apply_point(matrix, nums[i], nums[i + 1]) for i in range(0, len(nums) - 1, 2)]
+            xs = [p[0] for p in pts]
+            ys = [p[1] for p in pts]
+            bx, by = min(xs), min(ys)
+            bw = max(max(xs) - bx, 0.5)
+            bh = max(max(ys) - by, 0.5)
+            cmds = [f"M {pts[0][0] - bx:.2f} {pts[0][1] - by:.2f}"]
+            cmds += [f"L {px - bx:.2f} {py - by:.2f}" for px, py in pts[1:]]
+            cmds.append("Z")
+            contents.append(_place(bx, by, bw, bh, fill=fill, stroke=stroke, path=" ".join(cmds), opacity=op))
+
+        elif tag == "path":
+            d = el.get("d")
+            if not d:
+                return
+            contents.append(_shape_from_d(d, matrix, fill=fill, stroke=stroke, opacity=op))
+
+        elif tag == "image":
+            href = el.get("href") or el.get(XLINK)
+            fn = add_resource(ctx, href, base_dir)
+            if not fn:
+                return
+            x, y = _num(el, "x"), _num(el, "y")
+            iw, ih = _num(el, "width"), _num(el, "height")
+            if iw <= 0 or ih <= 0:
+                return
+            clip_attr = get_attr(el, "clip-path", st) or ""
+            if clip_attr.startswith("url("):
+                cid = clip_attr[clip_attr.find("#") + 1 : clip_attr.rfind(")")].strip()
+                if cid in clip_map:
+                    clip_d = _clip_shape_d(clip_map[cid])
+                    if clip_d:
+                        img_fill = image_fill(ctx, href, base_dir, technique_from_el(el))
+                        if img_fill is not None:
+                            contents.append(_shape_from_d(clip_d, matrix, fill=img_fill, opacity=op))
+                            return
+            x1, y1 = apply_point(matrix, x, y)
+            x2, y2 = apply_point(matrix, x + iw, y + ih)
+            bx, by = min(x1, x2), min(y1, y2)
+            bw, bh = max(abs(x2 - x1), 0.5), max(abs(y2 - y1), 0.5)
+            img = Image(
+                geometry=Geometry(position=Position(x=round(bx, 2), y=round(by, 2)), size=Size(width=round(bw, 2), height=round(bh, 2))),
+                resource=Resource(indirect=IndirectResource(filename=fn)),
+            )
+            if op < 1.0:
+                img.opacity = round(op, 3)
+            contents.append(SlideObject(object=CanvasObject(image=img)))
+
+        elif tag == "text":
+            contents.extend(emit_text(ctx, el, op, inherit, root_font, matrix))
+
+    walk(root)
+
+    for i, obj in enumerate(contents):
+        ident = f"s{slide_index:02d}-o{i:03d}"
+        co = obj.object
+        for kind in ("shape", "textbox", "image", "table", "chart", "group", "connectionLine", "movie", "audio"):
+            inner = getattr(co, kind, None)
+            if inner is not None:
+                inner.identifier = ident
+                break
+    return w, h, contents, bg_fill
+
+
+def convert_deck(
+    src_path: str | os.PathLike[str],
+    out_keyx: str | os.PathLike[str],
+    *,
+    with_notes: bool = True,
+    native_charts_and_tables: bool = True,
+) -> tuple[int, int]:
+    """Convert a ppt-master project dir, SVG dir, or single SVG file to .keyx."""
+    src = Path(src_path).resolve()
+    out = Path(out_keyx).resolve()
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    if src.is_dir():
+        svg_dir = src / "svg_output" if (src / "svg_output").is_dir() else src
+        svg_files = sorted(p for p in svg_dir.iterdir() if p.is_file() and p.suffix.lower() == ".svg")
+        if not svg_files:
+            raise FileNotFoundError(f"未在目录中找到任何 .svg 文件: {svg_dir}")
+        notes_map = discover_notes(src, svg_files) if with_notes else {}
+    elif src.is_file():
+        svg_files = [src]
+        notes_map = {}
+    else:
+        raise FileNotFoundError(f"输入路径不存在: {src}")
+
+    ctx = ConvertContext()
+    pages = [
+        (
+            svg_file.stem,
+            convert_page(ctx, svg_file, i, native_charts_and_tables=native_charts_and_tables),
+        )
+        for i, svg_file in enumerate(svg_files, 1)
+    ]
+
+    def _note_obj(text_str: str | None) -> Text | None:
+        if not text_str:
+            return None
+        paras = [
+            Paragraph(contents=[Constituent(run=TextRun(string=line))])
+            for line in text_str.splitlines()
+        ]
+        return Text(paragraphs=paras) if paras else None
+
+    w, h = pages[0][1][0], pages[0][1][1]
+    slides = [
+        Slide(
+            identifier=f"slide-{i + 1}",
+            contents=contents,
+            background=SlideBackground(standard=bg_fill) if bg_fill else None,
+            note=_note_obj(notes_map.get(stem)),
+        )
+        for i, (stem, (_, _, contents, bg_fill)) in enumerate(pages)
+    ]
+
+    doc = KeyxDocument(
+        resources=dict(ctx.resources),
+        payload=Presentation(
+            theme=KeynoteTheme(name="White", locale="en_US"),
+            slide_size=Size(width=w, height=h),
+            slides=slides,
+        ),
+    )
+    doc.save(str(out), pre_save_hooks=[validate_document])
+    return len(pages), sum(len(contents) for _, (_, _, contents, _) in pages)
