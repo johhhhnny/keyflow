@@ -63,6 +63,32 @@ uv pip install --python .venv/bin/python -r requirements-dev.txt
 
 ---
 
+## 作为 agent 技能安装
+
+仓库自带一份技能定义 `skills/keyflow/SKILL.md`（含 `required_commands: [keyflow]`，
+agent 发现命令缺失时就知道要装）。把它放进 agent 的技能目录即可：
+
+```bash
+ln -s "$(pwd)/skills/keyflow" ~/.hermes/skills/productivity/keyflow
+```
+
+技能里带安装命令、用法、验收方法（含 Keynote 改名探测与导入日志判据）和已知边界。
+
+## 示例
+
+`examples/minimal-deck/`：三页最小 deck，装完立刻能验产出。
+
+```bash
+keyflow examples/minimal-deck -o /tmp/example.keyx
+# slides=3 objects=17 -> /tmp/example.keyx
+```
+
+| 页 | 演示 |
+|---|---|
+| 01_cover | 渐变背景 → `Slide.background`、左侧色条、两行主标题 |
+| 02_chart | `<g data-pptx-replace-with="chart">` + JSON 元数据 → **原生可编辑图表** |
+| 03_summary | 文字卡片 + `<tspan>` 局部加粗变色 |
+
 ## 快速使用
 
 ```bash
@@ -91,6 +117,13 @@ python scripts/svg_to_keyx.py /path/to/slide.svg -o slide.keyx
 
 ```text
 keyflow/
+├── pyproject.toml          # 打包元数据与依赖（单一事实来源）
+├── uv.lock                 # 锁定依赖版本
+├── LICENSE                 # Apache-2.0
+├── .github/workflows/      # macOS CI（3.13/3.14 + uv tool 安装冒烟）
+├── examples/minimal-deck/  # 三页示例，装完自检用
+├── skills/keyflow/         # agent 技能定义（SKILL.md）
+├── requirements*.txt       # 薄壳：-e . / -e .[dev]
 ├── scripts/
 │   ├── svg_to_keyx.py          # CLI 入口
 │   └── svg2keyx/

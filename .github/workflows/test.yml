@@ -1,0 +1,36 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    # 正确性依赖 macOS 的系统字体（PingFang SC 等）与 Keynote 的排版行为，
+    # 字体度量用例在 Linux/Windows 上必红。只在 mac 上跑，别加别的平台。
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --extra dev --python ${{ matrix.python }}
+
+      - name: Test
+        run: uv run pytest -q
+
+      - name: 产出一个 .keyx（冒烟）
+        run: uv run keyflow examples/minimal-deck -o "$RUNNER_TEMP/example.keyx"
+
+      - name: 打包产物能被 uv tool 安装
+        run: |
+          uv tool install --from . keyflow-svg --force
+          "$HOME/.local/bin/keyflow" --version

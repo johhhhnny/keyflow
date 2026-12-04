@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" lang="zh-CN">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#0B1220"/>
+  <text x="80" y="100" font-size="34" fill="#F2F5F9">原生图表页</text>
+  <text x="80" y="140" font-size="16" fill="#8FA1B8">带 JSON 元数据的 &lt;g data-pptx-replace-with="chart"&gt; 会编译成 Keynote 原生可编辑图表</text>
+  <g data-pptx-replace-with="chart">
+    <metadata type="application/json">{"x": 120, "y": 180, "width": 760, "height": 400, "type": "column", "keyx_mode": "native", "title": "示例数据", "categories": ["一月", "二月", "三月", "四月"], "series": [{"name": "销量", "values": [12, 19, 8, 24], "point_colors": ["#E9A23B", "#E9A23B", "#E9A23B", "#4ADE80"]}], "data_labels": true}</metadata>
+    <rect x="120" y="180" width="760" height="400" rx="12" fill="#151F2E"/>
+    <rect x="180" y="420" width="60" height="120" rx="4" fill="#E9A23B"/>
+  </g>
+  <text x="80" y="680" font-size="13" fill="#5C6E86">数据是编的，只用来演示</text>
+</svg>

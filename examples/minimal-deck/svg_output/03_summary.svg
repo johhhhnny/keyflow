@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" lang="zh-CN">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#0B1220"/>
+  <text x="80" y="100" font-size="34" fill="#F2F5F9">收尾页</text>
+  <text x="80" y="140" font-size="16" fill="#8FA1B8">文字卡片 + tspan 局部加粗</text>
+  <rect x="80" y="180" width="1120" height="140" rx="14" fill="#151F2E" stroke="#26344A" stroke-width="1"/>
+  <text x="120" y="240" font-size="26" fill="#F2F5F9">一页一个结论<tspan font-weight="bold" fill="#E9A23B">就够了</tspan></text>
+  <text x="120" y="290" font-size="18" fill="#8FA1B8">第二行是普通正文，用来说明这一结论的支撑。</text>
+  <text x="80" y="680" font-size="13" fill="#5C6E86">KeyFlow 示例 · 03</text>
+</svg>
