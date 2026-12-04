@@ -98,6 +98,21 @@ keyflow/
 
 ## 远期规划
 
+- **`.keyx` → HTML 预览（无需 Keynote）**：现在验证要开 Keynote、等窗口、截图、
+  归一化，单页约 40 秒且窗口/浮层/权限都脆。一个纯标准库渲染器能把自查压到毫秒级。
+  - 定位要说清：它画的是 `.keyx` 里**有什么**，不是 Keynote **会画成什么样**——
+    字体回退、文本内边距、基线偏移只有 Keynote 能验证。所以它当第一道筛子，
+    最终验收仍回 Keynote。
+  - **不要直接搬 `keyx-preview` 技能里的 `scripts/keyx2html.py`**：实测用它渲染
+    七宗罪那本，698 个文本框全空、颜色全 `none`、字号全落默认 24、背景全兜底色。
+    它假定 storyboard 编译器的输出结构，我们不同：文字在 `run.string` 而非
+    `text.string`，样式在 `run.style` 而非 `paragraph_properties`，背景是内联
+    `Slide.background.standard` 而非 presets 引用。
+  - 可复用的只有三小块：`rgba()` 的两种颜色包装兼容、`DASH` 映射、HTML 骨架。
+    其余要按我们的结构重写：run 级样式、`text-anchor`、按标定基线公式排版、
+    `Data/` 里的 indirect 图片、原生 `Table`/`Chart`。
+  - 验收标准：与 Chrome 渲染的 SVG 真值对比，单页 diff 应 < 2%；超过就说明
+    基线或 run 样式映射有问题（这也能反查转换器本身）。
 - 动画与转场配置支持（`animations.json`）
 - 旁白音频嵌入
 - 将静态页面转换成适合 Magic Move（神奇移动）的连续帧（保持跨页稳定对象 `identifier` 与渐进拆帧）
