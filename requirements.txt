@@ -1,0 +1,7 @@
+# 运行时依赖
+creator-studio-doc-format>=0.1.0,<0.2.0
+
+# 文字度量（可选但强烈建议）：缺这两个包时 svg2keyx/fonts.py 会退回启发式宽度，
+# 文本框宽度只是估算，`text-anchor` 对齐和折行判断都会变糙，测试也会红。
+uharfbuzz>=0.37
+fonttools>=4.40

@@ -31,7 +31,14 @@ KeyFlow 为基于 SVG 生成可编辑演示文稿的 AI 工作流（如 [ppt-mas
 ## 环境要求
 
 - Python `>= 3.13`（已在 Python `3.14.4` 验证）
-- 依赖：`creator-studio-doc-format>=0.1.0,<0.2.0`
+- 依赖见 `requirements.txt`：`creator-studio-doc-format`，以及 `uharfbuzz` + `fonttools`
+  （真实字体度量；缺了会退回启发式宽度，文本宽度只是估算，测试也会红）
+- 建环境：
+
+```bash
+uv venv --python 3.14 .venv
+uv pip install --python .venv/bin/python -r requirements-dev.txt
+```
 
 ---
 
@@ -71,6 +78,7 @@ keyflow/
 │       ├── converter.py        # 页面与整套文稿转换主流程
 │       ├── native_data.py      # 原生 Table / Chart JSON 转换
 │       ├── notes.py            # 演讲者备注发现与 Markdown 清理
+│       ├── frames.py           # 神奇移动拆帧（渐进帧、depth 分组、identifier 重写）
 │       ├── paint.py            # 颜色、渐变、虚线、图片资源与 pattern
 │       ├── svgpath.py          # SVG path 分词、规范化与紧包围盒计算
 │       ├── text.py             # 文本框、基线标定与 tspan 拆行
@@ -81,10 +89,48 @@ keyflow/
 
 ---
 
+## 神奇移动拆帧（Magic Move）
+
+`.keyx` 不表达转场和动画（官方 242 个 schema 里没有 `transition` / `animation`），
+但神奇移动是**转场**，只关心「两张幻灯片之间有什么变化」。所以把一张终帧拆成 N 张
+「内容只增不减」的帧，帧间用神奇移动，就能一步步展示出来。
+
+```bash
+# 1) 先导出结构清单，按它写计划（id / 类型 / 字号 / 位置 / 文字）
+python scripts/svg_to_keyx.py /path/to/project --dump-structure structure.json
+
+# 2) 按计划拆帧
+python scripts/svg_to_keyx.py /path/to/project -o deck.keyx \
+  --magic-move-plan plan.json
+
+# 没有计划时的兜底：满版背景先出 → 字号分层 → 阅读顺序
+python scripts/svg_to_keyx.py /path/to/project -o deck.keyx --magic-move-auto --max-steps 4
+```
+
+计划格式（`objects` 里可以写对象 id，也可以用 `~文字片段` 按内容匹配，`*` 表示本页剩余全部）：
+
+```json
+{"slides": {"2": {"steps": [
+  {"label": "标题",   "objects": ["s02-o000", "s02-o001"]},
+  {"label": "第一条", "objects": ["~建厂的钱台积电出"]},
+  {"label": "其余",   "objects": ["*"]}
+]}}, "default": "last"}
+```
+
+拆帧后的约定：
+
+- 第一帧 `depth=1`、其余 `depth=2` —— 导航器里整组折成一条，选中父页即选中整组；
+- 每帧的 `identifier` 重写为 `<原 id>@fNN` —— 官方 validator 要求全文档唯一；
+- 最后一帧与原始页逐对象一致；演讲者备注只留在第一帧；
+- `--magic-move-mode fade` 保留全部对象只改 `opacity`，观感更平滑，但依赖 Keynote
+  把两帧的对象认成同一个；`Group` 没有 `opacity` 字段，含 group 的页会自动退回累积式。
+
+**转场本身要在 Keynote 里加一次**：导航器 `⌘A` 全选 → 右侧「动画效果」→ 神奇移动。
+
 ## 运行测试
 
 ```bash
-pytest tests/test_svg_to_keyx.py -v
+.venv/bin/python -m pytest tests/ -q
 ```
 
 ---
@@ -93,4 +139,6 @@ pytest tests/test_svg_to_keyx.py -v
 
 - 动画与转场配置支持（`animations.json`）
 - 旁白音频嵌入
-- 将静态页面转换成适合 Magic Move（神奇移动）的连续帧（保持跨页稳定对象 `identifier` 与渐进拆帧）
+- ~~将静态页面转换成适合 Magic Move（神奇移动）的连续帧~~（已实现：`svg2keyx/frames.py`，
+  `--magic-move-plan` / `--magic-move-auto`；注意 `.keyx` 的 `identifier` 必须全文档唯一，
+  跨页「同一个对象」靠 Keynote 自己的启发式配对，不是靠 identifier）

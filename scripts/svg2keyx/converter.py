@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -37,6 +38,11 @@ from creator_studio_doc_format.core import Path as ShapePath
 from creator_studio_doc_format.validation import validate_document
 
 from .context import ConvertContext
+from .frames import (
+    DEFAULT_MAX_STEPS,
+    slide_structure,
+    split_for_magic_move,
+)
 from .native_data import convert_native_chart, convert_native_table, extract_json_metadata
 from .notes import discover_notes
 from .paint import (
@@ -532,8 +538,17 @@ def convert_deck(
     *,
     with_notes: bool = True,
     native_charts_and_tables: bool = True,
+    magic_move_plan: dict[str, Any] | None = None,
+    magic_move_auto: bool = False,
+    magic_move_mode: str = "cumulative",
+    max_steps: int = DEFAULT_MAX_STEPS,
+    structure_path: str | os.PathLike[str] | None = None,
 ) -> tuple[int, int]:
-    """Convert a ppt-master project dir, SVG dir, or single SVG file to .keyx."""
+    """Convert a ppt-master project dir, SVG dir, or single SVG file to .keyx.
+
+    `magic_move_plan` / `magic_move_auto` 开启神奇移动拆帧（见 `frames.py`）；
+    `structure_path` 把每页对象清单写成 JSON，供写计划时参考。
+    """
     src = Path(src_path).resolve()
     out = Path(out_keyx).resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -579,6 +594,22 @@ def convert_deck(
         for i, (stem, (_, _, contents, bg_fill)) in enumerate(pages)
     ]
 
+    if structure_path:
+        Path(structure_path).write_text(
+            json.dumps(slide_structure(slides), ensure_ascii=False, indent=1),
+            encoding="utf-8",
+        )
+
+    slides, _frames_report = split_for_magic_move(
+        slides,
+        plan=magic_move_plan,
+        auto=magic_move_auto,
+        mode=magic_move_mode,
+        max_steps=max_steps,
+        width=w,
+        height=h,
+    )
+
     doc = KeyxDocument(
         resources=dict(ctx.resources),
         payload=Presentation(
@@ -588,4 +619,4 @@ def convert_deck(
         ),
     )
     doc.save(str(out), pre_save_hooks=[validate_document])
-    return len(pages), sum(len(contents) for _, (_, _, contents, _) in pages)
+    return len(slides), sum(len(s.contents or []) for s in slides)
