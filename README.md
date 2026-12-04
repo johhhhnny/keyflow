@@ -82,6 +82,48 @@ uv run pytest -q
   mdfind "kMDItemCFBundleIdentifier == 'com.apple.Keynote'"
   ```
 
+## 让 agent 帮你装（复制粘贴即可）
+
+不想自己敲命令的话，把下面整段发给你在用的 agent：
+
+```text
+请帮我安装 KeyFlow（把 ppt-master 的 SVG 产物转成 Keynote 原生可编辑 .keyx 的工具）。
+严格按下面的步骤走，不要自己改命令，也不要跳过验证。
+
+1. 前置检查：只需要 uv。
+   如果没有 uv，先装它：brew install uv（或 curl -LsSf https://astral.sh/uv/install.sh | sh）。
+   **不需要系统 Python**：uv 会自己下载受管的 Python 3.13/3.14，
+   所以系统 python3 -V 显示 3.9 也不影响，别为此去装系统 Python。
+   全程不要 sudo，不要往系统 Python 里装包。
+
+2. 安装（依赖会隔离在 uv 自己的环境里）：
+   uv tool install --from "git+https://github.com/johhhhnny/keyflow.git" keyflow-svg
+   如果提示命令已存在，加 --force 重装。
+
+3. 验证版本：
+   keyflow --version
+   期望输出：keyflow 0.7.0
+
+4. 拉一份源码做自检（放在 ~/tools/keyflow，别放 /tmp，因为下一步的技能要指向它）：
+   git clone https://github.com/johhhhnny/keyflow.git ~/tools/keyflow
+   （如果这个目录已经存在，改成 cd ~/tools/keyflow && git pull）
+   keyflow ~/tools/keyflow/examples/minimal-deck -o /tmp/keyflow-check.keyx
+   期望输出包含：slides=3 objects=17
+
+5. 把技能挂到本机，让以后的你认得这个工具：
+   mkdir -p ~/.hermes/skills/productivity
+   ln -sfn ~/tools/keyflow/skills/keyflow ~/.hermes/skills/productivity/keyflow
+
+6. 回报我三件事：装没装成、keyflow --version 的输出、示例自检的实际输出。
+   任何一步失败，把完整报错原文贴给我，不要猜测修复、不要跳过验证后宣称成功。
+
+补充说明：
+- 我只在 macOS 上用；没有 Keynote 也能装能转换，但打不开验收。
+- 装完之后，把我的 ppt-master 项目目录交给 keyflow 就能出 .keyx：
+    keyflow <我的项目目录>
+  产物在 <项目目录>/exports/ 下，用 Keynote 打开。
+```
+
 ---
 
 ## 使用
