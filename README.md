@@ -31,7 +31,14 @@ KeyFlow 为基于 SVG 生成可编辑演示文稿的 AI 工作流（如 [ppt-mas
 ## 环境要求
 
 - Python `>= 3.13`（已在 Python `3.14.4` 验证）
-- 依赖：`creator-studio-doc-format>=0.1.0,<0.2.0`
+- 依赖见 `requirements.txt`：`creator-studio-doc-format`，以及 `uharfbuzz` + `fonttools`
+  （真实字体度量；缺了会退回启发式宽度，文本宽度只是估算，测试也会红）
+- 建环境：
+
+```bash
+uv venv --python 3.14 .venv
+uv pip install --python .venv/bin/python -r requirements-dev.txt
+```
 
 ---
 
@@ -84,7 +91,7 @@ keyflow/
 ## 运行测试
 
 ```bash
-pytest tests/test_svg_to_keyx.py -v
+.venv/bin/python -m pytest tests/ -q
 ```
 
 ---
