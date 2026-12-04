@@ -1,2 +1,2 @@
--r requirements.txt
-pytest>=8
+# 开发依赖（含 pytest）
+-e .[dev]

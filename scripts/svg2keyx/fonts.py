@@ -23,6 +23,15 @@ try:
 except ImportError:  # pragma: no cover
     _HAS_HARFBUZZ = False
 
+
+def has_real_metrics() -> bool:
+    """是否能量到真实字宽。
+
+    缺 `fontTools` / `uharfbuzz` 时会退回启发式（每个字符恒 0.52em），
+    这不是「慢一点」而是「量不准」——CLI 会显式告警。
+    """
+    return _HAS_FONTTOOLS and _HAS_HARFBUZZ
+
 # Empirically calibrated Keynote 16.0 baseline ratios (box_top = svg_y - k * fs)
 CALIBRATED_K: dict[str, float] = {
     "PingFang SC": 1.0561,

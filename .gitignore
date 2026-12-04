@@ -4,3 +4,6 @@ __pycache__/
 .venv/
 *.keyx
 .DS_Store
+build/
+dist/
+*.egg-info/

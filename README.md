@@ -28,17 +28,38 @@ KeyFlow 为基于 SVG 生成可编辑演示文稿的 AI 工作流（如 [ppt-mas
 
 ---
 
-## 环境要求
+## 安装
 
-- Python `>= 3.13`（已在 Python `3.14.4` 验证）
-- 依赖见 `requirements.txt`：`creator-studio-doc-format`，以及 `uharfbuzz` + `fonttools`
-  （真实字体度量；缺了会退回启发式宽度，文本宽度只是估算，测试也会红）
-- 建环境：
+**一条命令**（推荐，走打包好的入口点）：
 
 ```bash
+uv tool install --from "git+https://github.com/johhhhnny/keyflow.git" keyflow-svg
+```
+
+装完就有 `keyflow` 命令，依赖隔离在 uv 自己的环境里，不碰系统 Python。
+
+```bash
+keyflow --version          # keyflow 0.7.0
+keyflow /path/to/project   # 直接出 .keyx
+```
+
+开发（改代码用 editable 安装）：
+
+```bash
+git clone https://github.com/johhhhnny/keyflow.git && cd keyflow
 uv venv --python 3.14 .venv
 uv pip install --python .venv/bin/python -r requirements-dev.txt
+.venv/bin/python -m pytest tests/ -q
 ```
+
+### 环境要求
+
+- Python `>= 3.13`（已在 `3.14.4` 验证）
+- 依赖全部默认装：`creator-studio-doc-format`、`uharfbuzz`、`fonttools`
+  - 字体度量不是「可选增强」：缺了会退回启发式宽度（每字符恒 0.52em），
+    `text-anchor` 对齐与折行判断都变糙。CLI 启动时会显式告警。
+- **验收需要 macOS + Keynote**（应用可能改名，本机是 `/Applications/Keynote Creator Studio.app`）。
+  非 macOS 能正常产出 `.keyx`，但不能打开验收。
 
 ---
 

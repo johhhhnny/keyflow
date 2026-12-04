@@ -1,0 +1,47 @@
+[project]
+name = "keyflow-svg"
+version = "0.7.0"
+description = "把 ppt-master 的 SVG 产物直转成 Keynote 原生可编辑 .keyx"
+readme = "README.md"
+requires-python = ">=3.13"
+license = {text = "Apache-2.0"}
+authors = [{name = "johhhhnny"}]
+keywords = ["keynote", "keyx", "svg", "ppt-master", "slides"]
+classifiers = [
+  "Operating System :: MacOS",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Office/Business",
+]
+
+# 依赖全部默认装：uharfbuzz/fontTools 不是「可选增强」，缺了字体度量会静默退回
+# 启发式宽度（每字符恒 0.52em），text-anchor 对齐和折行判断都变糙。两个都是纯
+# wheel、很小，没有为此拆出 extras 的必要。
+dependencies = [
+  "creator-studio-doc-format>=0.1.0,<0.2.0",
+  "uharfbuzz>=0.37",
+  "fonttools>=4.40",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+keyflow = "svg2keyx.cli:main"
+
+[project.urls]
+Repository = "https://github.com/johhhhnny/keyflow"
+Issues = "https://github.com/johhhhnny/keyflow/issues"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+# 包在 scripts/ 下：scripts/svg2keyx/ 是唯一的包，其余是薄壳脚本。
+package-dir = {"" = "scripts"}
+packages = ["svg2keyx"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
