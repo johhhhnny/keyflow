@@ -1,6 +1,6 @@
 [project]
 name = "keyflow-svg"
-version = "0.7.0"
+version = "0.7.1"
 description = "把 ppt-master 的 SVG 产物直转成 Keynote 原生可编辑 .keyx"
 readme = "README.md"
 requires-python = ">=3.13"

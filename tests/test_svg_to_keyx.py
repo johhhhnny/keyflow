@@ -272,3 +272,22 @@ def test_chart_fidelity_fallback_and_native_override(tmp_path: Path):
     )
     _, _, objs_forced, _ = convert_page(ConvertContext(), svg_forced, 1)
     assert any(o.object.chart is not None for o in objs_forced)
+
+
+def test_version_is_consistent():
+    """版本号在四处声明，必须一致；否则升级时总有一处漏改。"""
+    import re
+    import tomllib
+
+    from svg2keyx import __version__
+
+    root = Path(__file__).resolve().parents[1]
+    pyproject = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    assert pyproject["project"]["version"] == __version__
+
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    assert f"keyflow {__version__}" in readme, "README 的版本示例要跟着走"
+
+    skill = (root / "skills" / "keyflow" / "SKILL.md").read_text(encoding="utf-8")
+    m = re.search(r"^version:\s*(\S+)", skill, re.M)
+    assert m and m.group(1) == __version__

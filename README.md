@@ -44,7 +44,7 @@ uv tool install --from "git+https://github.com/johhhhnny/keyflow.git" keyflow-sv
 装完就有 `keyflow` 命令。依赖隔离在 uv 自己的环境里，不碰系统 Python。
 
 ```bash
-keyflow --version    # keyflow 0.7.0
+keyflow --version    # keyflow 0.7.1
 ```
 
 升级 / 重装加 `--force`：
@@ -102,7 +102,7 @@ uv run pytest -q
 
 3. 验证版本：
    keyflow --version
-   期望输出：keyflow 0.7.0
+   期望输出：keyflow 0.7.1
 
 4. 拉一份源码做自检（放在 ~/tools/keyflow，别放 /tmp，因为下一步的技能要指向它）：
    git clone https://github.com/johhhhnny/keyflow.git ~/tools/keyflow

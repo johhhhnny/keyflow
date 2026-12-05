@@ -1,7 +1,7 @@
 ---
 name: keyflow
 description: "Use when 将 ppt-master 的 SVG 产物转成 Keynote 原生 .keyx。"
-version: 0.7.0
+version: 0.7.1
 author: johhhhnny
 license: Apache-2.0
 platforms: [macos]
