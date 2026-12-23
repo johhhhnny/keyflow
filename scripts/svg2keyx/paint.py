@@ -8,6 +8,7 @@ import math
 import os
 import re
 import urllib.parse
+import urllib.request
 import warnings
 from typing import Any
 
@@ -181,13 +182,30 @@ def add_resource(ctx: ConvertContext, href: str | None, base_dir: str) -> str | 
         except Exception:
             return None
     else:
-        path = href if os.path.isabs(href) else os.path.join(base_dir, href)
-        path = urllib.parse.unquote(path)
         if href.startswith(("http://", "https://")):
             ctx.report("unsupported-image", f"外链图片暂不支持，已跳过：{href}")
             warnings.warn(f"外链图片暂不支持，已跳过：{href}")
             return None
-        if not os.path.exists(path):
+        if href.startswith("file://"):
+            path = urllib.request.url2pathname(urllib.parse.urlparse(href).path)
+        else:
+            path = href if os.path.isabs(href) else os.path.join(base_dir, href)
+            path = urllib.parse.unquote(path)
+        # 安全边界：默认只嵌入项目目录内的图片。realpath 先把 ../、绝对路径和
+        # 符号链接全部展开再判断，避免恶意/误写的 SVG 把本机任意文件嵌进 .keyx。
+        # 先判边界再判存在性，免得借报错探测项目外文件是否存在。
+        path = os.path.realpath(path)
+        if not ctx.allow_external_images and ctx.project_root:
+            root = os.path.realpath(ctx.project_root)
+            if os.path.commonpath([path, root]) != root:
+                detail = (
+                    f"图片位于项目目录之外，已跳过：{href}"
+                    "（确需嵌入请加 --allow-external-images）"
+                )
+                ctx.report("image-outside-project", detail)
+                warnings.warn(detail)
+                return None
+        if not os.path.isfile(path):
             ctx.report("missing-image", f"图片文件不存在，已跳过：{href}")
             warnings.warn(f"图片文件不存在，已跳过：{href}")
             return None

@@ -103,6 +103,10 @@ keyflow examples/minimal-deck -o /tmp/example.keyx
   ppt-master 产出的 SVG 不受影响；其他来源的稿子转换后建议逐页扫一眼。
 - **字体**：文字位置按真实字体度量排版，中文默认苹方；稿子里用了本机没有的
   字体时，位置可能有轻微偏移。
+- **图片只嵌项目目录内的**：SVG 引用了项目目录之外的图片时，默认跳过并在
+  转换报告里报出来，防止来路不明的稿子把本机其他文件嵌进 `.keyx`；
+  确实需要时加 `--allow-external-images` 放行。含 ENTITY 实体声明的 SVG
+  会被直接拒绝（防实体膨胀）。
 
 ## 常见问题
 
@@ -158,7 +162,7 @@ Python 3.13 以上（uv 会自动准备，不用自己装）；看效果需要 m
 ```bash
 git clone https://github.com/johhhhnny/keyflow.git && cd keyflow
 uv sync --extra dev --python 3.14
-uv run pytest -q   # 10 个用例；CI 只在 macOS 上跑（依赖系统字体与 Keynote 行为）
+uv run pytest -q   # 13 个用例；CI 只在 macOS 上跑（依赖系统字体与 Keynote 行为）
 ```
 
 旧入口 `scripts/svg_to_keyx.py` 保留为薄壳，内部转调 `svg2keyx.cli`。

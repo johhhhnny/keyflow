@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
@@ -285,6 +286,28 @@ def _clip_shape_d(clip_el: Any) -> str | None:
     return None
 
 
+_ENTITY_DECL_RE = re.compile(rb"<!ENTITY\b")
+_XML_COMMENT_OR_CDATA_RE = re.compile(rb"<!--.*?-->|<!\[CDATA\[.*?\]\]>", re.DOTALL)
+
+
+def _parse_svg(svg_path: str | os.PathLike[str]) -> ET.Element:
+    """Parse an SVG file, rejecting DOCTYPE entity declarations up front.
+
+    ElementTree never fetches external entities, but internal entities can
+    still expand exponentially (billion laughs). Normal SVG decks never need
+    ENTITY declarations, so refuse the file with a plain-language error
+    instead of trying to parse it safely.
+    """
+    data = Path(svg_path).read_bytes()
+    # 注释/CDATA 里出现 "<!ENTITY" 只是文本，不算声明，先剔掉再扫描。
+    if _ENTITY_DECL_RE.search(_XML_COMMENT_OR_CDATA_RE.sub(b"", data)):
+        raise ValueError(
+            f"拒绝解析含 ENTITY 实体声明的 SVG（防实体膨胀攻击）: {svg_path}；"
+            "请移除 DOCTYPE 中的实体声明后重试"
+        )
+    return ET.fromstring(data)
+
+
 def convert_page(
     ctx: ConvertContext,
     svg_path: str | os.PathLike[str],
@@ -294,7 +317,10 @@ def convert_page(
 ) -> tuple[float, float, list[SlideObject], Fill | None]:
     """Convert a single SVG file into (width, height, contents, background_fill)."""
     ctx.slide_index = slide_index
-    root = ET.parse(svg_path).getroot()
+    if ctx.project_root is None:
+        # 单独调用 convert_page 时，以 SVG 所在目录为图片安全边界。
+        ctx.project_root = os.path.dirname(os.path.abspath(svg_path))
+    root = _parse_svg(svg_path)
     if any(_tag_name(el) == "style" for el in root.iter()):
         ctx.report("unsupported-css", "<style> 中的 CSS 类样式暂不支持，已忽略")
     vb = (root.get("viewBox") or "0 0 1280 720").replace(",", " ").split()
@@ -542,9 +568,16 @@ def convert_deck(
     *,
     with_notes: bool = True,
     native_charts_and_tables: bool = True,
+    allow_external_images: bool = False,
     ctx: ConvertContext | None = None,
 ) -> tuple[int, int]:
-    """Convert a ppt-master project dir, SVG dir, or single SVG file to .keyx."""
+    """Convert a ppt-master project dir, SVG dir, or single SVG file to .keyx.
+
+    By default only images inside the input project directory (or, for a
+    single SVG file, its directory) are embedded; references escaping it are
+    skipped and recorded in the conversion report. Pass
+    ``allow_external_images=True`` to embed images from anywhere on disk.
+    """
     src = Path(src_path).resolve()
     out = Path(out_keyx).resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -563,6 +596,8 @@ def convert_deck(
 
     if ctx is None:
         ctx = ConvertContext()
+    ctx.project_root = str(src if src.is_dir() else src.parent)
+    ctx.allow_external_images = allow_external_images
     pages = [
         (
             svg_file.stem,

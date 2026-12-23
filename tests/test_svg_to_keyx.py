@@ -341,3 +341,94 @@ def test_cli_strict_and_report(tmp_path: Path):
     assert data["slides"] == 1
     assert data["warnings"][0]["kind"] == "unsupported-text-style"
     assert data["warnings"][0]["slide"] == 1
+
+
+def _deck_with_image(tmp_path: Path, href: str) -> Path:
+    proj = tmp_path / "proj"
+    proj.mkdir(exist_ok=True)
+    (proj / "01_img.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">'
+        f'<image href="{href}" x="80" y="80" width="100" height="100"/>'
+        "</svg>",
+        encoding="utf-8",
+    )
+    return proj
+
+
+def test_image_outside_project_is_rejected_and_reported(tmp_path: Path):
+    outside = tmp_path / "secret.png"
+    outside.write_bytes(base64.b64decode(_TINY_PNG_B64))
+    proj = _deck_with_image(tmp_path, "../secret.png")
+
+    ctx = ConvertContext()
+    convert_deck(proj, tmp_path / "out.keyx", ctx=ctx)
+    assert ctx.resources == {}
+    assert [i.kind for i in ctx.issues] == ["image-outside-project"]
+    assert ctx.issues[0].slide == 1
+
+    # 绝对路径指向项目外同样拒绝；项目内符号链接指向项目外也拒绝（realpath 展开）
+    proj_abs = _deck_with_image(tmp_path, str(outside))
+    ctx_abs = ConvertContext()
+    convert_deck(proj_abs, tmp_path / "out2.keyx", ctx=ctx_abs)
+    assert ctx_abs.resources == {}
+    assert [i.kind for i in ctx_abs.issues] == ["image-outside-project"]
+
+    (proj / "link.png").symlink_to(outside)
+    proj_link = _deck_with_image(tmp_path, "link.png")
+    ctx_link = ConvertContext()
+    convert_deck(proj_link, tmp_path / "out3.keyx", ctx=ctx_link)
+    assert ctx_link.resources == {}
+    assert [i.kind for i in ctx_link.issues] == ["image-outside-project"]
+
+
+def test_allow_external_images_embeds_outside_image(tmp_path: Path):
+    outside = tmp_path / "shared.png"
+    outside.write_bytes(base64.b64decode(_TINY_PNG_B64))
+    proj = _deck_with_image(tmp_path, "../shared.png")
+
+    ctx = ConvertContext()
+    convert_deck(proj, tmp_path / "out.keyx", allow_external_images=True, ctx=ctx)
+    assert len(ctx.resources) == 1
+    assert ctx.issues == []
+
+    # CLI 选项同样放行，且默认拒绝时 --strict 退出码非零
+    out = tmp_path / "cli.keyx"
+    proc = subprocess.run(
+        [sys.executable, str(SCRIPTS_DIR / "svg_to_keyx.py"), str(proj), "-o", str(out), "--strict"],
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 1
+    assert "warnings=1" in proc.stdout
+    proc = subprocess.run(
+        [sys.executable, str(SCRIPTS_DIR / "svg_to_keyx.py"), str(proj), "-o", str(out),
+         "--allow-external-images", "--strict"],
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 0
+    assert "warnings=0" in proc.stdout
+
+
+def test_svg_with_entity_declaration_is_rejected(tmp_path: Path):
+    svg = tmp_path / "evil.svg"
+    svg.write_text(
+        """<?xml version="1.0"?>
+<!DOCTYPE svg [ <!ENTITY lol "lollollollollollollollollollol"> ]>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <text x="80" y="100" font-size="24">&lol;</text>
+</svg>""",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="ENTITY"):
+        convert_page(ConvertContext(), svg, 1)
+
+    # CLI 给人话报错、退出码 2，而不是抛 traceback
+    proc = subprocess.run(
+        [sys.executable, str(SCRIPTS_DIR / "svg_to_keyx.py"), str(svg), "-o", str(tmp_path / "x.keyx")],
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 2
+    assert "ENTITY" in proc.stderr
+    assert "Traceback" not in proc.stderr

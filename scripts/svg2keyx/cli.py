@@ -51,6 +51,15 @@ def _build_parser() -> argparse.ArgumentParser:
         metavar="PATH",
         help="Write the conversion report (dropped/degraded elements) as JSON to PATH",
     )
+    p.add_argument(
+        "--allow-external-images",
+        action="store_true",
+        help=(
+            "Allow embedding images located outside the project directory. "
+            "By default such references are skipped and reported, so a stray "
+            "or malicious SVG cannot embed arbitrary local files into the .keyx"
+        ),
+    )
     return p
 
 
@@ -76,13 +85,18 @@ def main(argv: list[str] | None = None) -> int:
         out = src.with_suffix(".keyx")
 
     ctx = ConvertContext()
-    slides, objects = convert_deck(
-        src,
-        out,
-        with_notes=args.with_notes,
-        native_charts_and_tables=args.native_data,
-        ctx=ctx,
-    )
+    try:
+        slides, objects = convert_deck(
+            src,
+            out,
+            with_notes=args.with_notes,
+            native_charts_and_tables=args.native_data,
+            allow_external_images=args.allow_external_images,
+            ctx=ctx,
+        )
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     print(f"slides={slides} objects={objects} warnings={len(ctx.issues)} -> {out} ({os.path.getsize(out)} bytes)")
     for issue in ctx.issues:
         print(f"  warning slide {issue.slide}: [{issue.kind}] {issue.detail}", file=sys.stderr)
