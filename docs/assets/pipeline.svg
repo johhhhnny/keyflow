@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" font-family="-apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+  <rect width="1280" height="360" rx="16" fill="#0B1220"/>
+  <!-- step 1 -->
+  <rect x="48" y="88" width="320" height="184" rx="14" fill="#151F2E" stroke="#26344A"/>
+  <text x="80" y="138" font-size="15" fill="#E9A23B" font-weight="bold">输入</text>
+  <text x="80" y="178" font-size="27" fill="#F2F5F9" font-weight="bold">SVG 演示稿</text>
+  <text x="80" y="216" font-size="17" fill="#8FA1B8">ppt-master 项目目录</text>
+  <text x="80" y="244" font-size="17" fill="#8FA1B8">或任意工具产出的 SVG</text>
+  <!-- arrow -->
+  <path d="M 392 180 L 448 180" stroke="#E9A23B" stroke-width="3"/>
+  <path d="M 440 168 L 456 180 L 440 192" fill="none" stroke="#E9A23B" stroke-width="3"/>
+  <!-- step 2 -->
+  <rect x="480" y="88" width="320" height="184" rx="14" fill="#151F2E" stroke="#E9A23B"/>
+  <text x="512" y="138" font-size="15" fill="#E9A23B" font-weight="bold">转换</text>
+  <text x="512" y="178" font-size="27" fill="#F2F5F9" font-weight="bold">keyflow</text>
+  <text x="512" y="216" font-size="17" fill="#8FA1B8">路径 · 变换 · 字体度量</text>
+  <text x="512" y="244" font-size="17" fill="#8FA1B8">原生图表 / 表格映射</text>
+  <!-- arrow -->
+  <path d="M 824 180 L 880 180" stroke="#E9A23B" stroke-width="3"/>
+  <path d="M 872 168 L 888 180 L 872 192" fill="none" stroke="#E9A23B" stroke-width="3"/>
+  <!-- step 3 -->
+  <rect x="912" y="88" width="320" height="184" rx="14" fill="#151F2E" stroke="#26344A"/>
+  <text x="944" y="138" font-size="15" fill="#4ADE80" font-weight="bold">产物</text>
+  <text x="944" y="178" font-size="27" fill="#F2F5F9" font-weight="bold">原生 .keyx</text>
+  <text x="944" y="216" font-size="17" fill="#8FA1B8">文字、图表、表格</text>
+  <text x="944" y="244" font-size="17" fill="#8FA1B8">在 Keynote 里直接编辑</text>
+  <text x="48" y="324" font-size="15" fill="#5C6E86">跳过 PPTX 中转 · 基于 Apple creator-studio-doc-format · 保存前 validate_document 校验</text>
+</svg>

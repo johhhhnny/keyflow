@@ -1,7 +1,19 @@
 # KeyFlow — SVG 直转原生 Keynote（`.keyx`）
 
-把 [ppt-master](https://github.com/hugohe3/ppt-master) 生成的 `svg_output/*.svg` 直接编译成
-**Keynote 原生可编辑的 `.keyx`**（Keynote Interchange Format，Apple 官方开放格式）。
+Turn SVG slides into native, editable Apple Keynote (`.keyx`) files — no PPTX round-trip.
+First-class support for [ppt-master](https://github.com/hugohe3/ppt-master) decks.
+
+[![test](https://github.com/johhhhnny/keyflow/actions/workflows/test.yml/badge.svg)](https://github.com/johhhhnny/keyflow/actions/workflows/test.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/python-%3E%3D3.13-blue.svg)](pyproject.toml)
+
+![KeyFlow 流程：SVG 演示稿 → keyflow → 原生 .keyx](docs/assets/pipeline.svg)
+
+把 SVG 演示稿直接编译成 **Keynote 原生可编辑的 `.keyx`**
+（Keynote Interchange Format，Apple 官方开放格式）。
+输入可以是 ppt-master 项目目录（自动读取 `svg_output/` 与 `notes/`，图表/表格
+转原生对象、备注自动嵌入），也可以是任意工具产出的 SVG 目录或单个 SVG 文件。
+ppt-master 输入经过深度优化、保真度最高；其他来源的 SVG 按通用规则转换。
 
 与「SVG → PPTX → Keynote 导入」的间接路线不同，KeyFlow 基于 Apple 官方的
 `creator-studio-doc-format` 库直接构建文档，并在保存前跑官方 `validate_document` 校验。
@@ -81,6 +93,16 @@ uv run pytest -q
   ```bash
   mdfind "kMDItemCFBundleIdentifier == 'com.apple.Keynote'"
   ```
+
+### 已验证的版本组合
+
+| 组件 | 已验证 |
+| --- | --- |
+| Python | 3.13 / 3.14（CI 双版本） |
+| creator-studio-doc-format | `>=0.1.0,<0.2.0` |
+| ppt-master | 以 `svg_output/` + `notes/` 目录约定及 `data-pptx-*` 元数据为准 |
+| 通用 SVG | 任意目录/单文件；复杂 CSS、滤镜、遮罩等暂不支持 |
+| 验收环境 | macOS + Keynote（导入日志 warnings=0） |
 
 ## 让 agent 帮你装（复制粘贴即可）
 
@@ -204,7 +226,7 @@ log show --predicate 'process == "Keynote"' --last 60s --style compact | grep "A
 | 31 页研报 deck | 910 对象，57 KB | `warnings=0` |
 | 16 页研报 deck | 689 对象，38 KB | `warnings=0` |
 | 示例三页 | 17 对象，3 KB | `warnings=0` |
-| 测试套件 | 7 用例 | 全通过 |
+| 测试套件 | 8 用例 | 全通过 |
 
 ---
 
@@ -215,6 +237,7 @@ keyflow/
 ├── pyproject.toml            # 打包元数据与依赖（单一事实来源）
 ├── uv.lock                   # 锁定依赖版本
 ├── LICENSE                   # Apache-2.0
+├── docs/assets/              # README 流程图等素材
 ├── README.md
 ├── .github/workflows/test.yml# macOS CI：3.13/3.14 + 示例冒烟 + uv tool 安装冒烟
 ├── examples/minimal-deck/    # 三页示例，装完自检用
