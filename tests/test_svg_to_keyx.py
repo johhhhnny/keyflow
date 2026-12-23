@@ -291,3 +291,53 @@ def test_version_is_consistent():
     skill = (root / "skills" / "keyflow" / "SKILL.md").read_text(encoding="utf-8")
     m = re.search(r"^version:\s*(\S+)", skill, re.M)
     assert m and m.group(1) == __version__
+
+
+def test_conversion_report_records_dropped_and_degraded(tmp_path: Path):
+    svg = tmp_path / "01_mixed.svg"
+    svg.write_text(
+        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <style>.title { fill: red; }</style>
+  <defs><mask id="m"><rect x="0" y="0" width="10" height="10"/></mask></defs>
+  <mask id="m2"><rect x="0" y="0" width="10" height="10"/></mask>
+  <text x="80" y="100" font-size="24" font-style="italic">斜体标题</text>
+  <image href="missing.png" x="80" y="160" width="100" height="100"/>
+  <image href="https://example.com/a.png" x="80" y="300" width="100" height="100"/>
+</svg>""",
+        encoding="utf-8",
+    )
+    ctx = ConvertContext()
+    convert_page(ctx, svg, 1)
+    kinds = {i.kind for i in ctx.issues}
+    assert "unsupported-css" in kinds
+    assert "unsupported-element" in kinds
+    assert "unsupported-text-style" in kinds
+    assert "missing-image" in kinds
+    assert "unsupported-image" in kinds
+    assert all(i.slide == 1 for i in ctx.issues)
+    # 同一问题不重复刷屏
+    assert len(ctx.issues) == len({(i.slide, i.kind, i.detail) for i in ctx.issues})
+
+
+def test_cli_strict_and_report(tmp_path: Path):
+    svg = tmp_path / "01_warn.svg"
+    svg.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">'
+        '<text x="80" y="100" font-size="24" font-style="italic">Hi</text>'
+        "</svg>",
+        encoding="utf-8",
+    )
+    out = tmp_path / "out.keyx"
+    report = tmp_path / "report.json"
+    proc = subprocess.run(
+        [sys.executable, str(SCRIPTS_DIR / "svg_to_keyx.py"), str(svg), "-o", str(out),
+         "--strict", "--report", str(report)],
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 1
+    assert "warnings=1" in proc.stdout
+    data = json.loads(report.read_text(encoding="utf-8"))
+    assert data["slides"] == 1
+    assert data["warnings"][0]["kind"] == "unsupported-text-style"
+    assert data["warnings"][0]["slide"] == 1

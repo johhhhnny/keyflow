@@ -1,9 +1,18 @@
-"""Conversion context isolating per-document resources and warnings."""
+"""Conversion context isolating per-document resources, warnings and the conversion report."""
 
 from __future__ import annotations
 
 import warnings
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
+
+
+@dataclass
+class Issue:
+    """One dropped or degraded element, recorded for the conversion report."""
+
+    slide: int
+    kind: str
+    detail: str
 
 
 @dataclass
@@ -12,6 +21,21 @@ class ConvertContext:
 
     resources: dict[str, bytes] = field(default_factory=dict)
     warned_fonts: set[str] = field(default_factory=set)
+    issues: list[Issue] = field(default_factory=list)
+    slide_index: int = 0
+    _seen_issues: set[tuple[int, str, str]] = field(default_factory=set, repr=False)
+
+    def report(self, kind: str, detail: str, slide: int | None = None) -> None:
+        """Record a dropped/degraded element. Duplicates per slide are collapsed."""
+        entry = Issue(slide=self.slide_index if slide is None else slide, kind=kind, detail=detail)
+        key = (entry.slide, entry.kind, entry.detail)
+        if key in self._seen_issues:
+            return
+        self._seen_issues.add(key)
+        self.issues.append(entry)
+
+    def report_dicts(self) -> list[dict]:
+        return [asdict(i) for i in self.issues]
 
     def warn_font_once(self, font: str, default_k: float) -> None:
         if font not in self.warned_fonts:

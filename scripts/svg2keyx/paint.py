@@ -183,7 +183,12 @@ def add_resource(ctx: ConvertContext, href: str | None, base_dir: str) -> str | 
     else:
         path = href if os.path.isabs(href) else os.path.join(base_dir, href)
         path = urllib.parse.unquote(path)
+        if href.startswith(("http://", "https://")):
+            ctx.report("unsupported-image", f"外链图片暂不支持，已跳过：{href}")
+            warnings.warn(f"外链图片暂不支持，已跳过：{href}")
+            return None
         if not os.path.exists(path):
+            ctx.report("missing-image", f"图片文件不存在，已跳过：{href}")
             warnings.warn(f"图片文件不存在，已跳过：{href}")
             return None
         with open(path, "rb") as fh:

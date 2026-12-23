@@ -52,6 +52,7 @@ KeyFlow 是为 agent 时代设计的使用方式——你不用敲命令，
 
 ```bash
 uv tool install --from "git+https://github.com/johhhhnny/keyflow.git" keyflow-svg
+keyflow --version    # keyflow 0.7.1
 ```
 
 **转换**：
@@ -157,7 +158,7 @@ Python 3.13 以上（uv 会自动准备，不用自己装）；看效果需要 m
 ```bash
 git clone https://github.com/johhhhnny/keyflow.git && cd keyflow
 uv sync --extra dev --python 3.14
-uv run pytest -q   # 8 个用例；CI 只在 macOS 上跑（依赖系统字体与 Keynote 行为）
+uv run pytest -q   # 10 个用例；CI 只在 macOS 上跑（依赖系统字体与 Keynote 行为）
 ```
 
 旧入口 `scripts/svg_to_keyx.py` 保留为薄壳，内部转调 `svg2keyx.cli`。

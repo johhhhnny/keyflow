@@ -7,18 +7,20 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 from pathlib import Path
 
 from . import __version__, convert_deck
+from .context import ConvertContext
 from .fonts import has_real_metrics
 
 
 def _build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="keyflow",
-        description="Convert ppt-master SVG project / directory / file into a native .keyx deck.",
+        description="Convert SVG slides (ppt-master project, SVG directory or file) into a native .keyx deck.",
     )
     p.add_argument("source", help="ppt-master project directory, svg_output directory, or single .svg file")
     p.add_argument("output", nargs="?", help="Output .keyx path (optional if -o is provided or source is a project dir)")
@@ -38,6 +40,16 @@ def _build_parser() -> argparse.ArgumentParser:
         dest="native_data",
         action="store_false",
         help="Always render SVG fallback graphics instead of native charts/tables",
+    )
+    p.add_argument(
+        "--strict",
+        action="store_true",
+        help="Exit non-zero if any element was dropped or degraded (see conversion report)",
+    )
+    p.add_argument(
+        "--report",
+        metavar="PATH",
+        help="Write the conversion report (dropped/degraded elements) as JSON to PATH",
     )
     return p
 
@@ -63,13 +75,31 @@ def main(argv: list[str] | None = None) -> int:
     else:
         out = src.with_suffix(".keyx")
 
+    ctx = ConvertContext()
     slides, objects = convert_deck(
         src,
         out,
         with_notes=args.with_notes,
         native_charts_and_tables=args.native_data,
+        ctx=ctx,
     )
-    print(f"slides={slides} objects={objects} -> {out} ({os.path.getsize(out)} bytes)")
+    print(f"slides={slides} objects={objects} warnings={len(ctx.issues)} -> {out} ({os.path.getsize(out)} bytes)")
+    for issue in ctx.issues:
+        print(f"  warning slide {issue.slide}: [{issue.kind}] {issue.detail}", file=sys.stderr)
+    if args.report:
+        report_path = Path(args.report).resolve()
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_text(
+            json.dumps(
+                {"slides": slides, "objects": objects, "warnings": ctx.report_dicts()},
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+    if args.strict and ctx.issues:
+        print(f"strict mode: {len(ctx.issues)} warning(s), failing", file=sys.stderr)
+        return 1
     return 0
 
 
