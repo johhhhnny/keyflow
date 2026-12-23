@@ -113,9 +113,12 @@ Up front, so there are no surprises:
 - **Complex SVG effects aren't supported yet**: filters, masks and CSS-class
   styling may be skipped. ppt-master output is unaffected; for decks from
   other sources, give the result a quick visual pass.
-- **Fonts**: text is laid out with real font metrics (PingFang SC by default
-  for Chinese). If a deck uses a font your Mac doesn't have, positions may
-  shift slightly.
+- **Only images inside the project directory are embedded.** References to
+  images outside it are skipped by default and listed in the conversion
+  report, so a deck from an unknown source can't embed other local files
+  into the `.keyx`; pass `--allow-external-images` if you really need them.
+  SVGs with ENTITY declarations are rejected outright (entity-expansion
+  protection).
 
 ## FAQ
 
@@ -177,7 +180,7 @@ Python 3.13+ (uv prepares it for you) and, to view results, macOS + Keynote.
 ```bash
 git clone https://github.com/johhhhnny/keyflow.git && cd keyflow
 uv sync --extra dev --python 3.14
-uv run pytest -q   # 10 cases; CI is macOS-only (system fonts + Keynote behavior)
+uv run pytest -q   # 13 cases; CI is macOS-only (system fonts + Keynote behavior)
 ```
 
 The legacy `scripts/svg_to_keyx.py` entry point is a thin wrapper around

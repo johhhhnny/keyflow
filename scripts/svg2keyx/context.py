@@ -23,6 +23,10 @@ class ConvertContext:
     warned_fonts: set[str] = field(default_factory=set)
     issues: list[Issue] = field(default_factory=list)
     slide_index: int = 0
+    # 图片路径安全边界：默认只允许嵌入 project_root 之内的本地图片。
+    # project_root 为 None 时由 convert_deck / convert_page 按输入路径填充。
+    project_root: str | None = None
+    allow_external_images: bool = False
     _seen_issues: set[tuple[int, str, str]] = field(default_factory=set, repr=False)
 
     def report(self, kind: str, detail: str, slide: int | None = None) -> None:
