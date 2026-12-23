@@ -27,15 +27,25 @@ other tool — ppt-master input is deeply optimized and gives the highest fideli
 ## Quick start: send this to your agent
 
 KeyFlow is designed to be used through an agent — no commands to type.
-Send the paragraph below to your agent (Claude Code, Codex, Hermes, …)
-and it will install the tool, run the conversion and report back:
+Installing and using it each take one paragraph, sent to your agent
+(Claude Code, Codex, Hermes, …).
+
+**Step 1, install** (once):
 
 ```text
-Please install KeyFlow and convert my deck into a Keynote file:
-install it with uv tool install --from "git+https://github.com/johhhhnny/keyflow.git" keyflow-svg,
-verify with keyflow --version, then convert <my project directory> to .keyx
-and tell me the output path and result (slides, objects).
-If anything fails, paste the full error and do not skip verification.
+Please install KeyFlow (a tool that converts SVG slides into native,
+editable Keynote .keyx files): install it with
+uv tool install --from "git+https://github.com/johhhhnny/keyflow.git" keyflow-svg,
+then run keyflow --version to verify and report the actual output.
+If it fails, paste the full error and do not skip verification.
+```
+
+**Step 2, use it** (send this for each conversion):
+
+```text
+Please use keyflow to convert <my project directory> into a Keynote .keyx
+file, and tell me the output path and result (slides, objects).
+If it fails, paste the full error.
 ```
 
 Replace `<my project directory>` with your ppt-master project or SVG

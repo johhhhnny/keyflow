@@ -21,17 +21,24 @@
 - 拿到一份 SVG 版幻灯片，不想先转 PPTX 再导入 Keynote、忍受格式跑偏的人
 - 希望 AI 生成的稿子交付后还能自己动手改字、改数字的人
 
-## 快速开始：把这句话发给你的 agent
+## 快速开始：把话发给你的 agent
 
-KeyFlow 是为 agent 时代设计的使用方式——你不用敲命令，把下面这段话
-发给你的 agent（Claude Code、Codex、Hermes 等），它会装好工具、
-完成转换并向你回报结果：
+KeyFlow 是为 agent 时代设计的使用方式——你不用敲命令，
+安装和使用各有一段话，发给你的 agent（Claude Code、Codex、Hermes 等）即可。
+
+**第一步，安装**（只需一次）：
 
 ```text
-请帮我安装 KeyFlow，并把我的演示稿转成 Keynote 文件：
-先用 uv tool install --from "git+https://github.com/johhhhnny/keyflow.git" keyflow-svg 安装，
-运行 keyflow --version 验证装好；然后把 <我的项目目录> 转成 .keyx，
-告诉我产物路径和转换结果（页数、对象数）。失败时贴完整报错，不要跳过验证。
+请帮我安装 KeyFlow（把 SVG 演示转成 Keynote 原生可编辑 .keyx 的工具）：
+用 uv tool install --from "git+https://github.com/johhhhnny/keyflow.git" keyflow-svg 安装，
+装完运行 keyflow --version 验证，并把实际输出报给我；失败时贴完整报错，不要跳过验证。
+```
+
+**第二步，使用**（每次转换发这一段）：
+
+```text
+请用 keyflow 把 <我的项目目录> 转成 Keynote 的 .keyx 文件，
+告诉我产物路径和转换结果（页数、对象数）；失败时贴完整报错。
 ```
 
 把 `<我的项目目录>` 换成你的 ppt-master 项目或 SVG 目录即可。
