@@ -293,7 +293,10 @@ def convert_page(
     native_charts_and_tables: bool = True,
 ) -> tuple[float, float, list[SlideObject], Fill | None]:
     """Convert a single SVG file into (width, height, contents, background_fill)."""
+    ctx.slide_index = slide_index
     root = ET.parse(svg_path).getroot()
+    if any(_tag_name(el) == "style" for el in root.iter()):
+        ctx.report("unsupported-css", "<style> 中的 CSS 类样式暂不支持，已忽略")
     vb = (root.get("viewBox") or "0 0 1280 720").replace(",", " ").split()
     w, h = float(vb[2]), float(vb[3])
     root_font = root.get("font-family")
@@ -338,11 +341,13 @@ def convert_page(
                             if native_obj is not None:
                                 contents.append(native_obj)
                                 continue
+                            ctx.report("native-fallback", "原生表格转换失败，已回退为矢量图形")
                         else:
                             native_objs = convert_native_chart(el, payload, el_m)
                             if native_objs is not None:
                                 contents.extend(native_objs)
                                 continue
+                            ctx.report("native-fallback", "原生图表转换失败，已回退为矢量图形")
 
                 nxt = dict(inherit)
                 for attr, key, is_num in (
@@ -386,6 +391,11 @@ def convert_page(
                 continue
 
             if tag in SKIP_TAGS or not tag:
+                if tag in ("mask", "filter", "foreignObject", "a", "animate", "animateTransform", "set"):
+                    ctx.report("unsupported-element", f"<{tag}> 暂不支持，已跳过")
+                continue
+            if tag not in ("rect", "circle", "ellipse", "line", "polygon", "polyline", "path", "image", "text"):
+                ctx.report("unsupported-element", f"<{tag}> 暂不支持，已跳过")
                 continue
             emit(el, tag, op_parent, inherit, el_m)
 
@@ -532,6 +542,7 @@ def convert_deck(
     *,
     with_notes: bool = True,
     native_charts_and_tables: bool = True,
+    ctx: ConvertContext | None = None,
 ) -> tuple[int, int]:
     """Convert a ppt-master project dir, SVG dir, or single SVG file to .keyx."""
     src = Path(src_path).resolve()
@@ -550,7 +561,8 @@ def convert_deck(
     else:
         raise FileNotFoundError(f"输入路径不存在: {src}")
 
-    ctx = ConvertContext()
+    if ctx is None:
+        ctx = ConvertContext()
     pages = [
         (
             svg_file.stem,

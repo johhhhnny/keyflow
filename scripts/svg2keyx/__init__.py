@@ -1,7 +1,7 @@
 """Lightweight SVG -> .keyx converter built on creator-studio-doc-format."""
 
-from .context import ConvertContext
+from .context import ConvertContext, Issue
 from .converter import convert_deck, convert_page
 
 __version__ = "0.7.1"
-__all__ = ["ConvertContext", "__version__", "convert_deck", "convert_page"]
+__all__ = ["ConvertContext", "Issue", "__version__", "convert_deck", "convert_page"]

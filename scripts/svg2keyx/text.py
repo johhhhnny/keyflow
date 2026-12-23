@@ -139,6 +139,10 @@ def emit_text(
     f_attr = get_attr(el, "fill", style_map) or inherit.get("fill") or "#000000"
     base_fill = None if f_attr == "none" else with_alpha(parse_color(f_attr), base_fop)
     anchor = get_attr(el, "text-anchor", style_map) or "start"
+    if (get_attr(el, "font-style", style_map) or "").strip().lower() in ("italic", "oblique"):
+        ctx.report("unsupported-text-style", "斜体暂不支持，已按正体输出")
+    if "underline" in (get_attr(el, "text-decoration", style_map) or ""):
+        ctx.report("unsupported-text-style", "下划线暂不支持，已忽略")
 
     cur_x = _num_val(el.get("x"))
     cur_y = _num_val(el.get("y"))
@@ -183,6 +187,10 @@ def emit_text(
             cur_y += _num_val(child.get("dy"))
             line_y = cur_y
 
+        if (get_attr(child, "font-style", cstyle) or "").strip().lower() in ("italic", "oblique"):
+            ctx.report("unsupported-text-style", "斜体暂不支持，已按正体输出")
+        if "underline" in (get_attr(child, "text-decoration", cstyle) or ""):
+            ctx.report("unsupported-text-style", "下划线暂不支持，已忽略")
         txt = "".join(child.itertext())
         if txt:
             cf_raw = get_attr(child, "font-family", cstyle)
