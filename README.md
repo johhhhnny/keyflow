@@ -1,5 +1,7 @@
 # KeyFlow — SVG 直转原生 Keynote（`.keyx`）
 
+中文 | [English](README.en.md)
+
 Turn SVG slides into native, editable Apple Keynote (`.keyx`) files — no PPTX round-trip.
 First-class support for [ppt-master](https://github.com/hugohe3/ppt-master) decks.
 
@@ -200,7 +202,8 @@ keyflow/
 ├── uv.lock                   # 锁定依赖版本
 ├── LICENSE                   # Apache-2.0
 ├── docs/assets/              # README 流程图等素材
-├── README.md
+├── README.md                 # 中文说明
+├── README.en.md              # 英文说明
 ├── .github/workflows/test.yml# macOS CI：3.13/3.14 + 示例冒烟 + uv tool 安装冒烟
 ├── examples/minimal-deck/    # 三页示例，装完自检用
 ├── skills/keyflow/SKILL.md   # agent 技能定义
