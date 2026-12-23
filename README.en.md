@@ -24,34 +24,40 @@ other tool — ppt-master input is deeply optimized and gives the highest fideli
   "convert to PPTX, then import into Keynote"
 - You want AI-generated decks you can still fix by hand — words, numbers, all of it
 
-## Quick start
+## Quick start: send this to your agent
 
-**1. Install** (you'll need [uv](https://docs.astral.sh/uv/) first; one command,
-your system Python stays untouched):
+KeyFlow is designed to be used through an agent — no commands to type.
+Send the paragraph below to your agent (Claude Code, Codex, Hermes, …)
+and it will install the tool, run the conversion and report back:
+
+```text
+Please install KeyFlow and convert my deck into a Keynote file:
+install it with uv tool install --from "git+https://github.com/johhhhnny/keyflow.git" keyflow-svg,
+verify with keyflow --version, then convert <my project directory> to .keyx
+and tell me the output path and result (slides, objects).
+If anything fails, paste the full error and do not skip verification.
+```
+
+Replace `<my project directory>` with your ppt-master project or SVG
+directory. When it's done, open the result in Keynote and edit away.
+
+## Advanced: command-line usage
+
+Prefer doing it yourself? KeyFlow is also a plain command-line tool.
+
+**Install** (needs [uv](https://docs.astral.sh/uv/) first; your system
+Python stays untouched):
 
 ```bash
 uv tool install --from "git+https://github.com/johhhhnny/keyflow.git" keyflow-svg
 ```
 
-**2. Convert** by pointing it at your project directory:
-
-```bash
-keyflow /path/to/ppt_project
-# output lands in /path/to/ppt_project/exports/
-```
-
-**3. Open** the generated `.keyx` in Keynote and edit away.
-
-> Don't want to type commands? Send your agent this sentence: Install KeyFlow
-> with `uv tool install --from "git+https://github.com/johhhhnny/keyflow.git" keyflow-svg`,
-> then run `keyflow --version` to verify and report the actual output;
-> if it fails, paste the full error and do not skip verification.
-
-## Two ways to use it
+**Convert**:
 
 ```bash
 # ppt-master project: reads svg_output/ and notes/ automatically,
-# charts/tables become native objects, notes are embedded
+# charts/tables become native objects, notes are embedded;
+# output lands in the project's exports/
 keyflow /path/to/ppt_project
 
 # Any SVG directory, or a single SVG file

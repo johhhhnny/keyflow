@@ -21,33 +21,37 @@
 - 拿到一份 SVG 版幻灯片，不想先转 PPTX 再导入 Keynote、忍受格式跑偏的人
 - 希望 AI 生成的稿子交付后还能自己动手改字、改数字的人
 
-## 快速开始
+## 快速开始：把这句话发给你的 agent
 
-**1. 安装**（需要先有 [uv](https://docs.astral.sh/uv/)，一条命令搞定，不碰系统 Python）：
+KeyFlow 是为 agent 时代设计的使用方式——你不用敲命令，把下面这段话
+发给你的 agent（Claude Code、Codex、Hermes 等），它会装好工具、
+完成转换并向你回报结果：
+
+```text
+请帮我安装 KeyFlow，并把我的演示稿转成 Keynote 文件：
+先用 uv tool install --from "git+https://github.com/johhhhnny/keyflow.git" keyflow-svg 安装，
+运行 keyflow --version 验证装好；然后把 <我的项目目录> 转成 .keyx，
+告诉我产物路径和转换结果（页数、对象数）。失败时贴完整报错，不要跳过验证。
+```
+
+把 `<我的项目目录>` 换成你的 ppt-master 项目或 SVG 目录即可。
+转换完成后，用 Keynote 打开产物就能直接编辑。
+
+## 进阶：命令行用法
+
+想自己动手的话，KeyFlow 也是一个普通的命令行工具。
+
+**安装**（需要先有 [uv](https://docs.astral.sh/uv/)，不碰系统 Python）：
 
 ```bash
 uv tool install --from "git+https://github.com/johhhhnny/keyflow.git" keyflow-svg
 ```
 
-**2. 转换**，把你的项目目录交给它：
-
-```bash
-keyflow /path/to/ppt_project
-# 产物在 /path/to/ppt_project/exports/ 下
-```
-
-**3. 打开**：用 Keynote 打开生成的 `.keyx` 文件，就可以直接编辑了。
-
-> 不想自己敲命令？把这句话发给你的 agent 即可：请用
-> `uv tool install --from "git+https://github.com/johhhhnny/keyflow.git" keyflow-svg`
-> 安装 KeyFlow，装完运行 `keyflow --version` 验证并把实际输出报给我，
-> 失败时贴完整报错、不要跳过验证。
-
-## 两种用法
+**转换**：
 
 ```bash
 # ppt-master 项目目录：自动读取 svg_output/ 与 notes/，
-# 图表/表格转成原生对象，备注自动嵌入
+# 图表/表格转成原生对象，备注自动嵌入；产物在项目 exports/ 下
 keyflow /path/to/ppt_project
 
 # 任意 SVG 目录，或单个 SVG 文件
