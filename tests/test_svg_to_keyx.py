@@ -432,3 +432,81 @@ def test_svg_with_entity_declaration_is_rejected(tmp_path: Path):
     assert proc.returncode == 2
     assert "ENTITY" in proc.stderr
     assert "Traceback" not in proc.stderr
+
+
+def _runs_of(contents):
+    return [c.run for tb in contents for p in tb.object.textbox.text.paragraphs for c in p.contents]
+
+
+def test_nested_tspan_run_style_wins_over_outer_defaults(tmp_path: Path):
+    # ppt-master canonical authoring: real style on the innermost tspan,
+    # outer <text> carries 20px near-black defaults.
+    svg = tmp_path / "01_cover.svg"
+    svg.write_text(
+        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Arial, Microsoft YaHei">
+  <rect width="1280" height="720" fill="#14213D"/>
+  <g id="cover-copy">
+    <text x="72" y="250" font-size="20" fill="#1A1917"><tspan x="72" dy="0"><tspan fill="#FFFFFF" font-weight="bold" font-size="64">SVG 直转原生 Keynote</tspan></tspan></text>
+  </g>
+</svg>""",
+        encoding="utf-8",
+    )
+    _, _, contents, _ = convert_page(ConvertContext(), svg, 1)
+    runs = _runs_of(contents)
+    assert len(runs) == 1
+    run = runs[0]
+    assert run.string == "SVG 直转原生 Keynote"
+    assert run.style.font_size.get() == pytest.approx(64.0)
+    assert run.style.bold.get() is True
+    rgba = run.style.character_fill.get().color.rgba
+    assert (rgba.red, rgba.green, rgba.blue) == (pytest.approx(1.0),) * 3
+    # Textbox is sized from the real 64px run, not the 20px outer default,
+    # so the title is not squeezed into wrapping.
+    tb = contents[-1].object.textbox
+    assert tb.geometry.size.height > 64.0
+    assert tb.geometry.size.width > 500.0
+
+
+def test_mixed_runs_on_one_line_keep_own_styles(tmp_path: Path):
+    svg = tmp_path / "01_mixed.svg"
+    svg.write_text(
+        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <text x="72" y="200" font-size="20" fill="#1A1917"><tspan x="72" dy="0"><tspan fill="#F59E0B" font-weight="bold" font-size="40">KEY</tspan><tspan fill="#FFFFFF" font-size="24">FLOW</tspan></tspan><tspan fill="#5B6472" font-size="18"> tail</tspan></text>
+</svg>""",
+        encoding="utf-8",
+    )
+    _, _, contents, _ = convert_page(ConvertContext(), svg, 1)
+    runs = _runs_of(contents)
+    assert [r.string for r in runs] == ["KEY", "FLOW", " tail"]
+    assert runs[0].style.font_size.get() == pytest.approx(40.0)
+    assert runs[0].style.bold.get() is True
+    amber = runs[0].style.character_fill.get().color.rgba
+    assert amber.red == pytest.approx(0xF5 / 255, abs=0.01)
+    assert runs[1].style.font_size.get() == pytest.approx(24.0)
+    assert not runs[1].style.bold.get()
+    white = runs[1].style.character_fill.get().color.rgba
+    assert (white.red, white.green, white.blue) == (pytest.approx(1.0),) * 3
+    assert runs[2].style.font_size.get() == pytest.approx(18.0)
+
+
+def test_outer_text_style_still_applies_without_inner_tspan(tmp_path: Path):
+    # Legacy authoring with the style on <text> itself must not regress,
+    # and an inner font-weight="normal" overrides an outer bold.
+    svg = tmp_path / "01_legacy.svg"
+    svg.write_text(
+        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <g fill="#FFFFFF" font-size="32" font-weight="bold">
+    <text x="72" y="200">Plain<tspan font-weight="normal" font-size="20"> small</tspan></text>
+  </g>
+</svg>""",
+        encoding="utf-8",
+    )
+    _, _, contents, _ = convert_page(ConvertContext(), svg, 1)
+    runs = _runs_of(contents)
+    assert [r.string for r in runs] == ["Plain", " small"]
+    assert runs[0].style.font_size.get() == pytest.approx(32.0)
+    assert runs[0].style.bold.get() is True
+    rgba = runs[0].style.character_fill.get().color.rgba
+    assert (rgba.red, rgba.green, rgba.blue) == (pytest.approx(1.0),) * 3
+    assert runs[1].style.font_size.get() == pytest.approx(20.0)
+    assert not runs[1].style.bold.get()

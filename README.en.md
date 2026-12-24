@@ -180,7 +180,7 @@ Python 3.13+ (uv prepares it for you) and, to view results, macOS + Keynote.
 ```bash
 git clone https://github.com/johhhhnny/keyflow.git && cd keyflow
 uv sync --extra dev --python 3.14
-uv run pytest -q   # 13 cases; CI is macOS-only (system fonts + Keynote behavior)
+uv run pytest -q   # 16 cases; CI is macOS-only (system fonts + Keynote behavior)
 ```
 
 The legacy `scripts/svg_to_keyx.py` entry point is a thin wrapper around
