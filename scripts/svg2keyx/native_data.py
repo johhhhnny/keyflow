@@ -133,6 +133,29 @@ def _resolve_bounds(group_el: Any, payload: dict[str, Any], matrix: Matrix) -> t
     return (min(x1, x2), min(y1, y2), max(1.0, abs(x2 - x1)), max(1.0, abs(y2 - y1)))
 
 
+def _axis_bound(value: Any) -> ChartDataValue | None:
+    """Wrap a ppt-master axis bound (``axes.value.minimum/maximum``) for .keyx.
+
+    ppt-master emits plain numbers (e.g. ``0.0`` / ``1000.0``), but
+    ``ChartValueAxis.min/max`` require ``ChartDataValue`` objects. Accept
+    numbers and numeric strings; anything else (null, bool, non-finite,
+    unparseable) means "no bound" and Keynote scales the axis itself.
+    """
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, dict):
+        value = value.get("number")
+        if isinstance(value, bool) or value is None:
+            return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if number != number or number in (float("inf"), float("-inf")):
+        return None
+    return ChartDataValue(number=number)
+
+
 def _cell_text(cell: Any) -> str:
     if isinstance(cell, str):
         return cell
@@ -501,8 +524,11 @@ def convert_native_chart(group_el: Any, payload: dict[str, Any], matrix: Matrix)
     show_val_ticks = bool(val_axis_cfg.get("show_major_tickmarks", show_val_labels))
     show_cat_labels = bool(cat_axis_cfg.get("show_labels", True))
     show_cat_ticks = bool(cat_axis_cfg.get("show_major_tickmarks", show_cat_labels))
-    val_min = val_axis_cfg.get("minimum")
-    val_max = val_axis_cfg.get("maximum")
+    val_min = _axis_bound(val_axis_cfg.get("minimum"))
+    val_max = _axis_bound(val_axis_cfg.get("maximum"))
+    if val_min is not None and val_max is not None and val_min.number >= val_max.number:
+        # An inverted/empty range is invalid in Keynote; let it auto-scale.
+        val_min = val_max = None
 
     # Support per-bar point_colors on single-series column/bar by splitting into stacked series
     has_distinct_point_colors = False
@@ -666,8 +692,8 @@ def convert_native_chart(group_el: Any, payload: dict[str, Any], matrix: Matrix)
             show_labels=show_val_labels,
             show_major_tickmarks=show_val_ticks,
             show_major_gridlines=show_val_grid,
-            min=float(val_min) if val_min is not None else None,
-            max=float(val_max) if val_max is not None else None,
+            min=val_min,
+            max=val_max,
         )
     else:
         kwargs["category_axis"] = ChartCategoryAxis(
@@ -683,8 +709,8 @@ def convert_native_chart(group_el: Any, payload: dict[str, Any], matrix: Matrix)
             show_labels=show_val_labels,
             show_major_tickmarks=show_val_ticks,
             show_major_gridlines=show_val_grid,
-            min=float(val_min) if val_min is not None else None,
-            max=float(val_max) if val_max is not None else None,
+            min=val_min,
+            max=val_max,
         )
 
     inner_chart = model_cls(**kwargs)
