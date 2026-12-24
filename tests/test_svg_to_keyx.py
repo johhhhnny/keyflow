@@ -435,7 +435,13 @@ def test_svg_with_entity_declaration_is_rejected(tmp_path: Path):
 
 
 def _runs_of(contents):
-    return [c.run for tb in contents for p in tb.object.textbox.text.paragraphs for c in p.contents]
+    return [
+        c.run
+        for tb in contents
+        if tb.object.textbox is not None
+        for p in tb.object.textbox.text.paragraphs
+        for c in p.contents
+    ]
 
 
 def test_nested_tspan_run_style_wins_over_outer_defaults(tmp_path: Path):
