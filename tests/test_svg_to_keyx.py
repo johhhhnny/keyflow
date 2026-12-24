@@ -10,7 +10,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
-from creator_studio_doc_format.core import KeyxDocument
+from creator_studio_doc_format.core import KeyxDocument, LineEnd
 
 SCRIPTS_DIR = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS_DIR))
@@ -538,7 +538,11 @@ def test_bold_all_caps_textbox_is_wide_enough_not_to_wrap(tmp_path: Path):
 
 def test_marker_end_arrowhead_is_emitted(tmp_path: Path):
     # Evidence: pipeline arrows (ppt-master marker def + marker-end on a
-    # line) lost their arrowheads; only the shaft survived.
+    # line) first lost their arrowheads entirely; the separate-triangle
+    # fix then rendered a 10px head (markerWidth 2.5 * strokeWidth 4)
+    # that looked lost next to the 4px shaft in Keynote. An arrowed line
+    # must be ONE native line shape whose head/tail decoration Keynote
+    # proportions to the stroke width.
     svg = tmp_path / "04_pipeline.svg"
     svg.write_text(
         """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
@@ -556,18 +560,52 @@ def test_marker_end_arrowhead_is_emitted(tmp_path: Path):
     ctx = ConvertContext()
     _, _, contents, _ = convert_page(ctx, svg, 1)
     shapes = [c.object.shape for c in contents if c.object.shape is not None]
-    # background rect + 2 shafts + 3 arrowheads
-    assert len(shapes) == 6
-    heads = shapes[2:3] + shapes[4:6]
-    for head, tip_x in zip(heads, (470.0, 810.0, 878.0), strict=True):
-        geo = head.geometry
-        # markerWidth 2.5 * strokeWidth 4 = 10px arrowhead, tip at endpoint
-        assert geo.size.width == pytest.approx(10.0, abs=0.6)
-        assert geo.size.height == pytest.approx(10.0, abs=0.6)
-        assert geo.position.y == pytest.approx(345.0, abs=0.6)
-        tip_edges = (geo.position.x, geo.position.x + geo.size.width)
-        assert min(abs(e - tip_x) for e in tip_edges) < 0.6
-        rgba = head.fill.color.rgba
+    # background rect + 2 single-object arrowed lines, no loose triangles
+    assert len(shapes) == 3
+    first, second = shapes[1], shapes[2]
+    assert first.head == LineEnd.FILLED_ARROW
+    assert first.tail == LineEnd.NONE
+    assert second.head == LineEnd.FILLED_ARROW
+    assert second.tail == LineEnd.FILLED_ARROW
+    for line, x1, x2 in ((first, 402.0, 470.0), (second, 810.0, 878.0)):
+        # open straight path, stroke carries the shaft colour/width
+        assert "Z" not in line.path.bezier.path
+        assert line.stroke.line.width == pytest.approx(4.0)
+        rgba = line.stroke.line.color.rgba
         assert rgba.red == pytest.approx(0xF5 / 255, abs=0.01)
         assert rgba.green == pytest.approx(0x9E / 255, abs=0.01)
+        geo = line.geometry
+        assert geo.position.x == pytest.approx(x1 - 2.0, abs=0.6)
+        assert geo.position.x + geo.size.width == pytest.approx(x2 + 2.0, abs=0.6)
+        assert geo.position.y + geo.size.height / 2 == pytest.approx(350.0, abs=0.6)
+    assert not ctx.issues
+
+
+def test_marker_mid_falls_back_to_separate_arrowhead(tmp_path: Path):
+    # marker-mid has no native line-end equivalent: the end marker still
+    # becomes a native head decoration, the mid marker is emitted as a
+    # separate triangle sized by the SVG marker viewport.
+    svg = tmp_path / "mid.svg"
+    svg.write_text(
+        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <defs>
+    <marker id="m" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="2.5" markerHeight="2.5" orient="auto" markerUnits="strokeWidth">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#F59E0B" />
+    </marker>
+  </defs>
+  <rect width="1280" height="720" fill="#FAFAF7"/>
+  <polyline points="100,350 300,350 500,350" fill="none" stroke="#F59E0B" stroke-width="4" marker-mid="url(#m)" marker-end="url(#m)" />
+</svg>""",
+        encoding="utf-8",
+    )
+    ctx = ConvertContext()
+    _, _, contents, _ = convert_page(ctx, svg, 1)
+    shapes = [c.object.shape for c in contents if c.object.shape is not None]
+    # background rect + open polyline + 1 separate mid arrowhead
+    assert len(shapes) == 3
+    assert shapes[1].head == LineEnd.FILLED_ARROW
+    assert "Z" not in shapes[1].path.bezier.path
+    mid = shapes[2]
+    assert mid.geometry.size.width == pytest.approx(10.0, abs=0.6)
+    assert mid.geometry.position.x + mid.geometry.size.width == pytest.approx(300.0, abs=0.6)
     assert not ctx.issues
