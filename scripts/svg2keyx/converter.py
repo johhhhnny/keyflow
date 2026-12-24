@@ -38,6 +38,7 @@ from creator_studio_doc_format.core import Path as ShapePath
 from creator_studio_doc_format.validation import validate_document
 
 from .context import ConvertContext
+from .errors import KeyflowError
 from .native_data import convert_native_chart, convert_native_table, extract_json_metadata
 from .notes import discover_notes
 from .paint import (
@@ -298,14 +299,26 @@ def _parse_svg(svg_path: str | os.PathLike[str]) -> ET.Element:
     ENTITY declarations, so refuse the file with a plain-language error
     instead of trying to parse it safely.
     """
-    data = Path(svg_path).read_bytes()
+    try:
+        data = Path(svg_path).read_bytes()
+    except OSError as exc:
+        raise KeyflowError(
+            f"cannot read SVG file: {svg_path} ({exc.strerror or exc})",
+            hint="check the file exists and is readable, then retry",
+        ) from exc
     # 注释/CDATA 里出现 "<!ENTITY" 只是文本，不算声明，先剔掉再扫描。
     if _ENTITY_DECL_RE.search(_XML_COMMENT_OR_CDATA_RE.sub(b"", data)):
-        raise ValueError(
-            f"拒绝解析含 ENTITY 实体声明的 SVG（防实体膨胀攻击）: {svg_path}；"
-            "请移除 DOCTYPE 中的实体声明后重试"
+        raise KeyflowError(
+            f"refusing to parse SVG with ENTITY declarations (entity-expansion protection): {svg_path}",
+            hint="remove the ENTITY declarations from the DOCTYPE and retry",
         )
-    return ET.fromstring(data)
+    try:
+        return ET.fromstring(data)
+    except ET.ParseError as exc:
+        raise KeyflowError(
+            f"cannot parse SVG as XML: {svg_path} ({exc})",
+            hint="fix the XML syntax error in this file (the position above points at it) and retry",
+        ) from exc
 
 
 def convert_page(
@@ -323,8 +336,21 @@ def convert_page(
     root = _parse_svg(svg_path)
     if any(_tag_name(el) == "style" for el in root.iter()):
         ctx.report("unsupported-css", "<style> 中的 CSS 类样式暂不支持，已忽略")
-    vb = (root.get("viewBox") or "0 0 1280 720").replace(",", " ").split()
-    w, h = float(vb[2]), float(vb[3])
+    raw_vb = root.get("viewBox")
+    if raw_vb is None:
+        # 通用 SVG 可能没有 viewBox：不报错，记入报告并按 1280x720 兜底。
+        ctx.report("missing-viewbox", "SVG has no viewBox; assuming a 1280x720 slide")
+        raw_vb = "0 0 1280 720"
+    vb = raw_vb.replace(",", " ").split()
+    try:
+        w, h = float(vb[2]), float(vb[3])
+        if len(vb) != 4 or w <= 0 or h <= 0:
+            raise ValueError
+    except (IndexError, ValueError):
+        raise KeyflowError(
+            f"malformed viewBox {raw_vb!r} in {svg_path}",
+            hint='viewBox should look like viewBox="0 0 1280 720" (min-x min-y width height)',
+        ) from None
     root_font = root.get("font-family")
     base_dir = os.path.dirname(os.path.abspath(svg_path))
     grads = collect_gradients(root)
@@ -580,19 +606,40 @@ def convert_deck(
     """
     src = Path(src_path).resolve()
     out = Path(out_keyx).resolve()
-    out.parent.mkdir(parents=True, exist_ok=True)
 
     if src.is_dir():
         svg_dir = src / "svg_output" if (src / "svg_output").is_dir() else src
         svg_files = sorted(p for p in svg_dir.iterdir() if p.is_file() and p.suffix.lower() == ".svg")
         if not svg_files:
-            raise FileNotFoundError(f"未在目录中找到任何 .svg 文件: {svg_dir}")
+            raise KeyflowError(
+                f"no .svg files found in directory: {svg_dir}",
+                hint="point keyflow at a ppt-master project dir (with svg_output/), "
+                "a directory of .svg files, or a single .svg file",
+            )
         notes_map = discover_notes(src, svg_files) if with_notes else {}
     elif src.is_file():
+        if src.suffix.lower() != ".svg":
+            raise KeyflowError(
+                f"input file is not an .svg file: {src}",
+                hint="pass a .svg file, a directory of .svg files, or a ppt-master project dir",
+            )
         svg_files = [src]
         notes_map = {}
     else:
-        raise FileNotFoundError(f"输入路径不存在: {src}")
+        raise KeyflowError(
+            f"input path does not exist: {src}",
+            hint="check the path for typos; it should be a ppt-master project dir, "
+            "a directory of .svg files, or a single .svg file",
+        )
+
+    # 输入校验通过后才建输出目录，避免报错时留下空目录。
+    try:
+        out.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise KeyflowError(
+            f"cannot create output directory: {out.parent} ({exc.strerror or exc})",
+            hint="choose an output path in a writable directory with -o",
+        ) from exc
 
     if ctx is None:
         ctx = ConvertContext()
@@ -634,5 +681,11 @@ def convert_deck(
             slides=slides,
         ),
     )
-    doc.save(str(out), pre_save_hooks=[validate_document])
+    try:
+        doc.save(str(out), pre_save_hooks=[validate_document])
+    except OSError as exc:
+        raise KeyflowError(
+            f"cannot write output file: {out} ({exc.strerror or exc})",
+            hint="check the output directory is writable (and the file is not open elsewhere), then retry",
+        ) from exc
     return len(pages), sum(len(contents) for _, (_, _, contents, _) in pages)

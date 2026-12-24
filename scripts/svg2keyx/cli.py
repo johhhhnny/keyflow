@@ -10,17 +10,36 @@ import argparse
 import json
 import os
 import sys
+import traceback
 from pathlib import Path
 
-from . import __version__, convert_deck
 from .context import ConvertContext
-from .fonts import has_real_metrics
+from .errors import KeyflowError
+
+try:
+    from . import __version__, convert_deck
+    from .fonts import has_real_metrics
+except ImportError as exc:  # 依赖缺失也给人话，别抛 traceback
+    print(f"error: a required dependency is missing ({exc})", file=sys.stderr)
+    print("hint: reinstall keyflow, e.g. uv tool install --force "
+          "'git+https://github.com/johhhhnny/keyflow.git' keyflow-svg", file=sys.stderr)
+    raise SystemExit(2) from None
 
 
 def _build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="keyflow",
         description="Convert SVG slides (ppt-master project, SVG directory or file) into a native .keyx deck.",
+        epilog=(
+            "examples:\n"
+            "  keyflow ./my-deck                 # ppt-master project -> ./my-deck/exports/my-deck.keyx\n"
+            "  keyflow ./svg_output -o deck.keyx # directory of SVGs\n"
+            "  keyflow slide.svg                 # single file -> slide.keyx\n"
+            "\n"
+            "exit codes: 0 success; 1 --strict with warnings, or an internal error; "
+            "2 bad input or arguments (see the error:/hint: lines)"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     p.add_argument("source", help="ppt-master project directory, svg_output directory, or single .svg file")
     p.add_argument("output", nargs="?", help="Output .keyx path (optional if -o is provided or source is a project dir)")
@@ -60,6 +79,11 @@ def _build_parser() -> argparse.ArgumentParser:
             "or malicious SVG cannot embed arbitrary local files into the .keyx"
         ),
     )
+    p.add_argument(
+        "--verbose",
+        action="store_true",
+        help="Print the full traceback on errors (for bug reports)",
+    )
     return p
 
 
@@ -71,8 +95,8 @@ def main(argv: list[str] | None = None) -> int:
     # text-anchor 对齐和折行判断都变糙。显式说一次，别让人事后才发现。
     if not has_real_metrics():
         print(
-            "warning: uharfbuzz/fontTools 未安装，文字宽度退化为估算值。\n"
-            "         安装：uv pip install uharfbuzz fonttools",
+            "warning: uharfbuzz/fontTools not installed; text widths fall back to estimates.\n"
+            "         install with: uv pip install uharfbuzz fonttools",
             file=sys.stderr,
         )
 
@@ -94,23 +118,38 @@ def main(argv: list[str] | None = None) -> int:
             allow_external_images=args.allow_external_images,
             ctx=ctx,
         )
-    except (FileNotFoundError, ValueError) as exc:
+    except KeyflowError as exc:
+        if args.verbose:
+            traceback.print_exc()
         print(f"error: {exc}", file=sys.stderr)
+        if exc.hint:
+            print(f"hint: {exc.hint}", file=sys.stderr)
         return 2
+    except Exception as exc:  # 未知内部错误：不吞，但默认不刷 traceback
+        if args.verbose:
+            traceback.print_exc()
+        print(f"error: unexpected internal error ({type(exc).__name__}: {exc})", file=sys.stderr)
+        print("hint: re-run with --verbose and include the traceback in a bug report", file=sys.stderr)
+        return 1
     print(f"slides={slides} objects={objects} warnings={len(ctx.issues)} -> {out} ({os.path.getsize(out)} bytes)")
     for issue in ctx.issues:
         print(f"  warning slide {issue.slide}: [{issue.kind}] {issue.detail}", file=sys.stderr)
     if args.report:
         report_path = Path(args.report).resolve()
-        report_path.parent.mkdir(parents=True, exist_ok=True)
-        report_path.write_text(
-            json.dumps(
-                {"slides": slides, "objects": objects, "warnings": ctx.report_dicts()},
-                ensure_ascii=False,
-                indent=2,
-            ),
-            encoding="utf-8",
-        )
+        try:
+            report_path.parent.mkdir(parents=True, exist_ok=True)
+            report_path.write_text(
+                json.dumps(
+                    {"slides": slides, "objects": objects, "warnings": ctx.report_dicts()},
+                    ensure_ascii=False,
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+        except OSError as exc:
+            print(f"error: cannot write report file: {report_path} ({exc.strerror or exc})", file=sys.stderr)
+            print("hint: choose a --report path in a writable directory", file=sys.stderr)
+            return 2
     if args.strict and ctx.issues:
         print(f"strict mode: {len(ctx.issues)} warning(s), failing", file=sys.stderr)
         return 1
