@@ -510,3 +510,64 @@ def test_outer_text_style_still_applies_without_inner_tspan(tmp_path: Path):
     assert (rgba.red, rgba.green, rgba.blue) == (pytest.approx(1.0),) * 3
     assert runs[1].style.font_size.get() == pytest.approx(20.0)
     assert not runs[1].style.bold.get()
+
+
+def test_bold_all_caps_textbox_is_wide_enough_not_to_wrap(tmp_path: Path):
+    # Evidence: cover kicker "KEYFLOW" (22px bold) wrapped its final W in
+    # Keynote because width estimation used a flat 0.52em/char when no
+    # local font could be measured. Arial bold renders it ~109px wide.
+    svg = tmp_path / "01_cover.svg"
+    svg.write_text(
+        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Arial, Microsoft YaHei">
+  <rect width="1280" height="720" fill="#14213D"/>
+  <text x="72" y="168.7" font-size="20" text-anchor="start" fill="#1A1917"><tspan x="72" dy="0"><tspan fill="#F59E0B" font-weight="bold" font-size="22">KEYFLOW</tspan></tspan></text>
+  <text x="640" y="300" font-size="20" text-anchor="middle" fill="#1A1917"><tspan x="640" dy="0"><tspan fill="#F59E0B" font-weight="bold" font-size="22">KEYFLOW</tspan></tspan></text>
+</svg>""",
+        encoding="utf-8",
+    )
+    _, _, contents, _ = convert_page(ConvertContext(), svg, 1)
+    boxes = [c.object.textbox for c in contents if c.object.textbox is not None]
+    assert len(boxes) == 2
+    start_box, middle_box = boxes
+    assert start_box.geometry.position.x == pytest.approx(72.0)
+    assert start_box.geometry.size.width > 125.0
+    # Wider safety margin must not shift centred text off its anchor.
+    centre = middle_box.geometry.position.x + middle_box.geometry.size.width / 2
+    assert centre == pytest.approx(640.0, abs=0.6)
+
+
+def test_marker_end_arrowhead_is_emitted(tmp_path: Path):
+    # Evidence: pipeline arrows (ppt-master marker def + marker-end on a
+    # line) lost their arrowheads; only the shaft survived.
+    svg = tmp_path / "04_pipeline.svg"
+    svg.write_text(
+        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <defs>
+    <marker id="marker-1" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="2.5" markerHeight="2.5" orient="auto-start-reverse" markerUnits="strokeWidth">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#F59E0B" />
+    </marker>
+  </defs>
+  <rect width="1280" height="720" fill="#FAFAF7"/>
+  <line x1="402" y1="350" x2="470" y2="350" fill="none" stroke="#F59E0B" stroke-width="4" marker-end="url(#marker-1)" />
+  <line x1="810" y1="350" x2="878" y2="350" fill="none" stroke="#F59E0B" stroke-width="4" marker-start="url(#marker-1)" marker-end="url(#marker-1)" />
+</svg>""",
+        encoding="utf-8",
+    )
+    ctx = ConvertContext()
+    _, _, contents, _ = convert_page(ctx, svg, 1)
+    shapes = [c.object.shape for c in contents if c.object.shape is not None]
+    # background rect + 2 shafts + 3 arrowheads
+    assert len(shapes) == 6
+    heads = shapes[2:3] + shapes[4:6]
+    for head, tip_x in zip(heads, (470.0, 810.0, 878.0), strict=True):
+        geo = head.geometry
+        # markerWidth 2.5 * strokeWidth 4 = 10px arrowhead, tip at endpoint
+        assert geo.size.width == pytest.approx(10.0, abs=0.6)
+        assert geo.size.height == pytest.approx(10.0, abs=0.6)
+        assert geo.position.y == pytest.approx(345.0, abs=0.6)
+        tip_edges = (geo.position.x, geo.position.x + geo.size.width)
+        assert min(abs(e - tip_x) for e in tip_edges) < 0.6
+        rgba = head.fill.color.rgba
+        assert rgba.red == pytest.approx(0xF5 / 255, abs=0.01)
+        assert rgba.green == pytest.approx(0x9E / 255, abs=0.01)
+    assert not ctx.issues

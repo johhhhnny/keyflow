@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import os
 import re
 import xml.etree.ElementTree as ET
@@ -73,6 +74,7 @@ SKIP_TAGS = {
     "radialGradient",
     "pattern",
     "clipPath",
+    "marker",
     "mask",
     "title",
     "desc",
@@ -247,6 +249,32 @@ def _extract_background(
     if pa <= 1e-6:
         return None, set()
     return solid_fill((pr / pa, pg / pa, pb / pa, pa)), skip_objs
+
+
+def _marker_child_points(marker_el: Any) -> tuple[list[tuple[float, float]], Any] | None:
+    """Polygon points of a <marker>'s first geometry child (path/polygon/polyline).
+
+    ppt-master's canonical arrowhead is
+    ``<marker viewBox="0 0 10 10" refX="10" refY="5" markerWidth="2.5"
+    markerHeight="2.5" orient="auto-start-reverse" markerUnits="strokeWidth">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="..."/></marker>``.
+    Only straight-segment outlines are supported; anything else returns
+    None so the caller can report it instead of silently dropping it.
+    """
+    for ch in list(marker_el):
+        tag = _tag_name(ch)
+        if tag == "path":
+            d = ch.get("d") or ""
+            if re.search(r"[CQASTHVcqasthv]", d):
+                return None
+            nums = [float(v) for v in NUM_RE.findall(d)]
+            pts = [(nums[i], nums[i + 1]) for i in range(0, len(nums) - 1, 2)]
+            return (pts, ch) if len(pts) >= 3 else None
+        if tag in ("polygon", "polyline"):
+            nums = [float(v) for v in NUM_RE.findall(ch.get("points", ""))]
+            pts = [(nums[i], nums[i + 1]) for i in range(0, len(nums) - 1, 2)]
+            return (pts, ch) if len(pts) >= 3 else None
+    return None
 
 
 def _collect_defs(root: Any) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -431,6 +459,92 @@ def convert_page(
         except ValueError:
             return default
 
+    def emit_markers(
+        el: Any,
+        pts: list[tuple[float, float]],
+        stroke_c: tuple[float, float, float, float] | None,
+        fill_c: tuple[float, float, float, float] | None,
+        sw: float,
+        op: float,
+    ) -> None:
+        """Emit <marker> arrowheads for a line/polyline/path (page coords).
+
+        Handles marker-start/mid/end (and the `marker` shorthand),
+        markerUnits=strokeWidth|userSpaceOnUse, viewBox/refX/refY scaling
+        and orient=auto|auto-start-reverse|<angle>. Without this the
+        arrowhead silently vanished and only the shaft line survived.
+        """
+        if len(pts) < 2:
+            return
+        st = parse_style(el)
+        shorthand = get_attr(el, "marker", st)
+        specs: list[tuple[str, tuple[float, float], float, str]] = []
+        for kind in ("start", "mid", "end"):
+            ref = get_attr(el, f"marker-{kind}", st) or shorthand
+            if not ref or "url(" not in ref:
+                continue
+            mid_id = ref[ref.find("#") + 1 : ref.rfind(")")].strip()
+            marker_el = id_map.get(mid_id)
+            if marker_el is None or _tag_name(marker_el) != "marker":
+                ctx.report("unsupported-marker", f"marker #{mid_id} 未找到，已跳过箭头")
+                continue
+            if kind == "start":
+                ang = math.atan2(pts[1][1] - pts[0][1], pts[1][0] - pts[0][0])
+                specs.append((mid_id, pts[0], ang, kind))
+            elif kind == "end":
+                ang = math.atan2(pts[-1][1] - pts[-2][1], pts[-1][0] - pts[-2][0])
+                specs.append((mid_id, pts[-1], ang, kind))
+            else:
+                for i in range(1, len(pts) - 1):
+                    ang = math.atan2(pts[i + 1][1] - pts[i - 1][1], pts[i + 1][0] - pts[i - 1][0])
+                    specs.append((mid_id, pts[i], ang, kind))
+
+        for mid_id, (px, py), tangent, kind in specs:
+            marker_el = id_map[mid_id]
+            got = _marker_child_points(marker_el)
+            if got is None:
+                ctx.report("unsupported-marker", "marker 形状暂不支持（仅直边多边形），已跳过箭头")
+                continue
+            local_pts, child = got
+            vb = [float(v) for v in NUM_RE.findall(marker_el.get("viewBox", ""))]
+            vb_x, vb_y, vb_w, vb_h = vb if len(vb) == 4 and vb[2] > 0 and vb[3] > 0 else (0.0, 0.0, 10.0, 10.0)
+            unit = sw if (marker_el.get("markerUnits") or "strokeWidth") == "strokeWidth" else 1.0
+            sx = _num(marker_el, "markerWidth", 3.0) * unit / vb_w
+            sy = _num(marker_el, "markerHeight", 3.0) * unit / vb_h
+            ref_x, ref_y = _num(marker_el, "refX"), _num(marker_el, "refY")
+            orient = (marker_el.get("orient") or "0").strip().lower()
+            if orient == "auto":
+                ang = tangent
+            elif orient == "auto-start-reverse":
+                ang = tangent + math.pi if kind == "start" else tangent
+            else:
+                try:
+                    ang = math.radians(float(orient))
+                except ValueError:
+                    ang = tangent
+            cos_a, sin_a = math.cos(ang), math.sin(ang)
+            page_pts = []
+            for lx, ly in local_pts:
+                dx, dy = (lx - ref_x) * sx, (ly - ref_y) * sy
+                page_pts.append((px + dx * cos_a - dy * sin_a, py + dx * sin_a + dy * cos_a))
+            child_fill = get_attr(child, "fill", parse_style(child))
+            if child_fill and child_fill.strip().lower() == "context-fill":
+                col = fill_c or stroke_c
+            elif child_fill and child_fill.strip().lower() not in ("context-stroke", "none"):
+                col = parse_color(child_fill) or stroke_c
+            else:
+                col = stroke_c
+            if col is None:
+                col = (0.0, 0.0, 0.0, 1.0)
+            xs = [p[0] for p in page_pts]
+            ys = [p[1] for p in page_pts]
+            bx, by = min(xs), min(ys)
+            bw, bh = max(max(xs) - bx, 0.5), max(max(ys) - by, 0.5)
+            cmds = [f"M {page_pts[0][0] - bx:.2f} {page_pts[0][1] - by:.2f}"]
+            cmds += [f"L {qx - bx:.2f} {qy - by:.2f}" for qx, qy in page_pts[1:]]
+            cmds.append("Z")
+            contents.append(_place(bx, by, bw, bh, fill=solid_fill(col), path=" ".join(cmds), opacity=op))
+
     def emit(el: Any, tag: str, op_parent: float, inherit: dict[str, Any], matrix: Matrix) -> None:
         st = parse_style(el)
         op = _num(el, "opacity", float(st.get("opacity", 1.0)) if "opacity" in st else 1.0) * op_parent
@@ -447,6 +561,7 @@ def convert_page(
         dash = get_attr(el, "stroke-dasharray", st)
 
         fill: Fill | None = None
+        fill_c: tuple[float, float, float, float] | None = None
         if f_attr and f_attr.strip().startswith("url("):
             gid = f_attr[f_attr.find("#") + 1 : f_attr.rfind(")")].strip()
             if gid in patterns:
@@ -493,6 +608,7 @@ def convert_page(
                 bw, bh = t, max(abs(y2 - y1) + t, t)
                 bx, by = (x1 + x2) / 2 - t / 2, min(y1, y2) - t / 2
             contents.append(_place(bx, by, bw, bh, fill=solid_fill(col), path=_rect_path(bw, bh), opacity=op))
+            emit_markers(el, [(x1, y1), (x2, y2)], stroke_c, fill_c, sw, op)
 
         elif tag in ("polygon", "polyline"):
             nums = [float(v) for v in NUM_RE.findall(el.get("points", ""))]
@@ -508,12 +624,24 @@ def convert_page(
             cmds += [f"L {px - bx:.2f} {py - by:.2f}" for px, py in pts[1:]]
             cmds.append("Z")
             contents.append(_place(bx, by, bw, bh, fill=fill, stroke=stroke, path=" ".join(cmds), opacity=op))
+            emit_markers(el, pts, stroke_c, fill_c, sw, op)
 
         elif tag == "path":
             d = el.get("d")
             if not d:
                 return
             contents.append(_shape_from_d(d, matrix, fill=fill, stroke=stroke, opacity=op))
+            nums = [float(v) for v in NUM_RE.findall(d)]
+            raw_pts = [(nums[i], nums[i + 1]) for i in range(0, len(nums) - 1, 2)]
+            if len(raw_pts) >= 2:
+                emit_markers(
+                    el,
+                    [apply_point(matrix, qx, qy) for qx, qy in raw_pts],
+                    stroke_c,
+                    fill_c,
+                    sw,
+                    op,
+                )
 
         elif tag == "image":
             href = el.get("href") or el.get(XLINK)

@@ -27,7 +27,7 @@ except ImportError:  # pragma: no cover
 def has_real_metrics() -> bool:
     """是否能量到真实字宽。
 
-    缺 `fontTools` / `uharfbuzz` 时会退回启发式（每个字符恒 0.52em），
+    缺 `fontTools` / `uharfbuzz` 时会退回按字符类别估宽的启发式，
     这不是「慢一点」而是「量不准」——CLI 会显式告警。
     """
     return _HAS_FONTTOOLS and _HAS_HARFBUZZ
@@ -277,8 +277,41 @@ def _hb_font(path: str, face_index: int) -> tuple[Any, float] | None:
         return None
 
 
-def _heuristic_width(s: str, fs: float, tracking: float = 0.0) -> float:
-    return sum(fs * (1.0 if ord(c) > 0x2E7F else 0.52) + tracking * fs for c in s)
+def _char_em(c: str) -> float:
+    """Approximate advance width of one character, in em.
+
+    Used when no local font file can be measured (e.g. converting on
+    Linux for a deck that will render in Keynote on macOS). A flat
+    0.52em underestimates bold all-caps Latin badly — "KEYFLOW" at
+    22px bold measures ~109px in Arial but estimated 80px, so the
+    textbox wrapped the final W onto a second line in Keynote.
+    Err wide: an over-wide box is invisible for start-anchored text
+    and stays centred/right-aligned for middle/end anchors, while an
+    under-wide box wraps.
+    """
+    o = ord(c)
+    if o > 0x2E7F or 0x3000 <= o <= 0x303F or 0xFF00 <= o <= 0xFFEF:
+        return 1.0
+    if c == " ":
+        return 0.30
+    if c in "WM":
+        return 0.98
+    if c in "mw":
+        return 0.88
+    if c.isupper():
+        return 0.74 if c != "I" else 0.34
+    if c.isdigit():
+        return 0.58
+    if c in "ilj.,:;'|!":
+        return 0.30
+    if c in "ftr()[]{}-":
+        return 0.40
+    return 0.56
+
+
+def _heuristic_width(s: str, fs: float, tracking: float = 0.0, bold: bool = False) -> float:
+    w = sum(fs * _char_em(c) + tracking * fs for c in s)
+    return w * 1.06 if bold else w
 
 
 def measure_run_width(text: str, font_name: str, bold: bool, fs: float, tracking: float = 0.0) -> float:
@@ -299,7 +332,7 @@ def measure_run_width(text: str, font_name: str, bold: bool, fs: float, tracking
             if bold and not face.is_bold:
                 w *= 1.08
             return w
-    return _heuristic_width(text, fs, tracking)
+    return _heuristic_width(text, fs, tracking, bold)
 
 
 def measure_line_width(runs: list[tuple[str, str, Any, bool, float, float]]) -> float:
