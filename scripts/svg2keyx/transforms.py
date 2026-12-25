@@ -94,3 +94,45 @@ def scale_factor(m: Matrix) -> float:
     sx = math.hypot(m[0], m[1])
     sy = math.hypot(m[2], m[3])
     return (sx + sy) / 2.0
+
+
+def decompose_similarity(m: Matrix) -> tuple[float, float, bool] | None:
+    """Decompose a similarity transform into (scale, svg_angle_deg, flip).
+
+    A similarity is uniform scale + rotation (+ optional horizontal flip
+    applied before rotation, matching Geometry.flip_horizontally) +
+    translation. ``svg_angle_deg`` is clockwise-positive (SVG convention);
+    the .keyx Geometry.angle is counterclockwise-positive, so callers emit
+    ``-svg_angle_deg``. Returns None for anything else (non-uniform scale,
+    skew, degenerate), which callers keep baking into path coordinates.
+    """
+    a, b, c, d, _e, _f = m
+    sx = math.hypot(a, b)
+    sy = math.hypot(c, d)
+    if sx < 1e-12 or sy < 1e-12:
+        return None
+    if abs(sx - sy) > 1e-6 * max(sx, sy):
+        return None
+    # Columns must be orthogonal (no skew / non-uniform scale).
+    if abs(a * c + b * d) > 1e-6 * sx * sy:
+        return None
+    flip = (a * d - b * c) < 0
+    # First column is R(theta) * (s, 0) either way: flip only mirrors the
+    # second column, so theta comes straight from atan2(b, a).
+    angle = math.degrees(math.atan2(b, a))
+    return (sx, angle, flip)
+
+
+def rotated_aabb_position(
+    cx: float, cy: float, w: float, h: float, svg_angle_deg: float
+) -> tuple[float, float]:
+    """Top-left of the axis-aligned bbox of a w×h box rotated about (cx, cy).
+
+    .keyx Geometry.position is measured after rotation while size is the
+    pre-rotation size, so position = center - rotated-AABB half extents.
+    """
+    rad = math.radians(svg_angle_deg)
+    cos_a, sin_a = abs(math.cos(rad)), abs(math.sin(rad))
+    aw = w * cos_a + h * sin_a
+    ah = w * sin_a + h * cos_a
+    return (cx - aw / 2, cy - ah / 2)

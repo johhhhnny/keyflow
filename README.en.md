@@ -117,7 +117,9 @@ Up front, so there are no surprises:
   files, but can't open them to check.
 - **Animations and transitions don't carry over.** The `.keyx` format itself
   has no transitions; effects like Magic Move are added manually in Keynote
-  (select all in the navigator → Animate → Magic Move).
+  (select all in the navigator → Animate → Magic Move). Element rotation
+  does carry over as a native angle, though: it's editable by angle in
+  Keynote and Magic Move interpolates it smoothly.
 - **Complex SVG effects aren't supported yet**: filters, masks and CSS-class
   styling may be skipped. ppt-master output is unaffected; for decks from
   other sources, give the result a quick visual pass.
@@ -193,7 +195,7 @@ Python 3.13+ (uv prepares it for you) and, to view results, macOS + Keynote.
 ```bash
 git clone https://github.com/johhhhnny/keyflow.git && cd keyflow
 uv sync --extra dev --python 3.14
-uv run pytest -q   # 24 cases; CI is macOS-only (system fonts + Keynote behavior)
+uv run pytest -q   # 29 cases; CI is macOS-only (system fonts + Keynote behavior)
 ```
 
 The legacy `scripts/svg_to_keyx.py` entry point is a thin wrapper around

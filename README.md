@@ -106,7 +106,8 @@ keyflow examples/minimal-deck -o /tmp/example.keyx
 
 - **验收需要 macOS + Keynote**。在其他系统上也能生成 `.keyx`，但打不开检查。
 - **动画和转场带不过去**。`.keyx` 格式本身不表达转场，神奇移动等效果要在
-  Keynote 里手动加（导航器全选 → 动画效果 → 神奇移动）。
+  Keynote 里手动加（导航器全选 → 动画效果 → 神奇移动）。不过元素旋转会以
+  原生角度输出，在 Keynote 里可按角度编辑，神奇移动也能平滑补间旋转。
 - **复杂 SVG 效果暂不支持**：滤镜、遮罩、CSS 类样式等可能被跳过。
   ppt-master 产出的 SVG 不受影响；其他来源的稿子转换后建议逐页扫一眼。
 - **字体**：文字位置按真实字体度量排版，中文默认苹方；稿子里用了本机没有的
@@ -175,7 +176,7 @@ Python 3.13 以上（uv 会自动准备，不用自己装）；看效果需要 m
 ```bash
 git clone https://github.com/johhhhnny/keyflow.git && cd keyflow
 uv sync --extra dev --python 3.14
-uv run pytest -q   # 24 个用例；CI 只在 macOS 上跑（依赖系统字体与 Keynote 行为）
+uv run pytest -q   # 29 个用例；CI 只在 macOS 上跑（依赖系统字体与 Keynote 行为）
 ```
 
 旧入口 `scripts/svg_to_keyx.py` 保留为薄壳，内部转调 `svg2keyx.cli`。

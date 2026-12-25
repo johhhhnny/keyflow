@@ -25,7 +25,7 @@ from creator_studio_doc_format.core import (
 from .context import ConvertContext
 from .fonts import DEFAULT_K, baseline_k, find_font_face, measure_line_width, resolve_font
 from .paint import NS, get_attr, parse_color, parse_style, solid_fill, with_alpha
-from .transforms import Matrix, apply_point, scale_factor
+from .transforms import Matrix, apply_point, decompose_similarity, rotated_aabb_position, scale_factor
 
 
 def _num_val(val: str | None, default: float = 0.0) -> float:
@@ -69,6 +69,7 @@ def make_textbox(
     anchor: str = "start",
     bold: bool = False,
     font: str = "PingFang SC",
+    clamp: bool = True,
 ) -> SlideObject:
     k = max(baseline_k(r[1], r[3], r[0]) for r in runs) if runs else baseline_k(font, bold)
     top = y - k * fs
@@ -79,18 +80,18 @@ def make_textbox(
     if anchor == "middle":
         box_w = max(measured_w, 60.0)
         box_x = x - box_w / 2
-        if box_x < 0:
+        if clamp and box_x < 0:
             box_w += box_x * 2
             box_x = 0.0
         align = AlignmentType.CENTER
     elif anchor == "end":
         box_w = max(measured_w, 60.0)
         box_x = x - box_w
-        if box_x < 0:
+        if clamp and box_x < 0:
             box_w, box_x = x, 0.0
         align = AlignmentType.RIGHT
     else:
-        box_w, box_x = max(measured_w, 60.0), max(0.0, x)
+        box_w, box_x = max(measured_w, 60.0), max(0.0, x) if clamp else x
         align = None
 
     g = Geometry(
@@ -261,9 +262,35 @@ def emit_text(
     flush_line()
 
     out: list[SlideObject] = []
+    sim = decompose_similarity(matrix)
     for lx, ly, lanchor, lruns in lines:
-        tx, ty = apply_point(matrix, lx, ly)
         line_fs = max(r[5] for r in lruns)
         biggest = max(lruns, key=lambda r: r[5])
-        out.append(make_textbox(ctx, tx, ty, lruns, line_fs, lanchor, biggest[3], biggest[1]))
+        if sim is not None and (abs(sim[1]) > 1e-9 or sim[2]):
+            # Build the box unrotated in scaled local space, then place it by
+            # its center with a native Geometry.angle (counterclockwise-
+            # positive, hence the sign flip vs SVG rotate). This keeps
+            # rotated labels (e.g. rotate(-90) axis titles) editable and
+            # Magic-Move-interpolatable instead of axis-aligned.
+            s, svg_angle, flip = sim
+            box = make_textbox(
+                ctx, lx * s, ly * s, lruns, line_fs, lanchor, biggest[3], biggest[1],
+                clamp=False,
+            )
+            geo = box.object.textbox.geometry
+            bw, bh = geo.size.width, geo.size.height
+            cx, cy = apply_point(
+                matrix,
+                (geo.position.x + bw / 2) / s,
+                (geo.position.y + bh / 2) / s,
+            )
+            bx, by = rotated_aabb_position(cx, cy, bw, bh, svg_angle)
+            geo.position = Position(x=round(bx, 2), y=round(by, 2))
+            geo.angle = round(-svg_angle % 360.0, 4)
+            if flip:
+                geo.flip_horizontally = True
+            out.append(box)
+        else:
+            tx, ty = apply_point(matrix, lx, ly)
+            out.append(make_textbox(ctx, tx, ty, lruns, line_fs, lanchor, biggest[3], biggest[1]))
     return out

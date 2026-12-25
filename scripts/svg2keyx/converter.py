@@ -63,7 +63,17 @@ from .paint import (
 from .svgpath import normalize as normalize_path
 from .svgpath import shift_path
 from .text import emit_text
-from .transforms import IDENTITY, Matrix, apply_point, is_identity, multiply, parse_transform, scale_factor
+from .transforms import (
+    IDENTITY,
+    Matrix,
+    apply_point,
+    decompose_similarity,
+    is_identity,
+    multiply,
+    parse_transform,
+    rotated_aabb_position,
+    scale_factor,
+)
 
 SKIP_TAGS = {
     "svg",
@@ -140,6 +150,24 @@ def _shape_from_d(
     head: LineEnd = LineEnd.NONE,
     tail: LineEnd = LineEnd.NONE,
 ) -> SlideObject:
+    sim = decompose_similarity(matrix)
+    if sim is not None and (abs(sim[1]) > 1e-9 or sim[2]):
+        # Rotation/flip go out as native Geometry.angle/flip_horizontally
+        # instead of being baked into path coordinates, so the object stays
+        # editable by angle in Keynote and Magic Move can interpolate the
+        # rotation. The path keeps its unrotated shape (uniform scale only);
+        # position is the rotated AABB top-left, size is pre-rotation.
+        scale, svg_angle, flip = sim
+        nd, b = normalize_path(d, (scale, 0.0, 0.0, scale, 0.0, 0.0))
+        bw = max(b[2] - b[0], 0.5)
+        bh = max(b[3] - b[1], 0.5)
+        local = shift_path(nd, -b[0], -b[1])
+        cx, cy = apply_point(matrix, (b[0] + b[2]) / 2 / scale, (b[1] + b[3]) / 2 / scale)
+        bx, by = rotated_aabb_position(cx, cy, bw, bh, svg_angle)
+        return _place(
+            bx, by, bw, bh, fill=fill, stroke=stroke, path=local, opacity=opacity,
+            head=head, tail=tail, angle=-svg_angle, flip=flip,
+        )
     nd, b = normalize_path(d, matrix)
     bx, by = b[0], b[1]
     bw = max(b[2] - bx, 0.5)
@@ -162,11 +190,20 @@ def _place(
     opacity: float = 1.0,
     head: LineEnd = LineEnd.NONE,
     tail: LineEnd = LineEnd.NONE,
+    angle: float = 0.0,
+    flip: bool = False,
 ) -> SlideObject:
+    geo_kw: dict[str, Any] = {}
+    if angle:
+        # Geometry.angle is counterclockwise-positive (SVG rotate is not).
+        geo_kw["angle"] = round(angle % 360.0, 4)
+    if flip:
+        geo_kw["flip_horizontally"] = True
     kw: dict[str, Any] = {
         "geometry": Geometry(
             position=Position(x=round(x, 2), y=round(y, 2)),
             size=Size(width=round(max(w, 0.05), 2), height=round(max(h, 0.05), 2)),
+            **geo_kw,
         ),
         "stroke": stroke or Stroke(empty=True),
     }
@@ -738,15 +775,25 @@ def convert_page(
             # triangles. The bbox is padded by half the stroke width so a
             # horizontal/vertical line still has a non-degenerate frame.
             tail, head, consumed = native_line_ends(el, stroke_c)
-            pad = max(sw, 0.75) / 2
-            bx, by = min(x1, x2) - pad, min(y1, y2) - pad
-            bw = max(abs(x2 - x1) + 2 * pad, 0.5)
-            bh = max(abs(y2 - y1) + 2 * pad, 0.5)
-            d = f"M {x1 - bx:.2f} {y1 - by:.2f} L {x2 - bx:.2f} {y2 - by:.2f}"
             line_stroke = stroke or stroke_obj(stroke_c or (0.0, 0.0, 0.0, 1.0), sw, dash)
-            contents.append(
-                _place(bx, by, bw, bh, stroke=line_stroke, path=d, opacity=op, head=head, tail=tail)
-            )
+            sim = decompose_similarity(matrix)
+            if sim is not None and (abs(sim[1]) > 1e-9 or sim[2]):
+                raw_d = (
+                    f"M {_num(el, 'x1'):.2f} {_num(el, 'y1'):.2f} "
+                    f"L {_num(el, 'x2'):.2f} {_num(el, 'y2'):.2f}"
+                )
+                contents.append(
+                    _shape_from_d(raw_d, matrix, stroke=line_stroke, opacity=op, head=head, tail=tail)
+                )
+            else:
+                pad = max(sw, 0.75) / 2
+                bx, by = min(x1, x2) - pad, min(y1, y2) - pad
+                bw = max(abs(x2 - x1) + 2 * pad, 0.5)
+                bh = max(abs(y2 - y1) + 2 * pad, 0.5)
+                d = f"M {x1 - bx:.2f} {y1 - by:.2f} L {x2 - bx:.2f} {y2 - by:.2f}"
+                contents.append(
+                    _place(bx, by, bw, bh, stroke=line_stroke, path=d, opacity=op, head=head, tail=tail)
+                )
             emit_markers(el, [(x1, y1), (x2, y2)], stroke_c, fill_c, sw, op, skip_kinds=consumed)
 
         elif tag in ("polygon", "polyline"):
@@ -769,12 +816,26 @@ def convert_page(
                 cmds.append("Z")
             else:
                 tail, head, consumed = native_line_ends(el, stroke_c)
-            contents.append(
-                _place(
-                    bx, by, bw, bh, fill=fill, stroke=stroke, path=" ".join(cmds),
-                    opacity=op, head=head, tail=tail,
+            sim = decompose_similarity(matrix)
+            if sim is not None and (abs(sim[1]) > 1e-9 or sim[2]):
+                raw = [(nums[i], nums[i + 1]) for i in range(0, len(nums) - 1, 2)]
+                raw_cmds = [f"M {raw[0][0]:.2f} {raw[0][1]:.2f}"]
+                raw_cmds += [f"L {px:.2f} {py:.2f}" for px, py in raw[1:]]
+                if tag == "polygon":
+                    raw_cmds.append("Z")
+                contents.append(
+                    _shape_from_d(
+                        " ".join(raw_cmds), matrix, fill=fill, stroke=stroke,
+                        opacity=op, head=head, tail=tail,
+                    )
                 )
-            )
+            else:
+                contents.append(
+                    _place(
+                        bx, by, bw, bh, fill=fill, stroke=stroke, path=" ".join(cmds),
+                        opacity=op, head=head, tail=tail,
+                    )
+                )
             emit_markers(el, pts, stroke_c, fill_c, sw, op, skip_kinds=consumed)
 
         elif tag == "path":
@@ -822,12 +883,27 @@ def convert_page(
                         if img_fill is not None:
                             contents.append(_shape_from_d(clip_d, matrix, fill=img_fill, opacity=op))
                             return
-            x1, y1 = apply_point(matrix, x, y)
-            x2, y2 = apply_point(matrix, x + iw, y + ih)
-            bx, by = min(x1, x2), min(y1, y2)
-            bw, bh = max(abs(x2 - x1), 0.5), max(abs(y2 - y1), 0.5)
+            sim = decompose_similarity(matrix)
+            if sim is not None and (abs(sim[1]) > 1e-9 or sim[2]):
+                scale, svg_angle, flip = sim
+                bw, bh = max(iw * scale, 0.5), max(ih * scale, 0.5)
+                cx, cy = apply_point(matrix, x + iw / 2, y + ih / 2)
+                bx, by = rotated_aabb_position(cx, cy, bw, bh, svg_angle)
+                geo_kw: dict[str, Any] = {"angle": round(-svg_angle % 360.0, 4)}
+                if flip:
+                    geo_kw["flip_horizontally"] = True
+            else:
+                x1, y1 = apply_point(matrix, x, y)
+                x2, y2 = apply_point(matrix, x + iw, y + ih)
+                bx, by = min(x1, x2), min(y1, y2)
+                bw, bh = max(abs(x2 - x1), 0.5), max(abs(y2 - y1), 0.5)
+                geo_kw = {}
             img = Image(
-                geometry=Geometry(position=Position(x=round(bx, 2), y=round(by, 2)), size=Size(width=round(bw, 2), height=round(bh, 2))),
+                geometry=Geometry(
+                    position=Position(x=round(bx, 2), y=round(by, 2)),
+                    size=Size(width=round(bw, 2), height=round(bh, 2)),
+                    **geo_kw,
+                ),
                 resource=Resource(indirect=IndirectResource(filename=fn)),
             )
             if op < 1.0:
