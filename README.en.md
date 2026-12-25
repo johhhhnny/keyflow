@@ -137,6 +137,11 @@ Yes — any SVG directory or single file works. ppt-master input just gets
 extra optimization (native charts, notes, background compositing); other
 sources convert by the generic rules and complex effects may lose fidelity.
 
+**Conversion failed — what now?**
+Errors are two plain lines: `error:` says what happened, `hint:` says how
+to fix it (exit code 2 = bad input, 1 = `--strict` warnings or an internal
+error). For bug reports, re-run with `--verbose` and include the traceback.
+
 **What do I need installed?**
 Python 3.13+ (uv prepares it for you) and, to view results, macOS + Keynote.
 
@@ -180,7 +185,7 @@ Python 3.13+ (uv prepares it for you) and, to view results, macOS + Keynote.
 ```bash
 git clone https://github.com/johhhhnny/keyflow.git && cd keyflow
 uv sync --extra dev --python 3.14
-uv run pytest -q   # 19 cases; CI is macOS-only (system fonts + Keynote behavior)
+uv run pytest -q   # 22 cases; CI is macOS-only (system fonts + Keynote behavior)
 ```
 
 The legacy `scripts/svg_to_keyx.py` entry point is a thin wrapper around
