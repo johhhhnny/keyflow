@@ -52,7 +52,7 @@ KeyFlow 是为 agent 时代设计的使用方式——你不用敲命令，
 
 ```bash
 uv tool install --from "git+https://github.com/johhhhnny/keyflow.git" keyflow-svg
-keyflow --version    # keyflow 0.8.0
+keyflow --version    # keyflow 0.9.0
 ```
 
 **转换**：

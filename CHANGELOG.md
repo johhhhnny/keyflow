@@ -1,5 +1,29 @@
 # 更新日志 / Changelog
 
+## v0.9.0 — 2026-12-25
+
+这一版给 Keynote 加上了动画：.keyx 1.0 本身不支持转场与构件动画，`--magic-move` 把时序展开成多帧页，在 Keynote 里全选页面加「神奇移动」即可得到补间动画，大体复现 ppt-master 在 PPTX 上实现的动画效果。
+
+### 新增
+
+- **`--magic-move` 神奇移动动画**：按语义分组逐帧揭示（fade / rise，效果按组 id 语义分档）；背景、页眉、装饰等常驻元素不占揭示步；读 ppt-master 的 `animations.json` sidecar 编排（顺序、`effect: none` 常驻、with-previous 错峰拆帧）；动画帧是内容页的 depth 子页，演讲者备注放在每页首帧。用法：`keyflow convert <project> --magic-move`，Keynote 打开后全选页面 → 神奇移动 → 勾选「使不匹配的对象渐变」。
+- **旋转走原生 angle**：SVG rotate 输出为 .keyx 的 `Geometry.angle` 而非烘焙坐标，神奇移动时边移边转，平时也可按角度编辑；帧间共用路径定义 + space 等比拉伸，圆角缩放不再跳变。
+
+### 升级
+
+```bash
+uv tool upgrade keyflow-svg
+# 或重装
+uv tool install --force --from "git+https://github.com/johhhhnny/keyflow.git@v0.9.0" keyflow-svg
+keyflow --version    # keyflow 0.9.0
+```
+
+---
+
+### English summary
+
+v0.9.0 adds animation to Keynote: since .keyx 1.0 has no transitions or builds, `--magic-move` expands timing into frame slides — select all slides in Keynote, add Magic Move, and tick "Fade unmatched objects" to get tweened animation close to ppt-master's PPTX output. It reveals semantic groups frame by frame (fade/rise by group-id semantics), keeps chrome (background/header/decor) resident, reads ppt-master's `animations.json` sidecar (order, `effect: none`, with-previous stagger split into frames), nests frames as depth child slides with notes on each first frame, and emits rotation as native `Geometry.angle` so objects rotate while moving.
+
 ## v0.8.0 — 2026-12-25
 
 这一版把「转换是否可信」和「ppt-master 产物保真度」两件事一起做扎实了：丢弃不再静默，文字样式不再丢失。
