@@ -115,6 +115,65 @@ def make_textbox(
     )
 
 
+def _resolve_style(
+    ctx: ConvertContext,
+    el: Any,
+    parent: dict[str, Any],
+    scale: float,
+    *,
+    count_opacity: bool = True,
+) -> dict[str, Any]:
+    """Resolve one element's text style over its parent's (inner wins).
+
+    ppt-master's canonical authoring puts the real style on the innermost
+    <tspan> run (fill/font-size/font-weight) while outer <text>/<tspan>
+    carry defaults, so every level must override the previous one.
+    """
+    style_map = parse_style(el)
+    out = dict(parent)
+
+    fam = get_attr(el, "font-family", style_map)
+    if fam:
+        out["fam"] = fam
+
+    fs_raw = get_attr(el, "font-size", style_map)
+    if fs_raw:
+        v = str(fs_raw).strip().lower()
+        if v.endswith("%"):
+            out["fs"] = parent["fs"] * _num_val(v[:-1], 100.0) / 100.0
+        elif v.endswith("em"):
+            out["fs"] = parent["fs"] * _num_val(v[:-2], 1.0)
+        else:
+            out["fs"] = _num_val(v, parent["fs"] / scale if scale else parent["fs"]) * scale
+
+    weight = get_attr(el, "font-weight", style_map)
+    if weight is not None:
+        out["bold"] = str(weight).strip().lower() in ("bold", "bolder", "600", "700", "800", "900")
+
+    ls_raw = get_attr(el, "letter-spacing", style_map)
+    if ls_raw is not None:
+        out["ls"] = 0.0 if str(ls_raw).strip().lower() == "normal" else _num_val(ls_raw) * scale
+
+    fill = get_attr(el, "fill", style_map)
+    if fill is not None:
+        out["fill"] = None if fill.strip().lower() == "none" else fill
+
+    alpha = parent["alpha"] * _num_val(get_attr(el, "fill-opacity", style_map), 1.0)
+    if count_opacity:
+        alpha *= _num_val(get_attr(el, "opacity", style_map), 1.0)
+    out["alpha"] = alpha
+
+    anchor = get_attr(el, "text-anchor", style_map)
+    if anchor:
+        out["anchor"] = anchor.strip().lower()
+
+    if (get_attr(el, "font-style", style_map) or "").strip().lower() in ("italic", "oblique"):
+        ctx.report("unsupported-text-style", "斜体暂不支持，已按正体输出")
+    if "underline" in (get_attr(el, "text-decoration", style_map) or ""):
+        ctx.report("unsupported-text-style", "下划线暂不支持，已忽略")
+    return out
+
+
 def emit_text(
     ctx: ConvertContext,
     el: Any,
@@ -123,104 +182,88 @@ def emit_text(
     root_font: str | None,
     matrix: Matrix,
 ) -> list[SlideObject]:
-    """Convert an SVG <text> (and its <tspan> children) into one or more Textbox SlideObjects."""
-    style_map = parse_style(el)
+    """Convert an SVG <text> (and nested <tspan> runs) into Textbox SlideObjects.
+
+    Styles resolve per run from ancestor <g> -> <text> -> outer <tspan> ->
+    inner <tspan>, innermost winning, so ppt-master's canonical nested-tspan
+    authoring keeps its real fill/font-size/font-weight instead of falling
+    back to the outer defaults.
+    """
     scale = scale_factor(matrix)
-    fs_attr = get_attr(el, "font-size", style_map)
-    base_fs = (_num_val(fs_attr) if fs_attr else (inherit.get("size") or 18.0)) * scale
-    full_text = "".join(el.itertext())
-    fam = get_attr(el, "font-family", style_map) or inherit.get("font") or root_font or ""
-    base_font = resolve_font(fam, default="PingFang SC", text=full_text)
-    w_attr = get_attr(el, "font-weight", style_map) or inherit.get("weight")
-    base_bold = w_attr in ("bold", "700", "800", "900")
-    ls_attr = get_attr(el, "letter-spacing", style_map)
-    base_ls = (_num_val(ls_attr) if ls_attr else (inherit.get("ls") or 0.0)) * scale
-    base_fop = _num_val(get_attr(el, "fill-opacity", style_map), 1.0) * op
-    f_attr = get_attr(el, "fill", style_map) or inherit.get("fill") or "#000000"
-    base_fill = None if f_attr == "none" else with_alpha(parse_color(f_attr), base_fop)
-    anchor = get_attr(el, "text-anchor", style_map) or "start"
-    if (get_attr(el, "font-style", style_map) or "").strip().lower() in ("italic", "oblique"):
-        ctx.report("unsupported-text-style", "斜体暂不支持，已按正体输出")
-    if "underline" in (get_attr(el, "text-decoration", style_map) or ""):
-        ctx.report("unsupported-text-style", "下划线暂不支持，已忽略")
+    weight = inherit.get("weight")
+    parent: dict[str, Any] = {
+        "fam": inherit.get("font") or root_font or "",
+        "fs": (inherit.get("size") or 18.0) * scale,
+        "bold": str(weight).strip().lower() in ("bold", "bolder", "600", "700", "800", "900") if weight else False,
+        "ls": (inherit.get("ls") or 0.0) * scale,
+        "fill": inherit.get("fill") or "#000000",
+        "alpha": op,
+        "anchor": "start",
+    }
+    base = _resolve_style(ctx, el, parent, scale, count_opacity=False)
 
     cur_x = _num_val(el.get("x"))
     cur_y = _num_val(el.get("y"))
 
-    lines: list[tuple[float, float, float, str, list[Any]]] = []
+    lines: list[tuple[float, float, str, list[Any]]] = []
     cur_runs: list[Any] = []
-    line_x, line_y, line_fs, line_anchor = cur_x, cur_y, base_fs, anchor
+    line_x, line_y, line_anchor = cur_x, cur_y, base["anchor"]
 
     def flush_line() -> None:
         nonlocal cur_runs
         filtered = [r for r in cur_runs if r[0]]
         if filtered and "".join(r[0] for r in filtered).strip():
-            lines.append((line_x, line_y, line_fs, line_anchor, filtered))
+            lines.append((line_x, line_y, line_anchor, filtered))
         cur_runs = []
 
-    if el.text:
-        cur_runs.append((el.text, base_font, base_fill, base_bold, base_ls / base_fs, base_fs))
+    def add_run(txt: str | None, style: dict[str, Any]) -> None:
+        if not txt:
+            return
+        font = resolve_font(style["fam"], default="PingFang SC", text=txt) if style["fam"] else "PingFang SC"
+        fill = None if style["fill"] is None else with_alpha(parse_color(style["fill"]), style["alpha"])
+        fs = style["fs"] or base["fs"]
+        cur_runs.append((txt, font, fill, style["bold"], style["ls"] / fs if fs else 0.0, fs))
 
-    for child in list(el):
-        ctag = child.tag[len(NS) :] if child.tag.startswith(NS) else child.tag
-        if ctag != "tspan":
-            continue
-        cstyle = parse_style(child)
-        has_new_pos = (
-            child.get("x") is not None
-            or child.get("y") is not None
-            or _num_val(child.get("dy"), 0.0) != 0.0
-        )
-        if has_new_pos and cur_runs:
-            flush_line()
-        if child.get("x") is not None:
-            cur_x = _num_val(child.get("x"))
-            line_x = cur_x
-        if child.get("y") is not None:
-            cur_y = _num_val(child.get("y"))
-            line_y = cur_y
-        if child.get("dx") is not None:
-            cur_x += _num_val(child.get("dx"))
-            if has_new_pos:
-                line_x = cur_x
-        if child.get("dy") is not None:
-            cur_y += _num_val(child.get("dy"))
-            line_y = cur_y
+    def walk(node: Any, style: dict[str, Any]) -> None:
+        nonlocal cur_x, cur_y, line_x, line_y, line_anchor
+        add_run(node.text, style)
+        for child in list(node):
+            ctag = child.tag[len(NS) :] if child.tag.startswith(NS) else child.tag
+            if ctag == "tspan":
+                cstyle = _resolve_style(ctx, child, style, scale)
+                has_new_pos = (
+                    child.get("x") is not None
+                    or child.get("y") is not None
+                    or _num_val(child.get("dy"), 0.0) != 0.0
+                )
+                if has_new_pos and cur_runs:
+                    flush_line()
+                if child.get("x") is not None:
+                    cur_x = _num_val(child.get("x"))
+                    line_x = cur_x
+                if child.get("y") is not None:
+                    cur_y = _num_val(child.get("y"))
+                    line_y = cur_y
+                if child.get("dx") is not None:
+                    cur_x += _num_val(child.get("dx"))
+                    if has_new_pos:
+                        line_x = cur_x
+                if child.get("dy") is not None:
+                    cur_y += _num_val(child.get("dy"))
+                    line_y = cur_y
+                if has_new_pos:
+                    line_anchor = cstyle["anchor"]
+                walk(child, cstyle)
+            if child.tail:
+                add_run(child.tail, style)
 
-        if (get_attr(child, "font-style", cstyle) or "").strip().lower() in ("italic", "oblique"):
-            ctx.report("unsupported-text-style", "斜体暂不支持，已按正体输出")
-        if "underline" in (get_attr(child, "text-decoration", cstyle) or ""):
-            ctx.report("unsupported-text-style", "下划线暂不支持，已忽略")
-        txt = "".join(child.itertext())
-        if txt:
-            cf_raw = get_attr(child, "font-family", cstyle)
-            cf = resolve_font(cf_raw, default=base_font, text=txt) if cf_raw else base_font
-            cw = get_attr(child, "font-weight", cstyle)
-            cb = cw in ("bold", "700", "800", "900") or (cw is None and base_bold)
-            cfs_raw = get_attr(child, "font-size", cstyle)
-            cfs = _num_val(cfs_raw) * scale if cfs_raw else base_fs
-            clos_raw = get_attr(child, "letter-spacing", cstyle)
-            clos = _num_val(clos_raw) * scale if clos_raw else base_ls
-            cfop = _num_val(get_attr(child, "fill-opacity", cstyle), 1.0) * _num_val(get_attr(child, "opacity", cstyle), 1.0) * op
-            cfill_attr = get_attr(child, "fill", cstyle)
-            if cfill_attr is None:
-                cfill = base_fill
-            elif cfill_attr == "none":
-                cfill = None
-            else:
-                cfill = with_alpha(parse_color(cfill_attr), cfop)
-            if has_new_pos:
-                line_fs = cfs
-                line_anchor = get_attr(child, "text-anchor", cstyle) or anchor
-            cur_runs.append((txt, cf, cfill, cb, clos / cfs, cfs))
-
-        if child.tail:
-            cur_runs.append((child.tail, base_font, base_fill, base_bold, base_ls / base_fs, base_fs))
-
+    walk(el, base)
     flush_line()
 
     out: list[SlideObject] = []
-    for lx, ly, lfs, lanchor, lruns in lines:
+    for lx, ly, lanchor, lruns in lines:
         tx, ty = apply_point(matrix, lx, ly)
-        out.append(make_textbox(ctx, tx, ty, lruns, lfs, lanchor, base_bold, base_font))
+        line_fs = max(r[5] for r in lruns)
+        biggest = max(lruns, key=lambda r: r[5])
+        out.append(make_textbox(ctx, tx, ty, lruns, line_fs, lanchor, biggest[3], biggest[1]))
     return out
