@@ -85,6 +85,14 @@ keyflow /path/to/slide.svg -o slide.keyx
 | 16 页研报演示稿 | 689 个原生对象，文件 38 KB |
 | 仓库自带三页示例 | 17 个对象，文件 3 KB |
 
+下面这套介绍 keyflow 的演示稿本身就是这样做出来的：ppt-master 生成 SVG、keyflow 转换、Keynote 实机导出。文字、图表都是原生对象，图表双击就能改数据。
+
+![直达 Keynote：SVG 演示稿变成原生可编辑文件](docs/assets/keynote-cover.jpg)
+
+![不是贴图：改字、改数、备注都保留](docs/assets/keynote-editable.jpg)
+
+![零丢弃：910 个原生对象，warnings = 0](docs/assets/keynote-chart.jpg)
+
 仓库里有三页最小示例，装完可以立刻自检：
 
 ```bash
