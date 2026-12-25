@@ -60,7 +60,7 @@ Python stays untouched):
 
 ```bash
 uv tool install --from "git+https://github.com/johhhhnny/keyflow.git" keyflow-svg
-keyflow --version    # keyflow 0.7.1
+keyflow --version    # keyflow 0.8.0
 ```
 
 **Convert**:
