@@ -123,6 +123,11 @@ keyflow examples/minimal-deck -o /tmp/example.keyx
 能，任意 SVG 目录或单文件都可以。只是 ppt-master 输入有专门优化
 （原生图表、备注、背景合成），其他来源按通用规则转换，复杂效果可能打折。
 
+**转换报错了怎么办？**
+报错是两行人话：`error:` 说出了什么事，`hint:` 说怎么修，照着改就行
+（退出码 2 是输入问题，1 是 `--strict` 有警告或内部错误）。
+要报 bug 时加 `--verbose`，把完整 traceback 一起贴上。
+
 **需要什么环境？**
 Python 3.13 以上（uv 会自动准备，不用自己装）；看效果需要 macOS + Keynote。
 
@@ -162,7 +167,7 @@ Python 3.13 以上（uv 会自动准备，不用自己装）；看效果需要 m
 ```bash
 git clone https://github.com/johhhhnny/keyflow.git && cd keyflow
 uv sync --extra dev --python 3.14
-uv run pytest -q   # 15 个用例；CI 只在 macOS 上跑（依赖系统字体与 Keynote 行为）
+uv run pytest -q   # 24 个用例；CI 只在 macOS 上跑（依赖系统字体与 Keynote 行为）
 ```
 
 旧入口 `scripts/svg_to_keyx.py` 保留为薄壳，内部转调 `svg2keyx.cli`。

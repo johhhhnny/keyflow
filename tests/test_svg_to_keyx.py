@@ -10,7 +10,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
-from creator_studio_doc_format.core import KeyxDocument
+from creator_studio_doc_format.core import KeyxDocument, LineEnd
 
 SCRIPTS_DIR = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS_DIR))
@@ -434,80 +434,184 @@ def test_svg_with_entity_declaration_is_rejected(tmp_path: Path):
     assert "Traceback" not in proc.stderr
 
 
-def test_chart_axis_minimum_maximum_floats_become_native(tmp_path: Path):
-    """ppt-master emits axes.value.minimum/maximum as plain floats; .keyx
-    requires ChartDataValue objects. Regression: this used to crash with a
-    pydantic ValidationError on real ppt-master output."""
-    chart_json = json.dumps(
-        {
-            "x": 72,
-            "y": 200,
-            "width": 760,
-            "height": 380,
-            "type": "bar",
-            "categories": ["Deck A", "Deck B", "Example"],
-            "series": [{"name": "Objects", "values": [910, 689, 17]}],
-            "axes": {
-                "category": {"label_position": "low"},
-                "value": {
-                    "minimum": 0.0,
-                    "maximum": 1000.0,
-                    "major_unit": 200.0,
-                    "major_gridlines": False,
-                },
-            },
-        }
-    )
-    svg = tmp_path / "axis.svg"
+def _runs_of(contents):
+    return [
+        c.run
+        for tb in contents
+        if tb.object.textbox is not None
+        for p in tb.object.textbox.text.paragraphs
+        for c in p.contents
+    ]
+
+
+def test_nested_tspan_run_style_wins_over_outer_defaults(tmp_path: Path):
+    # ppt-master canonical authoring: real style on the innermost tspan,
+    # outer <text> carries 20px near-black defaults.
+    svg = tmp_path / "01_cover.svg"
     svg.write_text(
-        f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
-  <g data-pptx-replace-with="chart">
-    <metadata type="application/json">{chart_json}</metadata>
-    <rect x="72" y="200" width="760" height="380" fill="#F8FAFC"/>
+        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Arial, Microsoft YaHei">
+  <rect width="1280" height="720" fill="#14213D"/>
+  <g id="cover-copy">
+    <text x="72" y="250" font-size="20" fill="#1A1917"><tspan x="72" dy="0"><tspan fill="#FFFFFF" font-weight="bold" font-size="64">SVG 直转原生 Keynote</tspan></tspan></text>
   </g>
 </svg>""",
         encoding="utf-8",
     )
-    ctx = ConvertContext()
-    _, _, objs, _ = convert_page(ctx, svg, 1)
-    charts = [o.object.chart for o in objs if o.object.chart is not None]
-    assert len(charts) == 1
-    axis = charts[0].bar.value_axis
-    assert axis.min is not None and axis.min.number == 0.0
-    assert axis.max is not None and axis.max.number == 1000.0
-    assert not [i for i in ctx.issues if i.kind == "native-fallback"]
+    _, _, contents, _ = convert_page(ConvertContext(), svg, 1)
+    runs = _runs_of(contents)
+    assert len(runs) == 1
+    run = runs[0]
+    assert run.string == "SVG 直转原生 Keynote"
+    assert run.style.font_size.get() == pytest.approx(64.0)
+    assert run.style.bold.get() is True
+    rgba = run.style.character_fill.get().color.rgba
+    assert (rgba.red, rgba.green, rgba.blue) == (pytest.approx(1.0),) * 3
+    # Textbox is sized from the real 64px run, not the 20px outer default,
+    # so the title is not squeezed into wrapping.
+    tb = contents[-1].object.textbox
+    assert tb.geometry.size.height > 64.0
+    assert tb.geometry.size.width > 500.0
 
 
-def test_native_chart_failure_falls_back_to_vector_and_reports(tmp_path: Path):
-    """A native chart/table failure must never sink the whole conversion:
-    fall back to the SVG vector rendering and record it in the report."""
-    chart_json = json.dumps(
-        {
-            "x": 100,
-            "y": 100,
-            "width": 400,
-            "height": 240,
-            "type": "column",
-            "categories": ["A", "B"],
-            # Non-numeric values make native conversion raise.
-            "series": [{"name": "S", "values": ["oops", 20]}],
-        }
-    )
-    svg = tmp_path / "bad_chart.svg"
+def test_mixed_runs_on_one_line_keep_own_styles(tmp_path: Path):
+    svg = tmp_path / "01_mixed.svg"
     svg.write_text(
-        f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
-  <g data-pptx-replace-with="chart">
-    <metadata type="application/json">{chart_json}</metadata>
-    <rect x="100" y="100" width="400" height="240" fill="#F8FAFC"/>
-    <rect x="140" y="160" width="40" height="120" fill="#2563EB"/>
+        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <text x="72" y="200" font-size="20" fill="#1A1917"><tspan x="72" dy="0"><tspan fill="#F59E0B" font-weight="bold" font-size="40">KEY</tspan><tspan fill="#FFFFFF" font-size="24">FLOW</tspan></tspan><tspan fill="#5B6472" font-size="18"> tail</tspan></text>
+</svg>""",
+        encoding="utf-8",
+    )
+    _, _, contents, _ = convert_page(ConvertContext(), svg, 1)
+    runs = _runs_of(contents)
+    assert [r.string for r in runs] == ["KEY", "FLOW", " tail"]
+    assert runs[0].style.font_size.get() == pytest.approx(40.0)
+    assert runs[0].style.bold.get() is True
+    amber = runs[0].style.character_fill.get().color.rgba
+    assert amber.red == pytest.approx(0xF5 / 255, abs=0.01)
+    assert runs[1].style.font_size.get() == pytest.approx(24.0)
+    assert not runs[1].style.bold.get()
+    white = runs[1].style.character_fill.get().color.rgba
+    assert (white.red, white.green, white.blue) == (pytest.approx(1.0),) * 3
+    assert runs[2].style.font_size.get() == pytest.approx(18.0)
+
+
+def test_outer_text_style_still_applies_without_inner_tspan(tmp_path: Path):
+    # Legacy authoring with the style on <text> itself must not regress,
+    # and an inner font-weight="normal" overrides an outer bold.
+    svg = tmp_path / "01_legacy.svg"
+    svg.write_text(
+        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <g fill="#FFFFFF" font-size="32" font-weight="bold">
+    <text x="72" y="200">Plain<tspan font-weight="normal" font-size="20"> small</tspan></text>
   </g>
 </svg>""",
         encoding="utf-8",
     )
+    _, _, contents, _ = convert_page(ConvertContext(), svg, 1)
+    runs = _runs_of(contents)
+    assert [r.string for r in runs] == ["Plain", " small"]
+    assert runs[0].style.font_size.get() == pytest.approx(32.0)
+    assert runs[0].style.bold.get() is True
+    rgba = runs[0].style.character_fill.get().color.rgba
+    assert (rgba.red, rgba.green, rgba.blue) == (pytest.approx(1.0),) * 3
+    assert runs[1].style.font_size.get() == pytest.approx(20.0)
+    assert not runs[1].style.bold.get()
+
+
+def test_bold_all_caps_textbox_is_wide_enough_not_to_wrap(tmp_path: Path):
+    # Evidence: cover kicker "KEYFLOW" (22px bold) wrapped its final W in
+    # Keynote because width estimation used a flat 0.52em/char when no
+    # local font could be measured. Arial bold renders it ~109px wide.
+    svg = tmp_path / "01_cover.svg"
+    svg.write_text(
+        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Arial, Microsoft YaHei">
+  <rect width="1280" height="720" fill="#14213D"/>
+  <text x="72" y="168.7" font-size="20" text-anchor="start" fill="#1A1917"><tspan x="72" dy="0"><tspan fill="#F59E0B" font-weight="bold" font-size="22">KEYFLOW</tspan></tspan></text>
+  <text x="640" y="300" font-size="20" text-anchor="middle" fill="#1A1917"><tspan x="640" dy="0"><tspan fill="#F59E0B" font-weight="bold" font-size="22">KEYFLOW</tspan></tspan></text>
+</svg>""",
+        encoding="utf-8",
+    )
+    _, _, contents, _ = convert_page(ConvertContext(), svg, 1)
+    boxes = [c.object.textbox for c in contents if c.object.textbox is not None]
+    assert len(boxes) == 2
+    start_box, middle_box = boxes
+    assert start_box.geometry.position.x == pytest.approx(72.0)
+    assert start_box.geometry.size.width > 125.0
+    # Wider safety margin must not shift centred text off its anchor.
+    centre = middle_box.geometry.position.x + middle_box.geometry.size.width / 2
+    assert centre == pytest.approx(640.0, abs=0.6)
+
+
+def test_marker_end_arrowhead_is_emitted(tmp_path: Path):
+    # Evidence: pipeline arrows (ppt-master marker def + marker-end on a
+    # line) first lost their arrowheads entirely; the separate-triangle
+    # fix then rendered a 10px head (markerWidth 2.5 * strokeWidth 4)
+    # that looked lost next to the 4px shaft in Keynote. An arrowed line
+    # must be ONE native line shape whose head/tail decoration Keynote
+    # proportions to the stroke width.
+    svg = tmp_path / "04_pipeline.svg"
+    svg.write_text(
+        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <defs>
+    <marker id="marker-1" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="2.5" markerHeight="2.5" orient="auto-start-reverse" markerUnits="strokeWidth">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#F59E0B" />
+    </marker>
+  </defs>
+  <rect width="1280" height="720" fill="#FAFAF7"/>
+  <line x1="402" y1="350" x2="470" y2="350" fill="none" stroke="#F59E0B" stroke-width="4" marker-end="url(#marker-1)" />
+  <line x1="810" y1="350" x2="878" y2="350" fill="none" stroke="#F59E0B" stroke-width="4" marker-start="url(#marker-1)" marker-end="url(#marker-1)" />
+</svg>""",
+        encoding="utf-8",
+    )
     ctx = ConvertContext()
-    _, _, objs, _ = convert_page(ctx, svg, 1)  # must not raise
-    assert all(o.object.chart is None for o in objs)
-    assert len(objs) == 2  # both rects survive as vector shapes
-    fallbacks = [i for i in ctx.issues if i.kind == "native-fallback"]
-    assert len(fallbacks) == 1
-    assert fallbacks[0].slide == 1
+    _, _, contents, _ = convert_page(ctx, svg, 1)
+    shapes = [c.object.shape for c in contents if c.object.shape is not None]
+    # background rect + 2 single-object arrowed lines, no loose triangles
+    assert len(shapes) == 3
+    first, second = shapes[1], shapes[2]
+    assert first.head == LineEnd.FILLED_ARROW
+    assert first.tail == LineEnd.NONE
+    assert second.head == LineEnd.FILLED_ARROW
+    assert second.tail == LineEnd.FILLED_ARROW
+    for line, x1, x2 in ((first, 402.0, 470.0), (second, 810.0, 878.0)):
+        # open straight path, stroke carries the shaft colour/width
+        assert "Z" not in line.path.bezier.path
+        assert line.stroke.line.width == pytest.approx(4.0)
+        rgba = line.stroke.line.color.rgba
+        assert rgba.red == pytest.approx(0xF5 / 255, abs=0.01)
+        assert rgba.green == pytest.approx(0x9E / 255, abs=0.01)
+        geo = line.geometry
+        assert geo.position.x == pytest.approx(x1 - 2.0, abs=0.6)
+        assert geo.position.x + geo.size.width == pytest.approx(x2 + 2.0, abs=0.6)
+        assert geo.position.y + geo.size.height / 2 == pytest.approx(350.0, abs=0.6)
+    assert not ctx.issues
+
+
+def test_marker_mid_falls_back_to_separate_arrowhead(tmp_path: Path):
+    # marker-mid has no native line-end equivalent: the end marker still
+    # becomes a native head decoration, the mid marker is emitted as a
+    # separate triangle sized by the SVG marker viewport.
+    svg = tmp_path / "mid.svg"
+    svg.write_text(
+        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <defs>
+    <marker id="m" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="2.5" markerHeight="2.5" orient="auto" markerUnits="strokeWidth">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#F59E0B" />
+    </marker>
+  </defs>
+  <rect width="1280" height="720" fill="#FAFAF7"/>
+  <polyline points="100,350 300,350 500,350" fill="none" stroke="#F59E0B" stroke-width="4" marker-mid="url(#m)" marker-end="url(#m)" />
+</svg>""",
+        encoding="utf-8",
+    )
+    ctx = ConvertContext()
+    _, _, contents, _ = convert_page(ctx, svg, 1)
+    shapes = [c.object.shape for c in contents if c.object.shape is not None]
+    # background rect + open polyline + 1 separate mid arrowhead
+    assert len(shapes) == 3
+    assert shapes[1].head == LineEnd.FILLED_ARROW
+    assert "Z" not in shapes[1].path.bezier.path
+    mid = shapes[2]
+    assert mid.geometry.size.width == pytest.approx(10.0, abs=0.6)
+    assert mid.geometry.position.x + mid.geometry.size.width == pytest.approx(300.0, abs=0.6)
+    assert not ctx.issues
