@@ -11,7 +11,8 @@
 ![KeyFlow 流程：SVG 演示稿 → keyflow → 原生 .keyx](docs/assets/pipeline.svg)
 
 转换出来的不是一张贴图：**文字可以改、图表和表格可以在 Keynote 里编辑数据、
-演讲者备注会保留**。输入可以是 [ppt-master](https://github.com/hugohe3/ppt-master)
+演讲者备注会保留**，还能用 `--magic-move` 把入场动画
+展开成神奇移动帧（见下）。输入可以是 [ppt-master](https://github.com/hugohe3/ppt-master)
 生成的项目，也可以是其他工具产出的 SVG 文件——ppt-master 输入经过深度优化，
 保真度最高。
 
@@ -88,7 +89,10 @@ keyflow /path/to/ppt_project --magic-move
 
 分组约定（决定揭示质量）：每个叙述单元做成一个带描述性 id 的顶层 `<g>`（如 `card-1`、`chart-main`、`takeaway`），标题与步骤分开成组；背景/页眉/页脚/装饰用 `header`、`footer`、`bg`、`decor` 等 id 或 `data-pptx-layer` 标记，会被识别为常驻。项目根若有 ppt-master 的 `animations.json`，keyflow 会按其中的 `order` / `effect: none`（常驻）/ `with-previous` 编排揭示：带 `delay` 的错峰单元逐帧揭示，`delay: 0` 的同节拍单元同帧出现。
 
-注意：页数会膨胀（每页变成多帧），改一处内容要改多帧，适合定稿后生成动画版。
+效果对齐 ppt-master 在 PPTX 里的入场编排：逐组揭示、错峰节拍、标题淡入、
+卡片上浮。注意代价与边界：页数会膨胀（每页变成多帧），改一处内容要改多帧，
+适合定稿后生成动画版；原生图表/表格整组入场，不做数据补间；
+SVG 自带的 SMIL 动画暂不采样（`--magic-move=smil` 未实现）。
 
 ## 效果怎么样
 
@@ -120,9 +124,10 @@ keyflow examples/minimal-deck -o /tmp/example.keyx
 先说清，免得用的时候踩坑：
 
 - **验收需要 macOS + Keynote**。在其他系统上也能生成 `.keyx`，但打不开检查。
-- **动画和转场带不过去**。`.keyx` 格式本身不表达转场，神奇移动等效果要在
-  Keynote 里手动加（导航器全选 → 动画效果 → 神奇移动）。不过元素旋转会以
-  原生角度输出，在 Keynote 里可按角度编辑，神奇移动也能平滑补间旋转。
+- **动画靠神奇移动曲线实现**。`.keyx` 格式本身不表达转场和构件动画，
+  `--magic-move` 把入场时序展开成帧页，你在 Keynote 里全选页面加一次
+  「神奇移动」即可（见上）；不加这个选项时，产物是静态页。元素旋转以
+  原生角度输出，可按角度编辑，神奇移动也能平滑补间旋转与圆角缩放。
 - **复杂 SVG 效果暂不支持**：滤镜、遮罩、CSS 类样式等可能被跳过。
   ppt-master 产出的 SVG 不受影响；其他来源的稿子转换后建议逐页扫一眼。
 - **字体**：文字位置按真实字体度量排版，中文默认苹方；稿子里用了本机没有的
@@ -248,9 +253,8 @@ log show --predicate 'process == "Keynote"' --last 60s --style compact | grep "A
 
 - `.keyx` → HTML 预览（无需 Keynote 的快速自查；只画文件里有什么，
   最终验收仍回 Keynote）
-- 动画/转场配置导出（`.keyx` 无 transition 字段，只能做配置供手工套用）
+- SMIL 动画采样（`--magic-move=smil`：带 SMIL 的 SVG 按时序采样成帧）
 - 旁白音频嵌入（`.keyx` 有 audio 对象）
-- Magic Move 连续帧（暂缓；重启前先解决 identifier 全文档唯一约束）
 
 </details>
 
