@@ -122,15 +122,25 @@ def _resolve_bounds(group_el: Any, payload: dict[str, Any], matrix: Matrix) -> t
         except (TypeError, ValueError):
             return None
 
-    x = _f(payload.get("x")) or _f(group_el.get("data-pptx-x"))
-    y = _f(payload.get("y")) or _f(group_el.get("data-pptx-y"))
-    w = _f(payload.get("width")) or _f(group_el.get("data-pptx-width"))
-    h = _f(payload.get("height")) or _f(group_el.get("data-pptx-height"))
+    # 0 是有效坐标（贴页边），不能用 or 串联——falsy 会误落到 data 属性。
+    def _pick(payload_key: str, data_key: str) -> float | None:
+        v = _f(payload.get(payload_key))
+        return v if v is not None else _f(group_el.get(data_key))
+
+    x = _pick("x", "data-pptx-x")
+    y = _pick("y", "data-pptx-y")
+    w = _pick("width", "data-pptx-width")
+    h = _pick("height", "data-pptx-height")
     if x is None or y is None or w is None or h is None or w <= 0 or h <= 0:
         return None
-    x1, y1 = apply_point(matrix, x, y)
-    x2, y2 = apply_point(matrix, x + w, y + h)
-    return (min(x1, x2), min(y1, y2), max(1.0, abs(x2 - x1)), max(1.0, abs(y2 - y1)))
+    # 旋转/错切下两对角点不够：四角变换后求 AABB。
+    corners = [
+        apply_point(matrix, cx, cy)
+        for cx, cy in ((x, y), (x + w, y), (x, y + h), (x + w, y + h))
+    ]
+    xs = [c[0] for c in corners]
+    ys = [c[1] for c in corners]
+    return (min(xs), min(ys), max(1.0, max(xs) - min(xs)), max(1.0, max(ys) - min(ys)))
 
 
 def _axis_bound(value: Any) -> ChartDataValue | None:

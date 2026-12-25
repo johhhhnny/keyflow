@@ -24,13 +24,32 @@ except ImportError:  # pragma: no cover
     _HAS_HARFBUZZ = False
 
 
-def has_real_metrics() -> bool:
-    """是否能量到真实字宽。
-
-    缺 `fontTools` / `uharfbuzz` 时会退回按字符类别估宽的启发式，
-    这不是「慢一点」而是「量不准」——CLI 会显式告警。
-    """
+def has_metrics_libraries() -> bool:
+    """第一层：fontTools / uharfbuzz 是否可导入。"""
     return _HAS_FONTTOOLS and _HAS_HARFBUZZ
+
+
+def has_measurable_font(family: str | None = None) -> bool:
+    """第二层：本机是否真有可测量的字体文件。
+
+    库装了但字体目录里没有字体文件（典型：Linux 容器）时，
+    measure_run_width 仍会静默退回启发式估宽——这层就是查这个。
+    给了 family 时查该字体，否查任意字体文件是否存在。
+    """
+    if not has_metrics_libraries():
+        return False
+    if family:
+        return find_font_face(family) is not None
+    return bool(_list_font_files())
+
+
+def has_real_metrics(family: str | None = None) -> bool:
+    """是否能量到真实字宽（库可用 + 字体文件可找到，两层都过）。
+
+    任一层不过都会退回按字符类别估宽的启发式，这不是「慢一点」
+    而是「量不准」——CLI 会显式告警。
+    """
+    return has_measurable_font(family)
 
 # Empirically calibrated Keynote 16.0 baseline ratios (box_top = svg_y - k * fs)
 CALIBRATED_K: dict[str, float] = {
@@ -74,9 +93,18 @@ FONT_ALIASES: dict[str, str] = {
 _GENERIC_FAMILIES = {"sans-serif", "serif", "monospace", "system-ui", "cursive", "fantasy"}
 
 _FONT_DIRS = (
+    # macOS
     "/System/Library/Fonts",
     "/Library/Fonts",
     os.path.expanduser("~/Library/Fonts"),
+    # Linux
+    "/usr/share/fonts",
+    "/usr/local/share/fonts",
+    os.path.expanduser("~/.fonts"),
+    os.path.expanduser("~/.local/share/fonts"),
+    # Windows
+    os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts"),
+    os.path.expanduser("~/AppData/Local/Microsoft/Windows/Fonts"),
 ) + tuple(sorted(glob.glob("/System/Library/AssetsV2/com_apple_MobileAsset_Font*")))
 
 
@@ -232,6 +260,12 @@ def resolve_font(css_family: str | None, *, default: str = "PingFang SC", text: 
                 return "Times New Roman" if find_font_face("Times New Roman") else default
             return "PingFang SC" if is_cjk else "Arial"
 
+        # 先试原始字体名：本机装了 Inter/Roboto 就用原字体，
+        # 找不到才走别名回退（此前直接映射 Arial，白装）。
+        if find_font_face(cand) is not None:
+            aliased = FONT_ALIASES.get(low, cand)
+            # 别名只是大小写规范化（如 pingfang sc -> PingFang SC）时用规范名。
+            return aliased if _norm(aliased) == _norm(cand) else cand
         aliased = FONT_ALIASES.get(low, cand)
         if aliased in ("PingFang SC", "Arial") or find_font_face(aliased) is not None:
             return aliased

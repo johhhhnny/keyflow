@@ -95,7 +95,7 @@ The `.keyx` format carries no transitions or builds, so keyflow expands animatio
 keyflow /path/to/ppt_project --magic-move
 ```
 
-In Keynote: select all slides in the navigator, then Animation panel -> Add Transition -> Magic Move, tick "fade unmatched objects", and play. `--magic-move-style` defaults to `auto`: title/chart-like groups fade, card/step-like groups float-fade; explicit `fade` or `rise` applies one style deck-wide. `--magic-move-max-frames N` caps frames per slide (default 12, deck cap 200).
+In Keynote: select all slides in the navigator, then Animation panel -> Add Transition -> Magic Move, tick "fade unmatched objects", and play. `--magic-move-style` defaults to `auto`: title/chart-like groups fade, card/step-like groups float-fade, unknown-semantics groups fade; explicit `fade` or `rise` applies one style deck-wide. `--magic-move-max-frames N` caps frames per slide (default 12, deck cap 200).
 
 Grouping contract (this decides reveal quality): make each narrative unit a top-level `<g>` with a descriptive id (e.g. `card-1`, `chart-main`, `takeaway`), title separate from steps; mark background/header/footer/decor with ids like `header`, `footer`, `bg`, `decor` or `data-pptx-layer` so they stay constant. If the project root has a ppt-master `animations.json`, keyflow follows its `order`, `effect: none` (static), and `with-previous` choreography: delayed units stagger frame by frame, `delay: 0` same-beat units share a frame.
 
@@ -219,7 +219,7 @@ Python 3.13+ (uv prepares it for you) and, to view results, macOS + Keynote.
 ```bash
 git clone https://github.com/johhhhnny/keyflow.git && cd keyflow
 uv sync --extra dev --python 3.14
-uv run pytest -q   # 41 cases; CI is macOS-only (system fonts + Keynote behavior)
+uv run pytest -q   # 47 cases; CI is macOS-only (system fonts + Keynote behavior)
 ```
 
 The legacy `scripts/svg_to_keyx.py` entry point is a thin wrapper around

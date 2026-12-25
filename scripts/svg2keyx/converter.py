@@ -599,10 +599,17 @@ def convert_page(
                 continue
 
             if tag == "use":
-                if use_depth >= 8:
-                    continue
                 href = (el.get("href") or el.get(XLINK) or "").strip()
-                if href.startswith("#") and href[1:] in id_map:
+                if use_depth >= 8:
+                    ctx.report("use-depth-exceeded", f"<use> 引用嵌套超过 8 层，已跳过（href={href!r}）")
+                    continue
+                if not href.startswith("#"):
+                    ctx.report("unsupported-use-reference", f"<use> 外部引用暂不支持，已跳过（href={href!r}）")
+                    continue
+                if href[1:] not in id_map:
+                    ctx.report("missing-use-target", f"<use> 引用的 {href} 不存在，已跳过")
+                    continue
+                if True:
                     target = id_map[href[1:]]
                     ux, uy = _num(el, "x"), _num(el, "y")
                     use_m = multiply(el_m, (1.0, 0.0, 0.0, 1.0, ux, uy))
