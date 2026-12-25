@@ -27,6 +27,8 @@ class ConvertContext:
     # project_root 为 None 时由 convert_deck / convert_page 按输入路径填充。
     project_root: str | None = None
     allow_external_images: bool = False
+    # Magic Move 展开信息（模式/帧数/截断），进转换报告；未启用为 None。
+    magic_move: dict | None = None
     _seen_issues: set[tuple[int, str, str]] = field(default_factory=set, repr=False)
 
     def report(self, kind: str, detail: str, slide: int | None = None) -> None:
