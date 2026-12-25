@@ -77,6 +77,14 @@ keyflow /path/to/slide.svg -o slide.keyx
 
 ## 效果怎么样
 
+下面是真实效果：这份介绍 keyflow 的演示稿由 ppt-master 生成、keyflow 转换，在 Keynote 里打开后实机导出。文字、形状、箭头都是原生对象，图表双击即可改数据。
+
+![封面：SVG 直转原生 Keynote](docs/assets/keynote-cover.jpg)
+
+![流水线：SVG 演示稿经 keyflow 变成原生 .keyx，箭头为原生线条](docs/assets/keynote-pipeline.jpg)
+
+![原生图表页：双击改数据](docs/assets/keynote-chart.jpg)
+
 实测记录（Keynote 打开时导入日志 `warnings=0`，即没有对象被丢弃）：
 
 | 输入 | 结果 |
