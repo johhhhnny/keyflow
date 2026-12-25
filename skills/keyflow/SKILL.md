@@ -46,6 +46,22 @@ keyflow <单个.svg> -o page.keyx        # 或单个文件
 
 常用参数：`--no-notes`（不嵌备注）、`--no-native-charts-and-tables`（图表表格回退成矢量图形）。
 
+## 动画：--magic-move
+
+`.keyx` 不带转场/构件动画；加 `--magic-move` 把每页按顶层分组展开成揭示帧，
+用户在 Keynote 全选页面加「神奇移动」转场（勾选「使不匹配的对象渐变」）即得逐组入场。
+
+```bash
+keyflow <项目目录> --magic-move                  # auto 风格：标题/图表淡入，卡片/步骤上浮淡入
+keyflow <项目目录> --magic-move --magic-move-style fade   # 全页统一淡入
+```
+
+揭示质量取决于 SVG 分组：每个叙述单元一个带描述性 id 的顶层 `<g>`
+（如 `card-1`、`chart-main`、`takeaway`），标题与步骤分开；背景/页眉/页脚/装饰
+用 `bg`/`header`/`footer`/`decor` 等 id 或 `data-pptx-layer` 标记，会常驻不占揭示步。
+项目根有 ppt-master 的 `animations.json` 时，按其 `order`/`effect: none`/`with-previous` 编排。
+备注放首帧，动画帧是首帧的 depth-2 子页。页数会膨胀，定稿后再生成动画版。
+
 产物是原生对象：文字可改、图表可在「图表数据」里编辑、表格是原生表格。
 `<g data-pptx-replace-with="chart|table">` 里的 JSON 元数据会被编译成原生图表/表格。
 
@@ -67,8 +83,7 @@ log show --predicate 'process == "Keynote"' --last 60s --style compact | grep "A
 
 ## 已知边界
 
-- `.keyx` **不表达转场和动画**（官方 242 个 schema 里没有 `transition`/`animation`）。
-  神奇移动要在 Keynote 里手动加：导航器 `⌘A` 全选 → 右侧「动画效果」→ 神奇移动。
+- `.keyx` **不表达转场和动画**；动画靠 `--magic-move` 展开帧 + Keynote 手动加神奇移动。
 - 文字宽度用 uharfbuzz/fontTools 量真实字宽；缺包会退回估算并在启动时告警。
 - 满版背景矩形/图片会被合成进 `Slide.background`，不占内容对象、不参与转场。
 - 图片按内容 sha1 存 `Data/` 一份，多页引用不重复占空间。

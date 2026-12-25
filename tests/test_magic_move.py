@@ -55,12 +55,12 @@ def test_grouped_reveal_frames_depth_and_notes(tmp_path: Path):
     ctx = ConvertContext()
     slides_n, _ = convert_deck(proj, out, magic_move="reveal", ctx=ctx)
     slides = _slides(out)
-    # bg + header + card + foot = 4 units -> 4 frames.
-    assert slides_n == len(slides) == 4
-    assert [s.get("depth", 1) for s in slides] == [1, 2, 2, 2]
+    # bg + header static; card + foot reveal -> 3 frames.
+    assert slides_n == len(slides) == 3
+    assert [s.get("depth", 1) for s in slides] == [1, 2, 2]
     assert "Speaker note here." in json.dumps(slides[0]["note"])
     assert all("note" not in s or not s["note"] for s in slides[1:])
-    assert ctx.magic_move["frames"] == 4
+    assert ctx.magic_move["frames"] == 3
     assert ctx.magic_move["source_slides"] == 1
 
 
@@ -124,7 +124,7 @@ def test_cli_magic_move_and_smil_not_implemented(tmp_path: Path):
          "-o", str(out), "--magic-move"],
         capture_output=True, text=True, check=True,
     )
-    assert "magic-move: 1 slide(s) -> 4 frame(s)" in proc.stdout
+    assert "magic-move: 1 slide(s) -> 3 frame(s)" in proc.stdout
     assert "Magic Move" in proc.stdout
 
     proc = subprocess.run(
@@ -134,3 +134,73 @@ def test_cli_magic_move_and_smil_not_implemented(tmp_path: Path):
     )
     assert proc.returncode == 2
     assert "error:" in proc.stderr and "hint:" in proc.stderr
+
+
+def test_chrome_units_are_static_and_reported(tmp_path: Path):
+    proj = _project(tmp_path)
+    out = tmp_path / "out.keyx"
+    ctx = ConvertContext()
+    convert_deck(proj, out, magic_move="reveal", ctx=ctx)
+    page = ctx.magic_move["pages"][0]
+    by_id = {u["id"]: u for u in page["units"]}
+    assert by_id["header"]["static"] and by_id["header"]["reason"] == "chrome-id"
+    assert not by_id["card"]["static"]
+    assert page["reveal_order"] == ["card", "foot"]
+    assert ctx.magic_move["sidecar"] is False
+    # Header title visible from frame 0 (object index 1).
+    assert _objects(_slides(out)[0])[1].get("opacity", 1) == 1
+
+
+def test_data_markers_and_semantic_styles(tmp_path: Path):
+    page = PAGE.replace(
+        '<g id="card">',
+        '<g id="title-block"><text x="72" y="160" font-size="28">Sub</text></g>\n'
+        '  <g id="card">',
+    ).replace('<g id="foot">', '<g id="foot" data-pptx-layer="chrome">')
+    proj = _project(tmp_path, page)
+    out = tmp_path / "out.keyx"
+    ctx = ConvertContext()
+    convert_deck(proj, out, magic_move="reveal", ctx=ctx)
+    by_id = {u["id"]: u for u in ctx.magic_move["pages"][0]["units"]}
+    assert by_id["foot"]["static"] and by_id["foot"]["reason"] == "data-pptx-layer"
+    assert by_id["title-block"]["style"] == "fade"  # auto: title-like id
+    assert by_id["card"]["style"] == "rise"  # auto: card-like id
+
+
+def test_sidecar_order_none_and_with_previous(tmp_path: Path):
+    page = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <rect width="1280" height="720" fill="#FAFAF7"/>
+  <g id="alpha"><rect x="100" y="200" width="200" height="120" fill="#111111"/></g>
+  <g id="beta"><rect x="400" y="200" width="200" height="120" fill="#222222"/></g>
+  <g id="gamma"><rect x="700" y="200" width="200" height="120" fill="#333333"/></g>
+  <g id="delta"><rect x="100" y="400" width="200" height="120" fill="#444444"/></g>
+</svg>"""
+    proj = _project(tmp_path, page)
+    (proj / "animations.json").write_text(json.dumps({
+        "version": 1,
+        "slides": {"01_page": {"groups": {
+            "gamma": {"effect": "entrance_fade", "order": 1},
+            "beta": {"effect": "entrance_fade", "order": 2,
+                     "trigger": "with-previous", "delay": 0.1},
+            "delta": {"effect": "none"},
+        }}},
+    }), encoding="utf-8")
+    out = tmp_path / "out.keyx"
+    ctx = ConvertContext()
+    slides_n, _ = convert_deck(proj, out, magic_move="reveal", ctx=ctx)
+    page_report = ctx.magic_move["pages"][0]
+    assert ctx.magic_move["sidecar"] is True and page_report["sidecar"] is True
+    # alpha unlisted before first listed group -> order 0, reveals first;
+    # gamma+beta share one beat; delta static via effect none.
+    assert page_report["reveal_order"] == ["alpha", "gamma", "beta"]
+    assert slides_n == 3  # static frame + alpha + gamma/beta
+
+
+def test_malformed_sidecar_reported_not_fatal(tmp_path: Path):
+    proj = _project(tmp_path)
+    (proj / "animations.json").write_text("{not json", encoding="utf-8")
+    out = tmp_path / "out.keyx"
+    ctx = ConvertContext()
+    slides_n, _ = convert_deck(proj, out, magic_move="reveal", ctx=ctx)
+    assert slides_n == 3
+    assert any(i.kind == "magic-move-sidecar" for i in ctx.issues)

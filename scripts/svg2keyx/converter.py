@@ -40,7 +40,7 @@ from creator_studio_doc_format.core import Path as ShapePath
 from creator_studio_doc_format.validation import validate_document
 
 from .context import ConvertContext
-from .magic import expand_frames
+from .magic import expand_frames, load_sidecar, plan_units
 from .errors import KeyflowError
 from .native_data import convert_native_chart, convert_native_table, extract_json_metadata
 from .notes import discover_notes
@@ -451,6 +451,44 @@ def _parse_svg(svg_path: str | os.PathLike[str]) -> ET.Element:
         ) from exc
 
 
+def _unit_meta(el: Any, objs: list[SlideObject]) -> dict[str, Any]:
+    """Describe one top-level unit for Magic Move reveal planning."""
+    bounds = None
+    raw = (el.get("data-pptx-bounds") or "").replace(",", " ").split()
+    if len(raw) == 4:
+        try:
+            bounds = tuple(float(v) for v in raw)
+        except ValueError:
+            bounds = None
+    if bounds is None and objs:
+        xs, ys, xe, ye = [], [], [], []
+        for obj in objs:
+            for kind in ("shape", "textbox", "image", "table", "chart",
+                         "group", "connectionLine", "movie", "audio"):
+                inner = getattr(obj.object, kind, None)
+                if inner is None:
+                    continue
+                if kind == "chart":
+                    inner = next((c for c in vars(inner).values()
+                                  if c is not None and hasattr(c, "geometry")), inner)
+                geo = getattr(inner, "geometry", None)
+                if geo is not None:
+                    xs.append(geo.position.x); ys.append(geo.position.y)
+                    xe.append(geo.position.x + geo.size.width)
+                    ye.append(geo.position.y + geo.size.height)
+                break
+        if xs:
+            bounds = (min(xs), min(ys), max(xe) - min(xs), max(ye) - min(ys))
+    return {
+        "id": el.get("id"),
+        "tag": _tag_name(el),
+        "layer": el.get("data-pptx-layer"),
+        "role": el.get("data-pptx-role"),
+        "placeholder": el.get("data-pptx-placeholder"),
+        "bounds": bounds,
+    }
+
+
 def convert_page(
     ctx: ConvertContext,
     svg_path: str | os.PathLike[str],
@@ -458,6 +496,7 @@ def convert_page(
     *,
     native_charts_and_tables: bool = True,
     units_out: list[tuple[int, int]] | None = None,
+    unit_meta_out: list[dict[str, Any]] | None = None,
 ) -> tuple[float, float, list[SlideObject], Fill | None]:
     """Convert a single SVG file into (width, height, contents, background_fill)."""
     ctx.slide_index = slide_index
@@ -925,6 +964,8 @@ def convert_page(
         walk(shim)
         if units_out is not None and len(contents) > start:
             units_out.append((start, len(contents)))
+            if unit_meta_out is not None:
+                unit_meta_out.append(_unit_meta(child, contents[start:]))
 
     for i, obj in enumerate(contents):
         ident = f"s{slide_index:02d}-o{i:03d}"
@@ -945,7 +986,7 @@ def convert_deck(
     native_charts_and_tables: bool = True,
     allow_external_images: bool = False,
     magic_move: str | None = None,
-    magic_move_style: str = "rise",
+    magic_move_style: str = "auto",
     magic_move_max_frames: int = 12,
     ctx: ConvertContext | None = None,
 ) -> tuple[int, int]:
@@ -1004,17 +1045,26 @@ def convert_deck(
         )
     pages = []
     page_units: list[list[tuple[int, int]]] = []
+    page_metas: list[list[dict[str, Any]]] = []
     for i, svg_file in enumerate(svg_files, 1):
         units: list[tuple[int, int]] = []
+        metas: list[dict[str, Any]] = []
         page = convert_page(
             ctx,
             svg_file,
             i,
             native_charts_and_tables=native_charts_and_tables,
             units_out=units if magic_move else None,
+            unit_meta_out=metas if magic_move else None,
         )
         pages.append((svg_file.stem, page))
         page_units.append(units)
+        page_metas.append(metas)
+    sidecar = None
+    if magic_move:
+        sidecar, sidecar_error = load_sidecar(src if src.is_dir() else src.parent)
+        if sidecar_error:
+            ctx.report("magic-move-sidecar", sidecar_error)
 
     def _note_obj(text_str: str | None) -> Text | None:
         if not text_str:
@@ -1028,28 +1078,56 @@ def convert_deck(
     w, h = pages[0][1][0], pages[0][1][1]
     slides: list[Slide] = []
     if magic_move:
-        # Expand each page into reveal frames. Per-page cap first, then a
-        # whole-deck cap: shrink the per-page cap, and if that is not
-        # enough leave later pages unexpanded. All truncation is reported.
+        # Plan each page first (static chrome, semantic style, sidecar
+        # order), then expand. Per-page cap first, then a whole-deck
+        # cap: shrink the per-page cap, and if that is not enough leave
+        # later pages unexpanded. All truncation is reported.
+        plans = [
+            plan_units(page_metas[i], page_w=pages[i][1][0], page_h=pages[i][1][1],
+                       style=magic_move_style, sidecar=sidecar, stem=pages[i][0])
+            for i in range(len(pages))
+        ]
+
+        def _planned_frames(plan: dict[str, Any], cap: int) -> int:
+            if not plan["steps"]:
+                return 1
+            base = 1 if any(u["static"] for u in plan["units"]) else 0
+            return min(base + len(plan["steps"]), max(1, cap))
+
         cap = max(1, magic_move_max_frames)
-        while cap > 1 and sum(min(len(u), cap) if u else 1 for u in page_units) > 200:
+        while cap > 1 and sum(_planned_frames(pl, cap) for pl in plans) > 200:
             cap -= 1
         total_frames = 0
         merged_pages = 0
         skipped_pages = 0
+        page_reports = []
         for i, (stem, (_, ph, contents, bg_fill)) in enumerate(pages):
             units = page_units[i]
-            if len(units) <= 1 or total_frames + min(len(units), cap) > 200:
-                if len(units) > 1:
+            plan = plans[i]
+            if not plan["steps"] or total_frames + _planned_frames(plan, cap) > 200:
+                if plan["steps"]:
                     skipped_pages += 1
                 frames = [contents]
             else:
                 frames, merged = expand_frames(
                     contents, units, style=magic_move_style,
-                    max_frames=cap, slide_height=ph,
+                    max_frames=cap, slide_height=ph, plan=plan,
                 )
                 merged_pages += 1 if merged else 0
             total_frames += len(frames)
+            page_reports.append({
+                "slide": stem,
+                "frames": len(frames),
+                "sidecar": plan["sidecar"],
+                "units": [
+                    {"id": u["id"], "static": u["static"], "reason": u["reason"],
+                     "style": u["style"], "order": u["order"]}
+                    for u in plan["units"]
+                ],
+                "reveal_order": [
+                    plan["units"][idx]["id"] for step in plan["steps"] for idx in step
+                ],
+            })
             for fi, frame in enumerate(frames):
                 slides.append(
                     Slide(
@@ -1070,6 +1148,8 @@ def convert_deck(
             "max_frames_per_slide": cap,
             "merged_pages": merged_pages,
             "skipped_pages": skipped_pages,
+            "sidecar": sidecar is not None,
+            "pages": page_reports,
         }
         if merged_pages or skipped_pages:
             ctx.report(

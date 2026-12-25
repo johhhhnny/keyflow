@@ -93,9 +93,10 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument(
         "--magic-move-style",
-        choices=["fade", "rise"],
-        default="rise",
-        help="How groups enter: rise (fade + float up, default) or fade",
+        choices=["auto", "fade", "rise"],
+        default="auto",
+        help=("How groups enter: auto (default; fade for title/chart-like "
+              "ids, rise otherwise), rise (fade + float up), or fade"),
     )
     p.add_argument(
         "--magic-move-max-frames",
