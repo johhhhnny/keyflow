@@ -117,9 +117,12 @@ def decompose_similarity(m: Matrix) -> tuple[float, float, bool] | None:
     if abs(a * c + b * d) > 1e-6 * sx * sy:
         return None
     flip = (a * d - b * c) < 0
-    # First column is R(theta) * (s, 0) either way: flip only mirrors the
-    # second column, so theta comes straight from atan2(b, a).
-    angle = math.degrees(math.atan2(b, a))
+    # M = R(theta) * F * s with F = diag(-1, 1) when flipped, so the first
+    # column is s * (-cos, -sin) and theta = atan2(-b, -a): a plain
+    # horizontal mirror scale(-1, 1) gives theta 0, while a vertical
+    # mirror scale(1, -1) gives flip + 180, matching the format's
+    # representation of a vertical flip.
+    angle = math.degrees(math.atan2(-b, -a)) if flip else math.degrees(math.atan2(b, a))
     return (sx, angle, flip)
 
 
