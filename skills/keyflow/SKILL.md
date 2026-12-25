@@ -59,7 +59,7 @@ keyflow <项目目录> --magic-move --magic-move-style fade   # 全页统一淡�
 揭示质量取决于 SVG 分组：每个叙述单元一个带描述性 id 的顶层 `<g>`
 （如 `card-1`、`chart-main`、`takeaway`），标题与步骤分开；背景/页眉/页脚/装饰
 用 `bg`/`header`/`footer`/`decor` 等 id 或 `data-pptx-layer` 标记，会常驻不占揭示步。
-项目根有 ppt-master 的 `animations.json` 时，按其 `order`/`effect: none`/`with-previous` 编排。
+项目根有 ppt-master 的 `animations.json` 时，按其 `order`/`effect: none`/`with-previous` 编排（带 delay 的错峰逐帧揭示，delay 0 同帧）。
 备注放首帧，动画帧是首帧的 depth-2 子页。页数会膨胀，定稿后再生成动画版。
 
 产物是原生对象：文字可改、图表可在「图表数据」里编辑、表格是原生表格。

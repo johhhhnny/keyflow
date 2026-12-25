@@ -246,16 +246,18 @@ def plan_units(
                 inherited = u["order"]
             elif not u["static"]:
                 u["order"] = inherited
-        reveal.sort(key=lambda u: (u["order"] or 0, u["index"]))
+        reveal.sort(key=lambda u: (u["order"] or 0, u["delay"] or 0, u["index"]))
 
     steps: list[list[int]] = []
     prev: dict[str, Any] | None = None
     for u in reveal:
         same_beat = False
         if prev is not None and u["trigger"] == "with-previous":
-            # Delay is only a split hint: trailing the beat leader by
-            # more than 0.6s earns its own frame.
-            same_beat = (u["delay"] or 0) - (prev["delay"] or 0) <= 0.6
+            # Stagger is animation, not grouping: a with-previous unit
+            # delayed past its predecessor gets its own frame so the
+            # cascade survives as frame-by-frame reveals. Only a true
+            # same-beat unit (equal delay, typically 0) shares a frame.
+            same_beat = (u["delay"] or 0) == (prev["delay"] or 0)
         if same_beat and steps:
             steps[-1].append(u["index"])
         else:

@@ -191,9 +191,46 @@ def test_sidecar_order_none_and_with_previous(tmp_path: Path):
     page_report = ctx.magic_move["pages"][0]
     assert ctx.magic_move["sidecar"] is True and page_report["sidecar"] is True
     # alpha unlisted before first listed group -> order 0, reveals first;
-    # gamma+beta share one beat; delta static via effect none.
+    # beta is with-previous but delayed 0.1s, so it staggers into its
+    # own frame instead of sharing gamma's; delta static via effect none.
     assert page_report["reveal_order"] == ["alpha", "gamma", "beta"]
-    assert slides_n == 3  # static frame + alpha + gamma/beta
+    assert slides_n == 4  # static frame + alpha + gamma + beta
+
+
+def test_sidecar_with_previous_delay_staggers_frames(tmp_path: Path):
+    page = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <rect width="1280" height="720" fill="#FAFAF7"/>
+  <g id="card-1"><rect x="100" y="200" width="200" height="120" fill="#111111"/></g>
+  <g id="card-2"><rect x="400" y="200" width="200" height="120" fill="#222222"/></g>
+  <g id="card-3"><rect x="700" y="200" width="200" height="120" fill="#333333"/></g>
+  <g id="pair-a"><rect x="100" y="400" width="200" height="120" fill="#444444"/></g>
+  <g id="pair-b"><rect x="400" y="400" width="200" height="120" fill="#555555"/></g>
+</svg>"""
+    proj = _project(tmp_path, page)
+    (proj / "animations.json").write_text(json.dumps({
+        "version": 1,
+        "slides": {"01_page": {"groups": {
+            "card-1": {"effect": "entrance_rise_up", "order": 1,
+                       "trigger": "after-previous"},
+            "card-2": {"effect": "entrance_rise_up", "order": 2,
+                       "trigger": "with-previous", "delay": 0.3},
+            "card-3": {"effect": "entrance_rise_up", "order": 3,
+                       "trigger": "with-previous", "delay": 0.6},
+            "pair-a": {"effect": "entrance_fade", "order": 4,
+                       "trigger": "after-previous"},
+            "pair-b": {"effect": "entrance_fade", "order": 5,
+                       "trigger": "with-previous", "delay": 0},
+        }}},
+    }), encoding="utf-8")
+    out = tmp_path / "out.keyx"
+    ctx = ConvertContext()
+    slides_n, _ = convert_deck(proj, out, magic_move="reveal", ctx=ctx)
+    page_report = ctx.magic_move["pages"][0]
+    assert page_report["reveal_order"] == [
+        "card-1", "card-2", "card-3", "pair-a", "pair-b"]
+    # Delayed with-previous cards each get a frame (stagger preserved);
+    # the delay-0 pair is a true same beat and shares one frame.
+    assert slides_n == 5  # static + card-1 + card-2 + card-3 + pair
 
 
 def test_malformed_sidecar_reported_not_fatal(tmp_path: Path):
