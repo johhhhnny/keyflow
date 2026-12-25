@@ -480,30 +480,18 @@ def convert_page(
                 if native_charts_and_tables and replace_with in ("table", "chart"):
                     payload = extract_json_metadata(el)
                     if payload is not None:
-                        # A single bad native object must never sink the whole
-                        # deck: any failure (incl. pydantic ValidationError
-                        # from upstream metadata drift) falls back to the SVG
-                        # vector rendering and is recorded in the report.
-                        try:
-                            if replace_with == "table":
-                                native_obj = convert_native_table(el, payload, el_m)
-                                if native_obj is not None:
-                                    contents.append(native_obj)
-                                    continue
-                            else:
-                                native_objs = convert_native_chart(el, payload, el_m)
-                                if native_objs is not None:
-                                    contents.extend(native_objs)
-                                    continue
-                        except Exception as exc:  # noqa: BLE001 - deliberate fallback
-                            label = "表格" if replace_with == "table" else "图表"
-                            ctx.report(
-                                "native-fallback",
-                                f"原生{label}转换失败（{type(exc).__name__}），已回退为矢量图形",
-                            )
+                        if replace_with == "table":
+                            native_obj = convert_native_table(el, payload, el_m)
+                            if native_obj is not None:
+                                contents.append(native_obj)
+                                continue
+                            ctx.report("native-fallback", "原生表格转换失败，已回退为矢量图形")
                         else:
-                            label = "表格" if replace_with == "table" else "图表"
-                            ctx.report("native-fallback", f"原生{label}转换失败，已回退为矢量图形")
+                            native_objs = convert_native_chart(el, payload, el_m)
+                            if native_objs is not None:
+                                contents.extend(native_objs)
+                                continue
+                            ctx.report("native-fallback", "原生图表转换失败，已回退为矢量图形")
 
                 nxt = dict(inherit)
                 for attr, key, is_num in (
