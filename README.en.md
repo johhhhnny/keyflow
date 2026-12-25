@@ -83,6 +83,19 @@ Common options:
 | `-o <path>` | Where to write the `.keyx` (default: project `exports/`) |
 | `--no-notes` | Don't embed speaker notes |
 | `--no-native-charts-and-tables` | Keep charts/tables as vector graphics instead of native objects |
+| `--magic-move` | Expand each slide into Magic Move animation frames (see below) |
+
+## Animation: --magic-move
+
+The `.keyx` format carries no transitions or builds, so keyflow expands animation into frames: with `--magic-move`, each slide reveals its top-level groups frame by frame (background/first group stays, later groups float-fade in), notes sit on the first frame, and later frames are its children in the slide navigator.
+
+```bash
+keyflow /path/to/ppt_project --magic-move
+```
+
+In Keynote: select all slides in the navigator, then Animation panel -> Add Transition -> Magic Move, tick "fade unmatched objects", and play. `--magic-move-style fade` fades without the float-up; `--magic-move-max-frames N` caps frames per slide (default 12, deck cap 200).
+
+Note: page count grows (each slide becomes several frames) and edits must be repeated per frame, so generate the animated version once the deck is final.
 
 ## How well does it work?
 
@@ -195,7 +208,7 @@ Python 3.13+ (uv prepares it for you) and, to view results, macOS + Keynote.
 ```bash
 git clone https://github.com/johhhhnny/keyflow.git && cd keyflow
 uv sync --extra dev --python 3.14
-uv run pytest -q   # 29 cases; CI is macOS-only (system fonts + Keynote behavior)
+uv run pytest -q   # 36 cases; CI is macOS-only (system fonts + Keynote behavior)
 ```
 
 The legacy `scripts/svg_to_keyx.py` entry point is a thin wrapper around

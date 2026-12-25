@@ -74,6 +74,19 @@ keyflow /path/to/slide.svg -o slide.keyx
 | `-o 输出路径` | 指定生成的 `.keyx` 放哪（默认在项目 `exports/` 下） |
 | `--no-notes` | 不嵌入演讲者备注 |
 | `--no-native-charts-and-tables` | 图表/表格不转原生对象，保留为矢量图形 |
+| `--magic-move` | 把每页展开成神奇移动动画帧（见下） |
+
+## 动画：--magic-move 神奇移动
+
+`.keyx` 格式本身不带转场和构件动画，所以 keyflow 把动画展开成帧：加 `--magic-move` 后，每页按顶层分组逐帧揭示（背景/首组常驻，之后每帧多一组上浮淡入），备注放在首帧，后续帧在导航器里是首帧的子页。
+
+```bash
+keyflow /path/to/ppt_project --magic-move
+```
+
+在 Keynote 里打开后：左侧全选所有页面 → 右侧「动画」→ 添加转场 →「神奇移动」，并勾选「使不匹配的对象渐变」，放映即有逐组入场动画。`--magic-move-style fade` 只淡入不上浮；`--magic-move-max-frames N` 限制单页帧数（默认 12，整份上限 200 页）。
+
+注意：页数会膨胀（每页变成多帧），改一处内容要改多帧，适合定稿后生成动画版。
 
 ## 效果怎么样
 
@@ -176,7 +189,7 @@ Python 3.13 以上（uv 会自动准备，不用自己装）；看效果需要 m
 ```bash
 git clone https://github.com/johhhhnny/keyflow.git && cd keyflow
 uv sync --extra dev --python 3.14
-uv run pytest -q   # 29 个用例；CI 只在 macOS 上跑（依赖系统字体与 Keynote 行为）
+uv run pytest -q   # 36 个用例；CI 只在 macOS 上跑（依赖系统字体与 Keynote 行为）
 ```
 
 旧入口 `scripts/svg_to_keyx.py` 保留为薄壳，内部转调 `svg2keyx.cli`。

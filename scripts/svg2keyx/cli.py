@@ -80,6 +80,31 @@ def _build_parser() -> argparse.ArgumentParser:
         ),
     )
     p.add_argument(
+        "--magic-move",
+        nargs="?",
+        const="reveal",
+        choices=["reveal", "smil"],
+        metavar="MODE",
+        help=(
+            "Expand each slide into Magic Move animation frames (grouped "
+            "reveal): in Keynote select all slides and add the Magic Move "
+            "transition. MODE defaults to reveal; smil is not implemented yet"
+        ),
+    )
+    p.add_argument(
+        "--magic-move-style",
+        choices=["fade", "rise"],
+        default="rise",
+        help="How groups enter: rise (fade + float up, default) or fade",
+    )
+    p.add_argument(
+        "--magic-move-max-frames",
+        type=int,
+        default=12,
+        metavar="N",
+        help="Max animation frames per slide (default 12; deck cap 200)",
+    )
+    p.add_argument(
         "--verbose",
         action="store_true",
         help="Print the full traceback on errors (for bug reports)",
@@ -116,6 +141,9 @@ def main(argv: list[str] | None = None) -> int:
             with_notes=args.with_notes,
             native_charts_and_tables=args.native_data,
             allow_external_images=args.allow_external_images,
+            magic_move=args.magic_move,
+            magic_move_style=args.magic_move_style,
+            magic_move_max_frames=args.magic_move_max_frames,
             ctx=ctx,
         )
     except KeyflowError as exc:
@@ -132,6 +160,14 @@ def main(argv: list[str] | None = None) -> int:
         print("hint: re-run with --verbose and include the traceback in a bug report", file=sys.stderr)
         return 1
     print(f"slides={slides} objects={objects} warnings={len(ctx.issues)} -> {out} ({os.path.getsize(out)} bytes)")
+    if ctx.magic_move:
+        mm = ctx.magic_move
+        print(
+            f"magic-move: {mm['source_slides']} slide(s) -> {mm['frames']} frame(s) "
+            f"({mm['mode']}/{mm['style']})"
+        )
+        print("next: open in Keynote, select all slides, add the Magic Move transition")
+        print("      (Animation panel; tick 'fade unmatched objects' / 使不匹配的对象渐变)")
     for issue in ctx.issues:
         print(f"  warning slide {issue.slide}: [{issue.kind}] {issue.detail}", file=sys.stderr)
     if args.report:
@@ -140,7 +176,12 @@ def main(argv: list[str] | None = None) -> int:
             report_path.parent.mkdir(parents=True, exist_ok=True)
             report_path.write_text(
                 json.dumps(
-                    {"slides": slides, "objects": objects, "warnings": ctx.report_dicts()},
+                    {
+                        "slides": slides,
+                        "objects": objects,
+                        "warnings": ctx.report_dicts(),
+                        **({"magic_move": ctx.magic_move} if ctx.magic_move else {}),
+                    },
                     ensure_ascii=False,
                     indent=2,
                 ),
