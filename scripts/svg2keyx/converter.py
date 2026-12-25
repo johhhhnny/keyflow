@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import os
 import re
 import xml.etree.ElementTree as ET
@@ -18,6 +19,7 @@ from creator_studio_doc_format.core import (
     IndirectResource,
     KeynoteTheme,
     KeyxDocument,
+    LineEnd,
     Paragraph,
     Position,
     Presentation,
@@ -74,6 +76,7 @@ SKIP_TAGS = {
     "radialGradient",
     "pattern",
     "clipPath",
+    "marker",
     "mask",
     "title",
     "desc",
@@ -134,13 +137,17 @@ def _shape_from_d(
     fill: Fill | None = None,
     stroke: Stroke | None = None,
     opacity: float = 1.0,
+    head: LineEnd = LineEnd.NONE,
+    tail: LineEnd = LineEnd.NONE,
 ) -> SlideObject:
     nd, b = normalize_path(d, matrix)
     bx, by = b[0], b[1]
     bw = max(b[2] - bx, 0.5)
     bh = max(b[3] - by, 0.5)
     local = shift_path(nd, -bx, -by)
-    return _place(bx, by, bw, bh, fill=fill, stroke=stroke, path=local, opacity=opacity)
+    return _place(
+        bx, by, bw, bh, fill=fill, stroke=stroke, path=local, opacity=opacity, head=head, tail=tail
+    )
 
 
 def _place(
@@ -153,6 +160,8 @@ def _place(
     stroke: Stroke | None = None,
     path: str | None = None,
     opacity: float = 1.0,
+    head: LineEnd = LineEnd.NONE,
+    tail: LineEnd = LineEnd.NONE,
 ) -> SlideObject:
     kw: dict[str, Any] = {
         "geometry": Geometry(
@@ -173,6 +182,10 @@ def _place(
         )
     if fill is not None:
         kw["fill"] = fill
+    if head != LineEnd.NONE:
+        kw["head"] = head
+    if tail != LineEnd.NONE:
+        kw["tail"] = tail
     if opacity < 1.0:
         kw["opacity"] = round(opacity, 3)
     return SlideObject(source_kind=SourceKind.USER, object=CanvasObject(shape=Shape(**kw)))
@@ -248,6 +261,85 @@ def _extract_background(
     if pa <= 1e-6:
         return None, set()
     return solid_fill((pr / pa, pg / pa, pb / pa, pa)), skip_objs
+
+
+def _marker_child_points(marker_el: Any) -> tuple[list[tuple[float, float]], Any] | None:
+    """Polygon points of a <marker>'s first geometry child (path/polygon/polyline).
+
+    ppt-master's canonical arrowhead is
+    ``<marker viewBox="0 0 10 10" refX="10" refY="5" markerWidth="2.5"
+    markerHeight="2.5" orient="auto-start-reverse" markerUnits="strokeWidth">
+    <path d="M 0 0 L 10 5 L 0 10 z" fill="..."/></marker>``.
+    Only straight-segment outlines are supported; anything else returns
+    None so the caller can report it instead of silently dropping it.
+    """
+    for ch in list(marker_el):
+        tag = _tag_name(ch)
+        if tag == "path":
+            d = ch.get("d") or ""
+            if re.search(r"[CQASTHVcqasthv]", d):
+                return None
+            nums = [float(v) for v in NUM_RE.findall(d)]
+            pts = [(nums[i], nums[i + 1]) for i in range(0, len(nums) - 1, 2)]
+            return (pts, ch) if len(pts) >= 3 else None
+        if tag in ("polygon", "polyline"):
+            nums = [float(v) for v in NUM_RE.findall(ch.get("points", ""))]
+            pts = [(nums[i], nums[i + 1]) for i in range(0, len(nums) - 1, 2)]
+            return (pts, ch) if len(pts) >= 3 else None
+    return None
+
+
+def _marker_line_end(
+    marker_el: Any, stroke_c: tuple[float, float, float, float] | None
+) -> LineEnd | None:
+    """Map a <marker> to a native Keynote line-end decoration, if possible.
+
+    Keynote shapes with an open path carry ``head``/``tail`` decorations
+    (filled arrow, circle, diamond, ...) that scale with the stroke width
+    and stay editable as one line object. That beats emitting a separate
+    triangle sized by the SVG marker viewport: ppt-master's canonical
+    marker (markerWidth 2.5, strokeWidth units, stroke 4) yields a 10px
+    triangle that looks lost next to the 4px shaft, while Keynote's own
+    filled arrow is proportioned to the line.
+
+    Returns None (caller falls back to a separate marker shape) when the
+    marker has a fixed orient angle, an unrecognised outline, or an
+    explicit fill colour different from the shaft colour (a native
+    decoration always takes the line colour).
+    """
+    orient = (marker_el.get("orient") or "0").strip().lower()
+    if orient not in ("auto", "auto-start-reverse"):
+        return None
+    for ch in list(marker_el):
+        tag = _tag_name(ch)
+        if tag not in ("path", "polygon", "polyline", "circle", "ellipse", "rect"):
+            continue
+        child_fill = (get_attr(ch, "fill", parse_style(ch)) or "").strip().lower()
+        filled = child_fill not in ("none", "")
+        if filled and child_fill not in ("context-stroke", "context-fill"):
+            col = parse_color(child_fill)
+            if col is not None and stroke_c is not None:
+                if any(abs(a - b) > 0.02 for a, b in zip(col[:3], stroke_c[:3], strict=True)):
+                    return None
+        if tag in ("circle", "ellipse"):
+            return LineEnd.FILLED_CIRCLE if filled else LineEnd.OPEN_CIRCLE
+        if tag == "rect":
+            return LineEnd.FILLED_SQUARE if filled else LineEnd.OPEN_SQUARE
+        got = _marker_child_points(marker_el)
+        if got is None:
+            return None
+        pts, _child = got
+        # Drop a repeated closing point before counting corners.
+        if len(pts) > 1 and pts[0] == pts[-1]:
+            pts = pts[:-1]
+        if len(pts) == 3:
+            return LineEnd.FILLED_ARROW if filled else LineEnd.OPEN_ARROW
+        if len(pts) == 4:
+            return LineEnd.FILLED_DIAMOND if filled else LineEnd.OPEN_ARROW
+        if len(pts) == 2:
+            return LineEnd.SIMPLE_ARROW
+        return None
+    return None
 
 
 def _collect_defs(root: Any) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -457,6 +549,123 @@ def convert_page(
         except ValueError:
             return default
 
+    def native_line_ends(
+        el: Any, stroke_c: tuple[float, float, float, float] | None
+    ) -> tuple[LineEnd, LineEnd, set[str]]:
+        """(tail, head, consumed kinds) for marker-start/marker-end.
+
+        Recognised markers become native Keynote line-end decorations on
+        the shaft shape itself, so an arrowed line stays a single editable
+        line object. Anything unrecognised is left for emit_markers.
+        """
+        st = parse_style(el)
+        shorthand = get_attr(el, "marker", st)
+        ends = {"start": LineEnd.NONE, "end": LineEnd.NONE}
+        consumed: set[str] = set()
+        for kind in ("start", "end"):
+            ref = get_attr(el, f"marker-{kind}", st) or shorthand
+            if not ref or "url(" not in ref:
+                continue
+            mid_id = ref[ref.find("#") + 1 : ref.rfind(")")].strip()
+            marker_el = id_map.get(mid_id)
+            if marker_el is None or _tag_name(marker_el) != "marker":
+                continue
+            line_end = _marker_line_end(marker_el, stroke_c)
+            if line_end is not None:
+                ends[kind] = line_end
+                consumed.add(kind)
+        return ends["start"], ends["end"], consumed
+
+    def emit_markers(
+        el: Any,
+        pts: list[tuple[float, float]],
+        stroke_c: tuple[float, float, float, float] | None,
+        fill_c: tuple[float, float, float, float] | None,
+        sw: float,
+        op: float,
+        skip_kinds: set[str] | None = None,
+    ) -> None:
+        """Emit <marker> arrowheads for a line/polyline/path (page coords).
+
+        Fallback for markers that cannot become native line-end
+        decorations (marker-mid, fixed orient, exotic outlines). Handles
+        marker-start/mid/end (and the `marker` shorthand),
+        markerUnits=strokeWidth|userSpaceOnUse, viewBox/refX/refY scaling
+        and orient=auto|auto-start-reverse|<angle>.
+        """
+        if len(pts) < 2:
+            return
+        st = parse_style(el)
+        shorthand = get_attr(el, "marker", st)
+        specs: list[tuple[str, tuple[float, float], float, str]] = []
+        for kind in ("start", "mid", "end"):
+            if skip_kinds and kind in skip_kinds:
+                continue
+            ref = get_attr(el, f"marker-{kind}", st) or shorthand
+            if not ref or "url(" not in ref:
+                continue
+            mid_id = ref[ref.find("#") + 1 : ref.rfind(")")].strip()
+            marker_el = id_map.get(mid_id)
+            if marker_el is None or _tag_name(marker_el) != "marker":
+                ctx.report("unsupported-marker", f"marker #{mid_id} 未找到，已跳过箭头")
+                continue
+            if kind == "start":
+                ang = math.atan2(pts[1][1] - pts[0][1], pts[1][0] - pts[0][0])
+                specs.append((mid_id, pts[0], ang, kind))
+            elif kind == "end":
+                ang = math.atan2(pts[-1][1] - pts[-2][1], pts[-1][0] - pts[-2][0])
+                specs.append((mid_id, pts[-1], ang, kind))
+            else:
+                for i in range(1, len(pts) - 1):
+                    ang = math.atan2(pts[i + 1][1] - pts[i - 1][1], pts[i + 1][0] - pts[i - 1][0])
+                    specs.append((mid_id, pts[i], ang, kind))
+
+        for mid_id, (px, py), tangent, kind in specs:
+            marker_el = id_map[mid_id]
+            got = _marker_child_points(marker_el)
+            if got is None:
+                ctx.report("unsupported-marker", "marker 形状暂不支持（仅直边多边形），已跳过箭头")
+                continue
+            local_pts, child = got
+            vb = [float(v) for v in NUM_RE.findall(marker_el.get("viewBox", ""))]
+            vb_x, vb_y, vb_w, vb_h = vb if len(vb) == 4 and vb[2] > 0 and vb[3] > 0 else (0.0, 0.0, 10.0, 10.0)
+            unit = sw if (marker_el.get("markerUnits") or "strokeWidth") == "strokeWidth" else 1.0
+            sx = _num(marker_el, "markerWidth", 3.0) * unit / vb_w
+            sy = _num(marker_el, "markerHeight", 3.0) * unit / vb_h
+            ref_x, ref_y = _num(marker_el, "refX"), _num(marker_el, "refY")
+            orient = (marker_el.get("orient") or "0").strip().lower()
+            if orient == "auto":
+                ang = tangent
+            elif orient == "auto-start-reverse":
+                ang = tangent + math.pi if kind == "start" else tangent
+            else:
+                try:
+                    ang = math.radians(float(orient))
+                except ValueError:
+                    ang = tangent
+            cos_a, sin_a = math.cos(ang), math.sin(ang)
+            page_pts = []
+            for lx, ly in local_pts:
+                dx, dy = (lx - ref_x) * sx, (ly - ref_y) * sy
+                page_pts.append((px + dx * cos_a - dy * sin_a, py + dx * sin_a + dy * cos_a))
+            child_fill = get_attr(child, "fill", parse_style(child))
+            if child_fill and child_fill.strip().lower() == "context-fill":
+                col = fill_c or stroke_c
+            elif child_fill and child_fill.strip().lower() not in ("context-stroke", "none"):
+                col = parse_color(child_fill) or stroke_c
+            else:
+                col = stroke_c
+            if col is None:
+                col = (0.0, 0.0, 0.0, 1.0)
+            xs = [p[0] for p in page_pts]
+            ys = [p[1] for p in page_pts]
+            bx, by = min(xs), min(ys)
+            bw, bh = max(max(xs) - bx, 0.5), max(max(ys) - by, 0.5)
+            cmds = [f"M {page_pts[0][0] - bx:.2f} {page_pts[0][1] - by:.2f}"]
+            cmds += [f"L {qx - bx:.2f} {qy - by:.2f}" for qx, qy in page_pts[1:]]
+            cmds.append("Z")
+            contents.append(_place(bx, by, bw, bh, fill=solid_fill(col), path=" ".join(cmds), opacity=op))
+
     def emit(el: Any, tag: str, op_parent: float, inherit: dict[str, Any], matrix: Matrix) -> None:
         st = parse_style(el)
         op = _num(el, "opacity", float(st.get("opacity", 1.0)) if "opacity" in st else 1.0) * op_parent
@@ -473,6 +682,7 @@ def convert_page(
         dash = get_attr(el, "stroke-dasharray", st)
 
         fill: Fill | None = None
+        fill_c: tuple[float, float, float, float] | None = None
         if f_attr and f_attr.strip().startswith("url("):
             gid = f_attr[f_attr.find("#") + 1 : f_attr.rfind(")")].strip()
             if gid in patterns:
@@ -510,15 +720,22 @@ def convert_page(
         elif tag == "line":
             x1, y1 = apply_point(matrix, _num(el, "x1"), _num(el, "y1"))
             x2, y2 = apply_point(matrix, _num(el, "x2"), _num(el, "y2"))
-            col = stroke_c or (0.0, 0.0, 0.0, 1.0)
-            t = max(sw, 0.75)
-            if abs(y2 - y1) <= abs(x2 - x1):
-                bw, bh = max(abs(x2 - x1) + t, t), t
-                bx, by = min(x1, x2) - t / 2, (y1 + y2) / 2 - t / 2
-            else:
-                bw, bh = t, max(abs(y2 - y1) + t, t)
-                bx, by = (x1 + x2) / 2 - t / 2, min(y1, y2) - t / 2
-            contents.append(_place(bx, by, bw, bh, fill=solid_fill(col), path=_rect_path(bw, bh), opacity=op))
+            # A line is one open-path shape with a stroke (Keynote reads a
+            # single straight open segment as a line), so marker arrowheads
+            # become its native head/tail decorations instead of separate
+            # triangles. The bbox is padded by half the stroke width so a
+            # horizontal/vertical line still has a non-degenerate frame.
+            tail, head, consumed = native_line_ends(el, stroke_c)
+            pad = max(sw, 0.75) / 2
+            bx, by = min(x1, x2) - pad, min(y1, y2) - pad
+            bw = max(abs(x2 - x1) + 2 * pad, 0.5)
+            bh = max(abs(y2 - y1) + 2 * pad, 0.5)
+            d = f"M {x1 - bx:.2f} {y1 - by:.2f} L {x2 - bx:.2f} {y2 - by:.2f}"
+            line_stroke = stroke or stroke_obj(stroke_c or (0.0, 0.0, 0.0, 1.0), sw, dash)
+            contents.append(
+                _place(bx, by, bw, bh, stroke=line_stroke, path=d, opacity=op, head=head, tail=tail)
+            )
+            emit_markers(el, [(x1, y1), (x2, y2)], stroke_c, fill_c, sw, op, skip_kinds=consumed)
 
         elif tag in ("polygon", "polyline"):
             nums = [float(v) for v in NUM_RE.findall(el.get("points", ""))]
@@ -532,14 +749,47 @@ def convert_page(
             bh = max(max(ys) - by, 0.5)
             cmds = [f"M {pts[0][0] - bx:.2f} {pts[0][1] - by:.2f}"]
             cmds += [f"L {px - bx:.2f} {py - by:.2f}" for px, py in pts[1:]]
-            cmds.append("Z")
-            contents.append(_place(bx, by, bw, bh, fill=fill, stroke=stroke, path=" ".join(cmds), opacity=op))
+            # Only polygons close; a polyline stays an open path so native
+            # head/tail decorations can attach to its ends.
+            tail = head = LineEnd.NONE
+            consumed: set[str] = set()
+            if tag == "polygon":
+                cmds.append("Z")
+            else:
+                tail, head, consumed = native_line_ends(el, stroke_c)
+            contents.append(
+                _place(
+                    bx, by, bw, bh, fill=fill, stroke=stroke, path=" ".join(cmds),
+                    opacity=op, head=head, tail=tail,
+                )
+            )
+            emit_markers(el, pts, stroke_c, fill_c, sw, op, skip_kinds=consumed)
 
         elif tag == "path":
             d = el.get("d")
             if not d:
                 return
-            contents.append(_shape_from_d(d, matrix, fill=fill, stroke=stroke, opacity=op))
+            # Native decorations only display on an open path; a closed
+            # path keeps the separate-shape marker fallback.
+            tail = head = LineEnd.NONE
+            consumed: set[str] = set()
+            if not re.search(r"[Zz]", d):
+                tail, head, consumed = native_line_ends(el, stroke_c)
+            contents.append(
+                _shape_from_d(d, matrix, fill=fill, stroke=stroke, opacity=op, head=head, tail=tail)
+            )
+            nums = [float(v) for v in NUM_RE.findall(d)]
+            raw_pts = [(nums[i], nums[i + 1]) for i in range(0, len(nums) - 1, 2)]
+            if len(raw_pts) >= 2:
+                emit_markers(
+                    el,
+                    [apply_point(matrix, qx, qy) for qx, qy in raw_pts],
+                    stroke_c,
+                    fill_c,
+                    sw,
+                    op,
+                    skip_kinds=consumed,
+                )
 
         elif tag == "image":
             href = el.get("href") or el.get(XLINK)
