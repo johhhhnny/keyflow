@@ -18,7 +18,7 @@ from .errors import KeyflowError
 
 try:
     from . import __version__, convert_deck
-    from .fonts import has_real_metrics
+    from .fonts import has_metrics_libraries, has_real_metrics
 except ImportError as exc:  # 依赖缺失也给人话，别抛 traceback
     print(f"error: a required dependency is missing ({exc})", file=sys.stderr)
     print("hint: reinstall keyflow, e.g. uv tool install --force "
@@ -119,10 +119,16 @@ def main(argv: list[str] | None = None) -> int:
 
     # 缺字体度量不是致命错误，但会静默降级：字宽退化成「每字符恒 0.52em」的估算，
     # text-anchor 对齐和折行判断都变糙。显式说一次，别让人事后才发现。
-    if not has_real_metrics():
+    if not has_metrics_libraries():
         print(
             "warning: uharfbuzz/fontTools not installed; text widths fall back to estimates.\n"
             "         install with: uv pip install uharfbuzz fonttools",
+            file=sys.stderr,
+        )
+    elif not has_real_metrics():
+        print(
+            "warning: no measurable font files found on this system; "
+            "text widths fall back to estimates.",
             file=sys.stderr,
         )
 

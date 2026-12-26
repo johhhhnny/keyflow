@@ -85,7 +85,7 @@ keyflow /path/to/slide.svg -o slide.keyx
 keyflow /path/to/ppt_project --magic-move
 ```
 
-在 Keynote 里打开后：左侧全选所有页面 → 右侧「动画」→ 添加转场 →「神奇移动」，并勾选「使不匹配的对象渐变」，放映即有逐组入场动画。`--magic-move-style` 默认 `auto`：标题/图表类分组只淡入，卡片/步骤类上浮淡入；显式指定 `fade` 或 `rise` 则全页统一。`--magic-move-max-frames N` 限制单页帧数（默认 12，整份上限 200 页）。
+在 Keynote 里打开后：左侧全选所有页面 → 右侧「动画」→ 添加转场 →「神奇移动」，并勾选「使不匹配的对象渐变」，放映即有逐组入场动画。`--magic-move-style` 默认 `auto`：标题/图表类分组只淡入，卡片/步骤类上浮淡入，未知语义分组默认只淡入；显式指定 `fade` 或 `rise` 则全页统一。`--magic-move-max-frames N` 限制单页帧数（默认 12，整份上限 200 页）。
 
 分组约定（决定揭示质量）：每个叙述单元做成一个带描述性 id 的顶层 `<g>`（如 `card-1`、`chart-main`、`takeaway`），标题与步骤分开成组；背景/页眉/页脚/装饰用 `header`、`footer`、`bg`、`decor` 等 id 或 `data-pptx-layer` 标记，会被识别为常驻。项目根若有 ppt-master 的 `animations.json`，keyflow 会按其中的 `order` / `effect: none`（常驻）/ `with-previous` 编排揭示：带 `delay` 的错峰单元逐帧揭示，`delay: 0` 的同节拍单元同帧出现。
 
@@ -196,7 +196,7 @@ Python 3.13 以上（uv 会自动准备，不用自己装）；看效果需要 m
 ```bash
 git clone https://github.com/johhhhnny/keyflow.git && cd keyflow
 uv sync --extra dev --python 3.14
-uv run pytest -q   # 41 个用例；CI 只在 macOS 上跑（依赖系统字体与 Keynote 行为）
+uv run pytest -q   # 47 个用例；CI 只在 macOS 上跑（依赖系统字体与 Keynote 行为）
 ```
 
 旧入口 `scripts/svg_to_keyx.py` 保留为薄壳，内部转调 `svg2keyx.cli`。

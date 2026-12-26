@@ -173,9 +173,12 @@ def _static_reason(meta: dict[str, Any], page_w: float, page_h: float) -> str | 
 
 def _auto_style(meta: dict[str, Any]) -> str:
     toks = _tokens(meta.get("id"))
-    if toks & _FADE_TOKENS:
-        return "fade"
-    return "rise"  # card/step/pillar/item and everything else
+    if toks & _RISE_TOKENS:
+        return "rise"
+    # fade tokens and unknown semantics: restrained fade, no travel.
+    # (A complex diagram floating up 24pt rarely matches its intent;
+    # the sidecar can still override per group.)
+    return "fade"
 
 
 def _sidecar_style(effect: str | None) -> str | None:
